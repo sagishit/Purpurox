@@ -72,6 +72,15 @@
         toutes les 20 ms pendant ~0,4 a 1,25 s apres la sequence, vitesses
         remises a zero, Humanoid rendu). Resultat non garanti (propriete reseau, filtrage serveur,
         cibles ancrees, collisions entre joueurs desactivees cote serveur).
+      - ESP : bouton Infos independant a droite d ESP (etat espInfosEnabled,
+        defaut false) ; ESP seul = Highlight AlwaysOnTop, Infos ajoute/retire
+        le BillboardGui (pseudonyme, distance en studs, PV actuels / maximum)
+        sans toucher au Highlight ; preference retablie par ESP.
+      - Apercus de la Liste des joueurs : suivent le mode de camera Spy
+        (1re / 3e personne) ; en 3e personne, clic gauche maintenu + souris
+        oriente la camera de cet apercu uniquement (yaw / elevation propres) ;
+        simple clic = aucun effet, seul un double-clic sur l apercu ouvre ou
+        bascule le mode Spy reel.
       - Nettoyage global strictement idempotent.
       - Aucun module n'envoie de RemoteEvent vers un protocole tiers non
         explicite : voir le bloc reseau du module Flight.
@@ -1008,6 +1017,7 @@ Core.Config = {
     },
     InitialStates = {
         espEnabled = false,
+        espInfosEnabled = false,
         aimbotEnabled = false,
         aimbotAvailable = true,
         aimbotLockedReason = "",
@@ -1954,6 +1964,7 @@ Core.StateStore = (function()
     local state = {
         menuOpen = false,
         espEnabled = false,
+        espInfosEnabled = false,
         aimbotEnabled = false,
         aimbotAvailable = true,
         aimbotLockedReason = "",
@@ -2073,6 +2084,7 @@ Core.StateStore = (function()
         state.mm2AimbotAutoArmed = false
         -- Defauts explicites (3.13.0) : Auto Gun Recup et Clic-TP toujours OFF au chargement
         state.clickTeleportEnabled = false
+        state.espInfosEnabled = false
         state.mm2AutoGunPickupEnabled = false
         state.invisibilityDisplacementActive = false
         state.invisibilityOriginalCFrame = nil
@@ -2407,6 +2419,7 @@ Core.Localization = (function()
         ["RESET"] = "RESET",
         ["Head"] = "Head",
         ["UpperTorso"] = "UpperTorso",
+        ["Infos"] = "Info",
         ["ENVOYER"] = "SEND",
         ["BOUCLE · SPAM"] = "LOOP · SPAM",
         ["BOUCLE EN COURS…"] = "LOOP RUNNING…",
@@ -2523,13 +2536,13 @@ Core.Localization = (function()
         ["Cliquer à nouveau sur 🚶 pour supprimer la trajectoire et libérer le contrôle."] = "Click 🚶 again to remove the path and release control.",
         ["Suspend temporairement le déplacement d'invisibilité pour préserver la cohérence physique."] = "Temporarily suspends invisibility displacement to preserve physics consistency.",
         ["Mode Spy réel, Perspectives & Mini-aperçus POV"] = "Real Spy mode, Perspectives & POV mini-previews",
-        ["1 clic gère la sélection exclusive stricte (0 ou 1 joueur) ; double-clic sur un aperçu POV active, bascule ou désactive directement le véritable mode Spy sur le joueur ciblé, de façon totalement indépendante de la sélection simple clic. Toutes les miniatures restent exclusivement en 1re personne."] = "A single click handles strict exclusive selection (0 or 1 player); double-clicking a POV preview toggles the real Spy mode directly on the targeted player, fully independent from single-click selection. All thumbnails stay first-person only.",
+        ["Carte : 1 clic gère la sélection exclusive stricte (0 ou 1 joueur) ; aperçu : un simple clic ne déclenche rien, seul un double-clic ouvre, bascule ou ferme le véritable mode Spy sur le joueur ciblé, indépendamment de la sélection. Les aperçus suivent le mode de caméra sélectionné (1re ou 3e personne) ; en 3e personne, un glisser maintenu oriente individuellement la caméra de chaque aperçu."] = "Card: 1 click handles strict exclusive selection (0 or 1 player); preview: a single click does nothing, only a double-click opens, toggles or closes the real Spy mode on the targeted player, independently from selection. Previews follow the selected camera mode (1st or 3rd person); in 3rd person, a held drag individually rotates each preview camera.",
         ["Sélectionner un joueur ou basculer l'observation caméra entre plusieurs cibles sans corruption croisée et en conservant la perspective Spy (1re ou 3e personne)."] = "Select a player or switch camera observation between targets without cross-corruption while keeping the Spy perspective (1st or 3rd person).",
-        ["Joueur > Clic simple (sélection) · Double-clic (mode Spy) · Contrôles Spy en en-tête"] = "Player > Single click (selection) · Double-click (Spy mode) · Spy controls in the header",
-        ["Double-clic aperçu POV (re-double-clic ou « QUITTER SPY » pour sortir)"] = "Double-click POV preview (double-click again or “QUIT SPY” to exit)",
-        ["1 clic pour sélectionner/désélectionner exclusivement ; double-clic sur un joueur pour lancer ou basculer le mode Spy."] = "Single click to exclusively select/deselect; double-click a player to start or toggle Spy mode.",
+        ["Joueur > Clic simple (sélection) · Double-clic aperçu (mode Spy) · Contrôles Spy en en-tête"] = "Player > Single click (selection) · Preview double-click (Spy mode) · Spy controls in the header",
+        ["Double-clic sur l'aperçu POV (re-double-clic ou « QUITTER SPY » pour sortir) · glisser 3e pers. pour orienter la caméra"] = "Double-click the POV preview (double-click again or “QUIT SPY” to exit) · drag in 3rd person to rotate the camera",
+        ["1 clic sur la carte pour sélectionner/désélectionner exclusivement ; double-clic sur l'aperçu pour lancer ou basculer le mode Spy."] = "Single click on the card to exclusively select/deselect; double-click the preview to start or toggle Spy mode.",
         ["Double-cliquer sur le joueur déjà espionné ou cliquer sur « QUITTER SPY » dans l'en-tête."] = "Double-click the already spied player or click “QUIT SPY” in the header.",
-        ["L'état de sélection et l'état Spy restent visuellement et logiquement distincts même pour les joueurs locaux de test (UserId <= 0)."] = "Selection state and Spy state remain visually and logically distinct even for local test players (UserId <= 0).",
+        ["Chaque aperçu conserve sa propre orientation 3e personne ; l'état de sélection et l'état Spy restent visuellement et logiquement distincts même pour les joueurs locaux de test (UserId <= 0)."] = "Each preview keeps its own 3rd-person orientation; selection state and Spy state remain visually and logically distinct even for local test players (UserId <= 0).",
         ["Barre de recherche des joueurs"] = "Player search bar",
         ["Filtre dynamiquement et sans latence la liste des joueurs par pseudonyme (nom et nom d'affichage), sans détruire ni reconstruire les cartes."] = "Dynamically filters the player list by nickname (name and display name) with no latency and without destroying or rebuilding cards.",
         ["Retrouver instantanément un joueur dans les serveurs très peuplés tout en conservant l'actualisation automatique lors des connexions/déconnexions."] = "Instantly find a player on crowded servers while keeping automatic refresh on join/leave.",
@@ -2554,13 +2567,13 @@ Core.Localization = (function()
         ["Toujours actif sur la liste ; aucune déduction par pseudonyme ou comportement."] = "Always active on the list; no inference from nicknames or behaviour.",
         ["Reposant strictement sur IsFriendsWith, CreatorId, GetRankInGroup/GetRoleInGroup et attributs explicites."] = "Strictly based on IsFriendsWith, CreatorId, GetRankInGroup/GetRoleInGroup and explicit attributes.",
         ["ESP Joueurs & Étiquettes"] = "Player ESP & Labels",
-        ["Affiche un Highlight AlwaysOnTop et un BillboardGui indiquant nom, distance en studs et points de vie."] = "Displays an AlwaysOnTop Highlight and a BillboardGui showing name, distance in studs and health.",
+        ["Affiche un Highlight AlwaysOnTop sur chaque joueur ; le bouton Infos, placé à droite d'ESP, ajoute ou retire indépendamment un BillboardGui indiquant pseudonyme, distance en studs et points de vie (actuels / maximum)."] = "Displays an AlwaysOnTop Highlight on each player; the Info button, placed right of ESP, independently adds or removes a BillboardGui showing nickname, distance in studs and health (current / maximum).",
         ["Repérer l'emplacement, l'état de santé et les rôles MM2 des joueurs présents."] = "Spot the location, health and MM2 roles of present players.",
-        ["Général > Perception & ciblage > ESP"] = "General > Perception & targeting > ESP",
+        ["Général > Perception & ciblage > ESP + [Infos]"] = "General > Perception & targeting > ESP + [Info]",
         ["F1"] = "F1",
-        ["Cliquer sur ESP : OFF ou appuyer sur F1."] = "Click ESP : OFF or press F1.",
-        ["Cliquer sur ESP : ON ou appuyer sur F1 pour détruire les surbrillances."] = "Click ESP : ON or press F1 to destroy the highlights.",
-        ["Se synchronise avec la cible verrouillée de l'Aimbot et les couleurs configurées dans la section MM2."] = "Synchronises with the Aimbot locked target and the colours configured in the MM2 section.",
+        ["Cliquer sur ESP : OFF ou appuyer sur F1 pour les contours ; le bouton Infos active ou désactive les étiquettes sans toucher aux contours."] = "Click ESP : OFF or press F1 for outlines; the Info button toggles labels without touching the outlines.",
+        ["Cliquer sur ESP : ON ou appuyer sur F1 pour détruire les surbrillances ; Infos OFF retire uniquement les étiquettes."] = "Click ESP : ON or press F1 to destroy the highlights; Info OFF removes only the labels.",
+        ["Se synchronise avec la cible verrouillée de l'Aimbot et les couleurs configurées dans la section MM2 ; Infos est mémorisé et restauré par ESP."] = "Synchronises with the Aimbot locked target and the colours configured in the MM2 section; Info is remembered and restored by ESP.",
         ["Radar spatial tactique & Échelle dynamique"] = "Tactical spatial radar & dynamic scale",
         ["Mini-carte circulaire 348×348 confinée strictement dans le disque (CanvasGroup + bornage radial complet des marqueurs, libellés et géométrie), sans croix parasite ni texte « st » sur les joueurs, équipée d'une mini-échelle dynamique en studs synchronisée 1:1 avec le zoom molette."] = "Circular 348×348 minimap strictly confined to the disc (CanvasGroup + full radial clamping of markers, labels and geometry), without stray cross or “st” text on players, with a dynamic scale in studs synced 1:1 with mouse-wheel zoom.",
         ["Lire l'environnement et la hiérarchie joueurs/PNJ avec une échelle de distance lisible (studs), une boussole N/E/S/O et un bip sonore désactivable."] = "Read the environment and the player/NPC hierarchy with a readable distance scale (studs), an N/E/S/W compass and a toggleable beep.",
@@ -2719,6 +2732,7 @@ Core.Localization = (function()
         ["MURDER"] = "MURDER",
         ["Module ChatSender indisponible."] = "ChatSender module unavailable.",
         ["POV · HEAD"] = "POV · HEAD",
+        ["POV · 3E PERS."] = "POV · 3RD PERSON",
         ["Rechercher un joueur..."] = "Search for a player...",
         ["Rendu UI : — FPS · Budget POV adaptatif"] = "UI render: — FPS · Adaptive POV budget",
         ["SCAN SERVEUR · DIAGNOSTIC & SURVEILLANCE"] = "SERVER SCAN · DIAGNOSTICS & SURVEILLANCE",
@@ -2815,7 +2829,7 @@ Core.Localization = (function()
         ["Message vide : écris quelque chose d'abord."] = "Empty message: write something first.",
         ["Recherche déjà en cours…"] = "Search already in progress…",
         ["Force de saut appliquée via Humanoid.JumpPower. La valeur d'origine est restaurée à l'arrêt. Certains jeux imposent JumpHeight ou réécrivent la propriété côté serveur."] = "Jump power applied via Humanoid.JumpPower. The original value is restored on stop. Some games enforce JumpHeight or rewrite the property server-side.",
-        ["1 clic = Sélectionner / Désélectionner  ·  Double-clic aperçu = Mode Spy réel (conserve 1re/3e pers.)  ·  KILL = fling (re-appui = arrêt + retour position)  ·  Miniatures toujours en 1re pers."] = "1 click = Select / Deselect  ·  Double-click preview = Real Spy mode (keeps 1st/3rd person)  ·  KILL = fling (press again = stop + return to position)  ·  Thumbnails always in 1st person.",
+        ["Carte : 1 clic = Sélectionner / Désélectionner  ·  Aperçu : double-clic = Mode Spy réel, glisser (3e pers.) = orienter la caméra  ·  Aperçus au mode 1re/3e pers. ·  KILL = fling (re-appui = arrêt + retour)"] = "Card: 1 click = Select / Deselect  ·  Preview: double-click = Real Spy mode, drag (3rd person) = rotate camera  ·  Previews follow 1st/3rd person mode ·  KILL = fling (press again = stop + restore)",
         ["La détection des rôles, l'overlay de manche et la surveillance GunDrop s'appuient sur les conteneurs Workspace/ReplicatedStorage et se verrouillent hors MM2. Auto Gun Récup suspend le décalage d'invisibilité, sauvegarde la position d'origine, récupère le GunDrop, puis revient exactement à la position initiale et restaure l'état d'invisibilité."] = "Role detection, the round overlay and GunDrop monitoring rely on Workspace/ReplicatedStorage containers and lock outside MM2. Auto Gun Pickup suspends invisibility displacement, saves the original position, picks up GunDrop, then returns exactly to the initial position and restores the invisibility state.",
         ["Écris le message de ton choix, puis envoie-le en un clic ou en boucle via le chat officiel Roblox (TextChatService / LegacyChat). Le spam en boucle respecte le rythme anti-flood du chat : les envois refusés sont comptabilisés."] = "Write the message of your choice, then send it in one click or in a loop through the official Roblox chat (TextChatService / LegacyChat). Looped spam follows the chat anti-flood pace: refused sends are counted.",
         ["• Entrée dans le champ = envoi immédiat.\n• La boucle s'arrête avec ARRÊTER, un nouveau clic BOUCLE, ou si le menu est détruit.\n• Roblox limite le flood : en intervalle trop court, les messages sont refusés temporairement (voir le statut Général > Chat).\n• Les messages passent par le chat officiel du jeu (modération Roblox incluse)."] = "• Enter in the field = immediate send.\n• The loop stops with STOP, another LOOP click, or if the menu is destroyed.\n• Roblox limits flooding: with too short an interval, messages are temporarily refused (see General > Chat status).\n• Messages go through the official game chat (Roblox moderation included).",
@@ -3627,7 +3641,7 @@ Core.AllOff = (function()
     local snapshot = nil
 
     local BOOL_KEYS = {
-        "espEnabled", "aimbotEnabled", "noclipEnabled", "invisibilityEnabled",
+        "espEnabled", "espInfosEnabled", "aimbotEnabled", "noclipEnabled", "invisibilityEnabled",
         "clickTeleportEnabled", "flying", "headTrackingEnabled", "radarEnabled",
         "mm2ShowMurderer", "mm2ShowSheriff", "mm2GunDropESPEnabled",
         "mm2AutoGunPickupEnabled", "cheatDetectionEnabled",
@@ -3695,6 +3709,7 @@ Core.AllOff = (function()
         for _, key in ipairs(BOOL_KEYS) do
             Core.StateStore.Set(key, false)
         end
+        callModule("ESP", "SyncInfosButton")
         Core.StateStore.Set("invisibilityDisplacementActive", false)
         if Core.EventBus then Core.EventBus.Emit("AllOff:Changed", true) end
         return true
@@ -3729,6 +3744,8 @@ Core.AllOff = (function()
             else
                 callModule("Aimbot", "SetEnabled", false, true)
             end
+            Core.StateStore.Set("espInfosEnabled", st.espInfosEnabled == true)
+            callModule("ESP", "SyncInfosButton")
             if st.espEnabled then callModule("ESP", "StartESP") else callModule("ESP", "StopESP") end
             if st.noclipEnabled then callModule("Noclip", "StartNoclip") else callModule("Noclip", "Stop", true) end
             callModule("Invisibility", "SetEnabled", st.invisibilityEnabled, true)
@@ -5417,14 +5434,14 @@ Core.Documentation = (function()
         id = "player_spectate",
         category = "players",
         name = "Mode Spy réel, Perspectives & Mini-aperçus POV",
-        description = "1 clic gère la sélection exclusive stricte (0 ou 1 joueur) ; double-clic sur un aperçu POV active, bascule ou désactive directement le véritable mode Spy sur le joueur ciblé, de façon totalement indépendante de la sélection simple clic. Toutes les miniatures restent exclusivement en 1re personne.",
+        description = "Carte : 1 clic gère la sélection exclusive stricte (0 ou 1 joueur) ; aperçu : un simple clic ne déclenche rien, seul un double-clic ouvre, bascule ou ferme le véritable mode Spy sur le joueur ciblé, indépendamment de la sélection. Les aperçus suivent le mode de caméra sélectionné (1re ou 3e personne) ; en 3e personne, un glisser maintenu oriente individuellement la caméra de chaque aperçu.",
         utility = "Sélectionner un joueur ou basculer l'observation caméra entre plusieurs cibles sans corruption croisée et en conservant la perspective Spy (1re ou 3e personne).",
-        location = "Joueur > Clic simple (sélection) · Double-clic (mode Spy) · Contrôles Spy en en-tête",
-        shortcut = "Double-clic aperçu POV (re-double-clic ou « QUITTER SPY » pour sortir)",
-        activation = "1 clic pour sélectionner/désélectionner exclusivement ; double-clic sur un joueur pour lancer ou basculer le mode Spy.",
+        location = "Joueur > Clic simple (sélection) · Double-clic aperçu (mode Spy) · Contrôles Spy en en-tête",
+        shortcut = "Double-clic sur l'aperçu POV (re-double-clic ou « QUITTER SPY » pour sortir) · glisser 3e pers. pour orienter la caméra",
+        activation = "1 clic sur la carte pour sélectionner/désélectionner exclusivement ; double-clic sur l'aperçu pour lancer ou basculer le mode Spy.",
         deactivation = "Double-cliquer sur le joueur déjà espionné ou cliquer sur « QUITTER SPY » dans l'en-tête.",
         dependencies = "Modules.Spectate, Modules.PlayerList, Workspace.CurrentCamera, SoundService",
-        notes = "L'état de sélection et l'état Spy restent visuellement et logiquement distincts même pour les joueurs locaux de test (UserId <= 0).",
+        notes = "Chaque aperçu conserve sa propre orientation 3e personne ; l'état de sélection et l'état Spy restent visuellement et logiquement distincts même pour les joueurs locaux de test (UserId <= 0).",
     })
     registerEntry({
         id = "player_search",
@@ -5470,14 +5487,14 @@ Core.Documentation = (function()
         id = "esp_players",
         category = "radar_esp",
         name = "ESP Joueurs & Étiquettes",
-        description = "Affiche un Highlight AlwaysOnTop et un BillboardGui indiquant nom, distance en studs et points de vie.",
+        description = "Affiche un Highlight AlwaysOnTop sur chaque joueur ; le bouton Infos, placé à droite d'ESP, ajoute ou retire indépendamment un BillboardGui indiquant pseudonyme, distance en studs et points de vie (actuels / maximum).",
         utility = "Repérer l'emplacement, l'état de santé et les rôles MM2 des joueurs présents.",
-        location = "Général > Perception & ciblage > ESP",
+        location = "Général > Perception & ciblage > ESP + [Infos]",
         shortcut = "F1",
-        activation = "Cliquer sur ESP : OFF ou appuyer sur F1.",
-        deactivation = "Cliquer sur ESP : ON ou appuyer sur F1 pour détruire les surbrillances.",
+        activation = "Cliquer sur ESP : OFF ou appuyer sur F1 pour les contours ; le bouton Infos active ou désactive les étiquettes sans toucher aux contours.",
+        deactivation = "Cliquer sur ESP : ON ou appuyer sur F1 pour détruire les surbrillances ; Infos OFF retire uniquement les étiquettes.",
         dependencies = "Modules.ESP, Players, RunService, Workspace",
-        notes = "Se synchronise avec la cible verrouillée de l'Aimbot et les couleurs configurées dans la section MM2.",
+        notes = "Se synchronise avec la cible verrouillée de l'Aimbot et les couleurs configurées dans la section MM2 ; Infos est mémorisé et restauré par ESP.",
     })
     registerEntry({
         id = "radar_tactical",
@@ -6395,7 +6412,7 @@ UI.MainMenu = (function()
     end
 
     local ALLOFF_BUTTON_KEYS = {
-        "espButton", "aimbotButton", "aimHeadButton", "aimTorsoButton", "noclipButton",
+        "espButton", "infosButton", "aimbotButton", "aimHeadButton", "aimTorsoButton", "noclipButton",
         "invisibilityButton", "clickTeleportButton", "headTrackingButton", "flyButton",
         "fovResetButton", "walkSpeedInput", "mm2ShowMurderButton", "mm2ShowSheriffButton",
         "mm2GunDropButton", "mm2AutoGunButton", "mm2JoinServerButton", "scanCheatToggleBtn",
@@ -7719,10 +7736,31 @@ UI.MainMenu = (function()
         sysDivider.Parent = perceptionCard
 
         local btnW = rightW - 32
+        -- Bouton Infos place immediatement a droite du bouton ESP, sur la meme
+        -- ligne : bascule independante (style des boutons d'option Head/UpperTorso).
+        local espInfosW = 84
+        local espGap = 6
+        local espMainW = btnW - espInfosW - espGap
         local espButton = createToggleButton(
             perceptionCard, "ESPToggle", "ESP : OFF",
-            UDim2.fromOffset(16, 84), UDim2.fromOffset(btnW, 52), "F1"
+            UDim2.fromOffset(16, 84), UDim2.fromOffset(espMainW, 52), "F1"
         )
+        local infosButton, infosStroke = createButton(
+            perceptionCard,
+            "ESPInfosBtn",
+            "Infos",
+            UDim2.fromOffset(16 + espMainW + espGap, 84),
+            UDim2.fromOffset(espInfosW, 52),
+            C.BUTTON,
+            5
+        )
+        infosButton.TextSize = 12
+        infosButton.Font = Enum.Font.GothamBold
+        infosButton.TextColor3 = C.MUTED
+        infosButton:SetAttribute("InfosActive", false)
+        infosStroke.Color = C.BORDER
+        infosStroke:SetAttribute("HoverPrevTrans", 0.26)
+        setBaseStrokeTrans(infosStroke, 0.26)
         local aimHeadW = 54
         local aimTorsoW = 78
         local aimGap = 6
@@ -8017,6 +8055,8 @@ UI.MainMenu = (function()
         elements.walkSpeedInput = walkSpeedInput
         elements.presetButtons = presetButtons
         elements.espButton = espButton
+        elements.infosButton = infosButton
+        elements.infosStroke = infosStroke
         elements.aimbotButton = aimbotButton
         elements.aimHeadButton = aimHeadButton
         elements.aimHeadStroke = aimHeadStroke
@@ -8161,7 +8201,7 @@ UI.MainMenu = (function()
         legend.Position = UDim2.fromOffset(18, 64)
         legend.Size = UDim2.fromOffset(767, 16)
         legend.BackgroundTransparency = 1
-        legend.Text = "1 clic = Sélectionner / Désélectionner  ·  Double-clic aperçu = Mode Spy réel (conserve 1re/3e pers.)  ·  KILL = fling (re-appui = arrêt + retour position)  ·  Miniatures toujours en 1re pers."
+        legend.Text = "Carte : 1 clic = Sélectionner / Désélectionner  ·  Aperçu : double-clic = Mode Spy réel, glisser (3e pers.) = orienter la caméra  ·  Aperçus au mode 1re/3e pers. ·  KILL = fling (re-appui = arrêt + retour)"
         legend.TextColor3 = C.MUTED_DIM
         legend.Font = Enum.Font.Gotham
         legend.TextSize = 11
@@ -9597,6 +9637,9 @@ UI.MainMenu = (function()
     local preDoubleClickSelectedPlayer = nil
     local hasPreDoubleClickSnapshot = false
     local DOUBLE_CLICK_WINDOW = 0.40
+    -- Glisser d'orientation d'un aperçu POV : un seul aperçu manipulé à la fois.
+    -- Tant qu'un glisser est actif, les autres aperçus ignorent clics et glissers.
+    local previewOrbitDrag = nil -- { button, moved, onMove, onEnd }
     local cheatExpandedUserIds = {}
     local cheatPoolState = {
         initialized = false,
@@ -11776,6 +11819,7 @@ UI.MainMenu = (function()
         -- Gestion du déplacement du menu (Section 19)
         local UIS = Core.Environment.Services.UserInputService
         Core.Diagnostics.SafeConnect(maid, titleBar.InputBegan, "UI.MainMenu", "DragStart", function(input)
+            if previewOrbitDrag ~= nil then return end
             if input.UserInputType == Enum.UserInputType.MouseButton1
                 or input.UserInputType == Enum.UserInputType.Touch then
                 draggingMenu = true
@@ -11803,6 +11847,37 @@ UI.MainMenu = (function()
                     draggingMenu = false
                     dragStart = nil
                     panelStartPosition = nil
+                end
+            end)
+
+            -- Glisser d'orientation d'un aperçu POV (clic gauche maintenu + souris)
+            Core.Diagnostics.SafeConnect(maid, UIS.InputChanged, "UI.MainMenu", "PreviewOrbitMove", function(input)
+                if not previewOrbitDrag then return end
+                if input.UserInputType == Enum.UserInputType.MouseMovement
+                    or input.UserInputType == Enum.UserInputType.Touch then
+                    local dx = input.Delta.X
+                    local dy = input.Delta.Y
+                    if dx ~= 0 or dy ~= 0 then
+                        previewOrbitDrag.moved = true
+                        if previewOrbitDrag.onMove then
+                            previewOrbitDrag.onMove(dx, dy)
+                        end
+                    end
+                end
+            end)
+
+            Core.Diagnostics.SafeConnect(maid, UIS.InputEnded, "UI.MainMenu", "PreviewOrbitEnd", function(input)
+                if not previewOrbitDrag then return end
+                if input.UserInputType == Enum.UserInputType.MouseButton1
+                    or input.UserInputType == Enum.UserInputType.Touch then
+                    local state = previewOrbitDrag
+                    previewOrbitDrag = nil
+                    if state.button then
+                        pcall(function() state.button:SetAttribute("OrbitDragging", false) end)
+                    end
+                    if state.onEnd then
+                        state.onEnd(state.moved == true)
+                    end
                 end
             end)
         end
@@ -12435,7 +12510,75 @@ UI.MainMenu = (function()
         end
 
         Core.Diagnostics.SafeConnect(cardMaid, cardSelectBtn.MouseButton1Click, "UI.MainMenu", "CardSelectBg", handleSelectClick)
-        Core.Diagnostics.SafeConnect(cardMaid, previewBtn.MouseButton1Click, "UI.MainMenu", "CardSelectPreview", handleSelectClick)
+
+        -- Aperçu POV : un simple clic ne déclenche rien ; seul un double-clic
+        -- (fenêtre DOUBLE_CLICK_WINDOW, état propre à cet aperçu) ouvre le mode
+        -- Spy réel. Le clic gauche maintenu + déplacement souris (3e personne)
+        -- fait pivoter la caméra de cet aperçu uniquement.
+        local PREVIEW_ORBIT_SENSITIVITY = 0.0085
+        local previewOrbitActive = false
+        local previewSuppressClickUntil = 0
+        local previewLastClickAt = 0
+        local previewLastTriggerAt = 0
+
+        local function canOrbitPreview()
+            if not callbacks or not callbacks.CanOrbitPreview then return false end
+            local ok, allowed = pcall(callbacks.CanOrbitPreview)
+            return ok and allowed == true
+        end
+
+        cardMaid:GiveTask(function()
+            if previewOrbitDrag and previewOrbitDrag.button == previewBtn then
+                previewOrbitDrag = nil
+            end
+        end, "PreviewOrbitCleanup")
+
+        Core.Diagnostics.SafeConnect(cardMaid, previewBtn.InputBegan, "UI.MainMenu", "PreviewOrbitBegan", function(input)
+            local it = input.UserInputType
+            if it ~= Enum.UserInputType.MouseButton1 and it ~= Enum.UserInputType.Touch then return end
+            if previewOrbitDrag ~= nil then return end
+            previewOrbitActive = false
+            if not canOrbitPreview() then return end
+            previewOrbitActive = true
+            previewBtn:SetAttribute("OrbitDragging", true)
+            previewOrbitDrag = {
+                button = previewBtn,
+                moved = false,
+                onMove = function(dx, dy)
+                    if callbacks and callbacks.onOrbitPreview then
+                        callbacks.onOrbitPreview(dx * PREVIEW_ORBIT_SENSITIVITY, dy * PREVIEW_ORBIT_SENSITIVITY)
+                    end
+                end,
+                onEnd = function(moved)
+                    previewOrbitActive = false
+                    if moved then
+                        -- Un glisser n'est jamais interprété comme un clic.
+                        previewSuppressClickUntil = os.clock() + 0.20
+                        previewLastClickAt = 0
+                    end
+                end,
+            }
+        end)
+
+        Core.Diagnostics.SafeConnect(cardMaid, previewBtn.MouseButton1Click, "UI.MainMenu", "CardSelectPreview", function()
+            local now = os.clock()
+            lastPlayerCardActionAt = now
+            if previewOrbitActive or previewOrbitDrag ~= nil then return end
+            if now < previewSuppressClickUntil then
+                previewSuppressClickUntil = 0
+                return
+            end
+            if previewLastClickAt > 0 and (now - previewLastClickAt) <= DOUBLE_CLICK_WINDOW then
+                previewLastClickAt = 0
+                if (now - previewLastTriggerAt) < 0.20 then return end
+                previewLastTriggerAt = now
+                if callbacks and callbacks.onOpenSpy then
+                    callbacks.onOpenSpy(targetPlayer)
+                end
+            else
+                previewLastClickAt = now
+            end
+        end)
 
         local function resetDoubleClick()
             lastCardSelectPlayer = nil
@@ -12443,6 +12586,8 @@ UI.MainMenu = (function()
             lastCardSelectAt = 0
             preDoubleClickSelectedPlayer = nil
             hasPreDoubleClickSnapshot = false
+            previewLastClickAt = 0
+            previewSuppressClickUntil = 0
             lastPlayerCardActionAt = os.clock()
         end
 
@@ -15107,14 +15252,33 @@ Modules.ESP = (function()
         ctx.Maid:GiveTask(espFolder, "ESPFolder")
     end
 
+    local function destroyPlayerObjects(objects)
+        if not objects then return end
+        if objects.highlight then
+            pcall(function() objects.highlight:Destroy() end)
+        end
+        if objects.billboard then
+            pcall(function() objects.billboard:Destroy() end)
+        end
+    end
+
+    local function removeInfoBillboard(objects)
+        if not objects then return end
+        if objects.billboard then
+            pcall(function() objects.billboard:Destroy() end)
+        end
+        objects.billboard = nil
+        objects.label = nil
+    end
+
+    -- Highlight AlwaysOnTop : toujours cree avec l'ESP, independamment du bouton Infos.
     local function createESP(target)
         if not espFolder or target == ctx.Env.LocalPlayer then return end
         local character = target.Character
         if not character then return end
 
-        local head = character:FindFirstChild("Head")
         local humanoid = character:FindFirstChildOfClass("Humanoid")
-        if not head or not humanoid then return end
+        if not humanoid then return end
 
         -- Palette ESP fixe (blanc + rose-rouge), indépendante du thème actif.
         local EspColors = ctx.Config.ESP.Colors
@@ -15129,6 +15293,29 @@ Modules.ESP = (function()
         highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
         highlight.Enabled = true
         highlight.Parent = espFolder
+
+        espObjects[target] = {
+            character = character,
+            highlight = highlight,
+            billboard = nil,
+            label = nil,
+        }
+    end
+
+    -- Étiquette d'informations (pseudo, distance, PV actuels / PV maximum) :
+    -- créée uniquement quand le bouton Infos est actif, sans toucher au Highlight.
+    local function ensureInfoBillboard(objects, character)
+        if not espFolder or not objects then return end
+        local head = character and character:FindFirstChild("Head")
+        if not head then return end
+        local existing = objects.billboard
+        if existing and existing.Parent and existing.Adornee == head then
+            return
+        end
+        if existing then
+            pcall(function() existing:Destroy() end)
+        end
+        local EspColors = ctx.Config.ESP.Colors
 
         local billboard = Instance.new("BillboardGui")
         billboard.Name = "LocalESPNameTag"
@@ -15149,12 +15336,8 @@ Modules.ESP = (function()
         label.TextStrokeTransparency = 0.3
         label.Parent = billboard
 
-        espObjects[target] = {
-            character = character,
-            highlight = highlight,
-            billboard = billboard,
-            label = label,
-        }
+        objects.billboard = billboard
+        objects.label = label
     end
 
     local function getMM2RoleInfo(target)
@@ -15225,14 +15408,37 @@ Modules.ESP = (function()
         return nil, nil
     end
 
-    local function updatePlayersESP()
+    local function syncInfosButton()
+        if not ctx then return end
+        local el = UI.MainMenu.GetElements()
+        local C = ctx.Config.UI.Colors
+        local btn = el and el.infosButton
+        local stroke = el and el.infosStroke
+        if not btn or not btn.Parent then return end
+        if btn:GetAttribute("Disabled") == true then return end
+        local active = (ctx.State.Get("espInfosEnabled") == true)
+        local baseCol = active and C.DEEP_VIOLET or C.BUTTON
+        btn:SetAttribute("BaseColor", baseCol)
+        btn:SetAttribute("InfosActive", active)
+        btn.TextColor3 = active and C.WHITE or C.MUTED
+        if stroke and stroke.Parent then
+            stroke.Color = active and C.ELECTRIC_VIOLET or C.BORDER
+            local tr = active and 0.08 or 0.26
+            stroke:SetAttribute("HoverPrevTrans", tr)
+            UI.MainMenu.SetStrokeBaseTransparency(stroke, tr)
+        end
+        UI.MainMenu.ApplyHoverVisual(btn, stroke, { lift = 0.07 }, true)
+    end
+
+    local function updatePlayersESP(force)
         if not ctx.State.Get("espEnabled") or not espFolder then return end
         -- AUDIT Lot 1 : limitation a ~7 Hz (l'Heartbeat 60fps reconstruisait
         -- les labels chaque frame). Les HP edits et distance restent fluides
         -- a 0.15s ; l'apparition/disparition reste immediate (creation ci-dessous
-        -- a chaque appel, mais les appels sont espaces).
+        -- a chaque appel, mais les appels sont espaces). Un changement du bouton
+        -- Infos force une mise a jour immediate.
         local nowE = os.clock()
-        if nowE - espLastTextAt < 0.15 then return end
+        if not force and (nowE - espLastTextAt < 0.15) then return end
         espLastTextAt = nowE
         local lp = ctx.Env.LocalPlayer
         local Players = ctx.Services.Players
@@ -15244,6 +15450,7 @@ Modules.ESP = (function()
 
         local EspColors = ctx.Config.ESP.Colors
         local lockedTarget = ctx.State.Get("aimbotLockedTarget")
+        local infosEnabled = (ctx.State.Get("espInfosEnabled") == true)
 
         for _, target in ipairs(Players:GetPlayers()) do
             if target ~= lp then
@@ -15255,12 +15462,9 @@ Modules.ESP = (function()
                 if character and humanoid and root then
                     if not objects
                         or objects.character ~= character
-                        or not objects.highlight.Parent
-                        or not objects.billboard.Parent then
-                        if objects then
-                            if objects.highlight then objects.highlight:Destroy() end
-                            if objects.billboard then objects.billboard:Destroy() end
-                        end
+                        or not objects.highlight
+                        or not objects.highlight.Parent then
+                        destroyPlayerObjects(objects)
                         espObjects[target] = nil
                         createESP(target)
                         objects = espObjects[target]
@@ -15268,51 +15472,66 @@ Modules.ESP = (function()
 
                     if objects then
                         local distance = (localRoot.Position - root.Position).Magnitude
-                        local health = math.floor(humanoid.Health)
+                        local health = math.max(0, math.floor(humanoid.Health))
+                        local maxHealth = math.max(1, math.floor(humanoid.MaxHealth + 0.5))
                         local mm2Color, mm2Tag = getMM2RoleInfo(target)
                         local staffColor, staffTag = getAdminOrModVisual(target, lp)
+
+                        if infosEnabled then
+                            ensureInfoBillboard(objects, character)
+                        else
+                            removeInfoBillboard(objects)
+                        end
 
                         local tags = {}
                         if staffTag then table.insert(tags, "[" .. staffTag .. "]") end
                         if mm2Tag then table.insert(tags, "[" .. mm2Tag .. "]") end
                         local tagPrefix = (#tags > 0) and (table.concat(tags, " ") .. " ") or ""
 
-                        local newText = string.format("%s%s | %.0f studs | HP %d", tagPrefix, target.Name, distance, health)
-                        if objects.label.Text ~= newText then
-                            objects.label.Text = newText
-                        end
+                        local newText = string.format("%s%s | %.0f studs | PV %d / %d", tagPrefix, target.Name, distance, health, maxHealth)
 
+                        local fillColor, outlineColor, textColor
                         if target == lockedTarget then
-                            objects.highlight.FillColor = EspColors.LockedFill
-                            objects.highlight.OutlineColor = EspColors.LockedOutline
-                            objects.label.TextColor3 = EspColors.LockedText
+                            fillColor = EspColors.LockedFill
+                            outlineColor = EspColors.LockedOutline
+                            textColor = EspColors.LockedText
                         elseif mm2Color and staffColor then
                             -- Préservation totale des couleurs MM2 (Murderer/Sheriff) tout en signalant Admin/Mod sur le contour
-                            objects.highlight.FillColor = mm2Color
-                            objects.highlight.OutlineColor = staffColor
-                            objects.label.TextColor3 = mm2Color
+                            fillColor = mm2Color
+                            outlineColor = staffColor
+                            textColor = mm2Color
                         elseif mm2Color then
-                            objects.highlight.FillColor = mm2Color
-                            objects.highlight.OutlineColor = mm2Color
-                            objects.label.TextColor3 = mm2Color
+                            fillColor = mm2Color
+                            outlineColor = mm2Color
+                            textColor = mm2Color
                         elseif staffColor then
-                            objects.highlight.FillColor = staffColor
-                            objects.highlight.OutlineColor = staffColor
-                            objects.label.TextColor3 = staffColor
+                            fillColor = staffColor
+                            outlineColor = staffColor
+                            textColor = staffColor
                         else
-                            objects.highlight.FillColor = humanoid.Health > 0
+                            fillColor = humanoid.Health > 0
                                 and EspColors.RoseRed
                                 or EspColors.RoseRedDead
-                            objects.highlight.OutlineColor = EspColors.White
-                            objects.label.TextColor3 = EspColors.White
+                            outlineColor = EspColors.White
+                            textColor = EspColors.White
+                        end
+
+                        objects.highlight.FillColor = fillColor
+                        objects.highlight.OutlineColor = outlineColor
+                        if objects.label then
+                            if objects.label.Text ~= newText then
+                                objects.label.Text = newText
+                            end
+                            if objects.label.TextColor3 ~= textColor then
+                                objects.label.TextColor3 = textColor
+                            end
                         end
 
                         if not objects.highlight.Enabled then objects.highlight.Enabled = true end
-                        if not objects.billboard.Enabled then objects.billboard.Enabled = true end
+                        if objects.billboard and not objects.billboard.Enabled then objects.billboard.Enabled = true end
                     end
                 elseif objects then
-                    if objects.highlight then objects.highlight:Destroy() end
-                    if objects.billboard then objects.billboard:Destroy() end
+                    destroyPlayerObjects(objects)
                     espObjects[target] = nil
                 end
             end
@@ -15438,6 +15657,25 @@ Modules.ESP = (function()
         end
     end
 
+    function Mod.SetInfosEnabled(enabled)
+        if not ctx then return false end
+        local nextVal = (enabled == true)
+        if (ctx.State.Get("espInfosEnabled") == true) ~= nextVal then
+            ctx.State.Set("espInfosEnabled", nextVal)
+        end
+        syncInfosButton()
+        return nextVal
+    end
+
+    function Mod.ToggleInfos()
+        if not ctx then return false end
+        return Mod.SetInfosEnabled(not (ctx.State.Get("espInfosEnabled") == true))
+    end
+
+    function Mod.SyncInfosButton()
+        syncInfosButton()
+    end
+
     function Mod.Toggle()
         if ctx.State.Get("espEnabled") then
             Mod.StopESP()
@@ -15458,6 +15696,12 @@ Modules.ESP = (function()
                 Mod.Toggle()
             end)
         end
+        if el.infosButton then
+            ctx.Diag.SafeConnect(ctx.Maid, el.infosButton.MouseButton1Click, "ESP", "InfosButtonClick", function()
+                Mod.ToggleInfos()
+            end)
+        end
+        syncInfosButton()
 
         local Workspace = ctx.Services.Workspace
         if Workspace then
@@ -15491,8 +15735,7 @@ Modules.ESP = (function()
             ctx.Diag.SafeConnect(ctx.Maid, Players.PlayerRemoving, "ESP", "PlayerRemoving", function(target)
                 local objects = espObjects[target]
                 if objects then
-                    if objects.highlight then objects.highlight:Destroy() end
-                    if objects.billboard then objects.billboard:Destroy() end
+                    destroyPlayerObjects(objects)
                 end
                 espObjects[target] = nil
             end)
@@ -15510,6 +15753,11 @@ Modules.ESP = (function()
         bindMM2StateSync("mm2GunDropESPEnabled", updateGunESP)
         bindMM2StateSync("mm2ShowMurderer", updatePlayersESP)
         bindMM2StateSync("mm2ShowSheriff", updatePlayersESP)
+        bindMM2StateSync("espInfosEnabled", function()
+            syncInfosButton()
+            espLastTextAt = 0
+            updatePlayersESP(true)
+        end)
 
         return true
     end
@@ -15533,15 +15781,23 @@ Modules.ESP = (function()
     function Mod.GetStatus()
         return {
             enabled = ctx and ctx.State.Get("espEnabled") or false,
+            infosEnabled = ctx and ctx.State.Get("espInfosEnabled") == true or false,
             gunDropDetected = gunESPTag ~= nil and gunESPTag.Parent ~= nil,
         }
     end
 
     function Mod.GetDiagnostics()
         local count = 0
-        for _ in pairs(espObjects) do count += 1 end
+        local infoTags = 0
+        for _, objects in pairs(espObjects) do
+            count += 1
+            if objects and objects.billboard and objects.billboard.Parent then
+                infoTags += 1
+            end
+        end
         return {
             trackedPlayers = count,
+            infoTags = infoTags,
             hasFolder = espFolder ~= nil and espFolder.Parent ~= nil,
         }
     end
@@ -19938,6 +20194,19 @@ Modules.PlayerList = (function()
     local roundRobinIndex = 0
     local emaFrameDt = 1 / 60
 
+    -- Mode de caméra courant (boutons 1RE / 3E PERS. du mode Spy) : pilote
+    -- le point de vue de tous les aperçus POV de la liste des joueurs.
+    local function getPreviewCameraMode()
+        local spyMod = ctx and ctx.GetModule and ctx.GetModule("Spectate")
+        local mode = (spyMod and spyMod.GetCameraMode and spyMod.GetCameraMode())
+            or (ctx and ctx.State.Get("spyCameraMode"))
+            or "third_person"
+        if mode == "first_person" or mode == "head" then
+            return "first_person"
+        end
+        return "third_person"
+    end
+
     local function normalizeSearchText(raw)
         if type(raw) ~= "string" then return "" end
         local trimmed = raw:match("^%s*(.-)%s*$") or ""
@@ -19980,6 +20249,9 @@ Modules.PlayerList = (function()
             lastRenderAt = 0,
             emaRenderInterval = nil,
             renderFps = 0,
+            -- Orientation propre de l'aperçu en 3e personne (orbite autour du personnage)
+            camYawOffset = 0,
+            camPitchOffset = 0,
         }
     end
 
@@ -20364,9 +20636,16 @@ Modules.PlayerList = (function()
         local isThirdPerson = (perspective == "third_person")
         local povCFrame
         if isThirdPerson then
+            -- Caméra extérieure cadrant le personnage entier (distance adaptée),
+            -- orbitant autour de lui selon l'orientation propre à cet aperçu.
             local anchorRoot = root or povPart
-            local focusPos = anchorRoot.Position + Vector3.new(0, 1.4, 0)
-            local camPos = (anchorRoot.CFrame * CFrame.new(0, 3.2, 8.5)).Position
+            local focusPos = anchorRoot.Position + Vector3.new(0, 0.5, 0)
+            local yawOffset = tonumber(povState.camYawOffset) or 0
+            local elevation = math.clamp(tonumber(povState.camPitchOffset) or 0, -0.35, 1.15)
+            local camPos = (anchorRoot.CFrame
+                * CFrame.Angles(0, yawOffset, 0)
+                * CFrame.Angles(-elevation, 0, 0)
+                * CFrame.new(0, 0.6, 10.5)).Position
             povCFrame = CFrame.lookAt(camPos, focusPos)
         else
             povCFrame = povPart.CFrame * (head and CFrame.new(0, 0.08, -0.62) or CFrame.new(0, 1.5, -0.62))
@@ -20867,7 +21146,16 @@ Modules.PlayerList = (function()
             return nil
         end
 
+        local povState = createPovState()
         local cardEntry = UI.MainMenu.CreatePlayerCard(targetPlayer, {
+            CanOrbitPreview = function()
+                return getPreviewCameraMode() == "third_person"
+            end,
+            onOrbitPreview = function(deltaYaw, deltaPitch)
+                -- Chaque aperçu conserve sa propre orientation (yaw / élévation).
+                povState.camYawOffset = ((povState.camYawOffset or 0) + deltaYaw) % (math.pi * 2)
+                povState.camPitchOffset = math.clamp((povState.camPitchOffset or 0) - deltaPitch, -0.35, 1.15)
+            end,
             onSelect = function()
                 local livePlayer = resolveLiveTarget()
                 if livePlayer then
@@ -20934,7 +21222,7 @@ Modules.PlayerList = (function()
         })
 
         if cardEntry then
-            cardEntry.povState = createPovState()
+            cardEntry.povState = povState
             cardEntry.card.Visible = doesEntryMatchSearch(cardEntry, currentSearchQuery)
             if uid > 0 then
                 entriesByUserId[uid] = cardEntry
@@ -21085,7 +21373,10 @@ Modules.PlayerList = (function()
         local updatedEntries = {}
         local usedSlots = 0
 
-        -- Priorité à la carte sélectionnée si visible et due (mini-aperçu toujours en 1re personne)
+        -- Mode de caméra sélectionné (1re / 3e personne) appliqué à tous les aperçus
+        local previewPerspective = getPreviewCameraMode()
+
+        -- Priorité à la carte sélectionnée si visible et due (aperçu au mode courant)
         if selectedEntry and selectedEntry.worldModel and selectedEntry.vpCamera and selectedEntry.povState then
             if (now - selectedEntry.povState.lastRenderAt) >= (cardInterval * 0.78) then
                 local okSig, sigReason = syncWorldModelPOV(selectedEntry.worldModel, selectedEntry.vpCamera, selectedEntry.povState, selectedEntry.player, {
@@ -21094,7 +21385,7 @@ Modules.PlayerList = (function()
                     scanRadius = 85,
                     spatialRefreshInterval = spatialInterval,
                     maxNewProxiesPerTick = 16,
-                    perspectiveMode = "first_person",
+                    perspectiveMode = previewPerspective,
                 })
                 if selectedEntry.SetConnectionState then
                     selectedEntry.SetConnectionState(okSig, sigReason)
@@ -21104,7 +21395,7 @@ Modules.PlayerList = (function()
             end
         end
 
-        -- Mise à jour round-robin dans le budget du frame (mini-aperçus toujours en 1re personne)
+        -- Mise à jour round-robin dans le budget du frame (aperçus au mode courant)
         local checks = 0
         while usedSlots < frameBudget and checks < visCount do
             roundRobinIndex = (roundRobinIndex % visCount) + 1
@@ -21118,7 +21409,7 @@ Modules.PlayerList = (function()
                         scanRadius = (visCount <= 8) and 82 or 68,
                         spatialRefreshInterval = spatialInterval,
                         maxNewProxiesPerTick = hostStressed and 8 or 14,
-                        perspectiveMode = "first_person",
+                        perspectiveMode = previewPerspective,
                     })
                     if entry.SetConnectionState then
                         entry.SetConnectionState(okSig, sigReason)
@@ -21134,9 +21425,14 @@ Modules.PlayerList = (function()
             cardTelemetryTimer = 0
             for _, entry in ipairs(visibleEntries) do
                 if entry.SetCardMetrics and entry.povState then
-                    local fpsText = (entry.povState.renderFps > 0)
-                        and ("POV · " .. tostring(entry.povState.renderFps) .. " FPS")
-                        or "POV · HEAD"
+                    local fpsText
+                    if entry.povState.renderFps > 0 then
+                        fpsText = "POV · " .. tostring(entry.povState.renderFps) .. " FPS"
+                    elseif previewPerspective == "third_person" then
+                        fpsText = Core.Localization.Translate("POV · 3E PERS.")
+                    else
+                        fpsText = Core.Localization.Translate("POV · HEAD")
+                    end
                     local metricsText = computeTargetQuickMetrics(entry.player, entry.povState)
                     entry.SetCardMetrics(metricsText, fpsText)
                 end
@@ -21255,10 +21551,23 @@ Modules.PlayerList = (function()
             syncSpyHeaderControls()
             updatePlayersTelemetryHeader()
         end), "BusSpectateChanged")
+        local function refreshPreviewsForCameraMode()
+            for _, entry in ipairs(entries) do
+                if entry.povState then
+                    entry.povState.lastRenderAt = 0
+                end
+            end
+            updatePlayersTelemetryHeader()
+        end
+
         ctx.Maid:GiveTask(ctx.Bus.On("Spectate:CameraModeChanged", "PlayerList", function()
             syncSpyHeaderControls()
-            updatePlayersTelemetryHeader()
+            refreshPreviewsForCameraMode()
         end), "BusSpectateModeChanged")
+        do
+            local unsubMode = ctx.State.Subscribe("spyCameraMode", "PlayerList", refreshPreviewsForCameraMode)
+            ctx.Maid:GiveTask(unsubMode, "StateSub_spyCameraMode")
+        end
 
         for _, selKey in ipairs({ "selectedUserId", "selectedPlayer", "spyUserId", "spyTarget" }) do
             local unsub = ctx.State.Subscribe(selKey, "PlayerList", function()
