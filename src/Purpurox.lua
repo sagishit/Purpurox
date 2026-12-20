@@ -972,6 +972,57 @@ Core.Config = {
         DefaultMurderColor = Color3.fromRGB(235, 78, 42),
         DefaultSheriffColor = Color3.fromRGB(45, 130, 245),
     },
+    SchoolRP = {
+        -- Jeu cible : [🎄] School RP #FR (PlaceId officiel vérifié via l'API
+        -- Roblox : place 91529690383503 -> universe 7848204961). Aucune
+        -- donnée publique ne documente le stockage serveur des rôles : la
+        -- détection ne lit que des primitives répliquées côté client.
+        PlaceId = 91529690383503,
+        KnownPlaces = {
+            [91529690383503] = true,
+        },
+        EnvCheckInterval = 1.5,
+        ScanInterval = 0.75,
+        -- Les 5 rôles d'encadrement demandés (comparaison exacte normalisée,
+        -- jamais sur le pseudo / DisplayName du joueur).
+        Roles = {
+            "Surveillant",
+            "Proviseur",
+            "CPE",
+            "Secrétaire",
+            "Directeur",
+        },
+        -- Formes normalisées acceptées (minuscules, sans accent ni séparateur)
+        -- -> libellé de rôle canonique.
+        NormalizedRoles = {
+            surveillant = "Surveillant",
+            surveillants = "Surveillant",
+            proviseur = "Proviseur",
+            cpe = "CPE",
+            secretaire = "Secrétaire",
+            directrice = "Directeur",
+            directeur = "Directeur",
+        },
+        -- Noms de propriétés / attributs / Value objects inspectés pour
+        -- trouver un rôle. Les clés évoquant une identité (Name, DisplayName,
+        -- Username, UserId...) sont toujours ignorées.
+        RoleFieldNames = {
+            role = true, schoolrole = true, staffrole = true, job = true,
+            poste = true, metier = true, rank = true, grade = true,
+            team = true, teamname = true, profession = true, occupation = true,
+            fonction = true, titre = true, title = true, rolename = true,
+        },
+        IgnoredIdentityKeys = {
+            name = true, displayname = true, username = true, userid = true,
+            accountage = true, displayname_lower = true,
+        },
+        Highlight = {
+            FillColor = Color3.fromRGB(255, 36, 52),
+            OutlineColor = Color3.fromRGB(255, 0, 28),
+            FillTransparency = 0.55,
+            OutlineTransparency = 0.0,
+        },
+    },
     CheatDetector = {
         SampleInterval = 0.22,
         UiRefreshInterval = 0.55,
@@ -1034,6 +1085,7 @@ Core.Config = {
         mm2ShowSheriff = true,
         mm2GunDropESPEnabled = true,
         mm2AutoGunPickupEnabled = false,
+        schoolRpEnabled = false,
         espAdminEnabled = true,
         cheatDetectionEnabled = false,
         jumpForceValue = 50,
@@ -1997,6 +2049,7 @@ Core.StateStore = (function()
         mm2ShowSheriff = Core.Config.MM2.DefaultShowSheriff,
         mm2GunDropESPEnabled = Core.Config.MM2.DefaultGunDropESP,
         mm2AutoGunPickupEnabled = Core.Config.MM2.DefaultAutoGunPickup,
+        schoolRpEnabled = false,
         headTrackingEnabled = false,
         espAdminEnabled = true,
         cheatDetectionEnabled = false,
@@ -2086,6 +2139,7 @@ Core.StateStore = (function()
         state.clickTeleportEnabled = false
         state.espInfosEnabled = false
         state.mm2AutoGunPickupEnabled = false
+        state.schoolRpEnabled = false
         state.invisibilityDisplacementActive = false
         state.invisibilityOriginalCFrame = nil
         state.followTarget = nil
@@ -3178,6 +3232,58 @@ Core.Localization = (function()
         ["PROCHE"] = "NEARBY",
         ["Si la paire est Bloquee cote serveur (ex. Players <-> Players) -> la collision n'existe pas cote serveur : aucun transfert, quel que soit l'effort local. Changer la CollisionGroup d'une piece distante est refuse/no-op (propriete reseau de SON client)."] = "If the group pair is blocked server-side (e.g. Players <-> Players) -> the collision does not exist server-side: no transfer, regardless of local effort. Changing a remote part's CollisionGroup is refused/no-op (network property of ITS client).",
         ["Verification en jeu : journaux SEQUENCE_START, IMPACT_REPORT puis SEQUENCE_COMPLETED ; si la cible ne bouge pas cote serveur, la paire de groupes est server-side bloquee ou la cible est ancree -> contournement impossible sans faille/Remote du jeu, documente ici."] = "In-game check: SEQUENCE_START, IMPACT_REPORT then SEQUENCE_COMPLETED logs; if the target does not move server-side, the group pair is blocked server-side or the target is anchored -> bypass impossible without a game flaw/Remote, documented here.",
+        -- School RP #FR : section UI, libelles dynamiques, roles et fiche
+        ["MODULE SCHOOL RP #FR"] = "SCHOOL RP #FR MODULE",
+        ["DÉTECTION : EN VEILLE"] = "DETECTION: STANDBY",
+        ["ESP RÔLES D'ENCADREMENT — ROUGE CONTOUR + REMPLISSAGE"] = "SUPERVISORY ROLE ESP — RED OUTLINE + FILL",
+        ["Affiche un Highlight rouge (contour + remplissage) sur les joueurs dont le rôle répliqué est Surveillant, Proviseur, CPE, Secrétaire ou Directeur. Indépendant de l'ESP général et de MM2."] = "Displays a red Highlight (outline + fill) on players whose replicated role is Supervisor, Principal, CPE, Secretary or Director. Independent from the general ESP and MM2.",
+        ["ESP RÔLES SCHOOL RP"] = "SCHOOL RP ROLE ESP",
+        ["ESP RÔLES SCHOOL RP : OFF"] = "SCHOOL RP ROLE ESP : OFF",
+        ["ESP RÔLES SCHOOL RP : ON"] = "SCHOOL RP ROLE ESP : ON",
+        ["Désactivé par défaut. Le Highlight n'est appliqué qu'aux joueurs réellement visibles (jamais aux personnages transparents, incomplets ou à la position non fiable)."] = "Disabled by default. The Highlight is only applied to genuinely visible players (never to transparent or incomplete characters or unreliable positions).",
+        ["RÔLES DÉTECTÉS (DONNÉES RÉPLIQUÉES)"] = "DETECTED ROLES (REPLICATED DATA)",
+        ["Aucun rôle d'encadrement détecté pour le moment."] = "No supervisory role detected yet.",
+        ["Sources inspectées côté client : Team, attributs joueur/personnage, StringValue et leaderstats. Le pseudo et le DisplayName ne sont jamais utilisés."] = "Client-side sources inspected: Team, player/character attributes, StringValue and leaderstats. The username and DisplayName are never used.",
+        ["MÉTHODE & LIMITES HONNÊTES"] = "METHOD & HONEST LIMITATIONS",
+        ["Le mécanisme exact des rôles de School RP #FR n'est pas documenté publiquement et ne peut pas être vérifié hors du jeu. Ce module cherche uniquement une correspondance exacte des 5 rôles dans les données répliquées au client (Team, attributs, Value objects) — jamais dans les pseudos. Si le serveur garde le rôle non répliqué, aucun script client ne peut le détecter et la liste reste vide."] = "The exact role mechanism of School RP #FR is not publicly documented and cannot be verified outside the game. This module only looks for an exact match of the 5 roles in data replicated to the client (Team, attributes, Value objects) — never in usernames. If the server keeps the role unreplicated, no client script can detect it and the list stays empty.",
+        ["ENVIRONNEMENT : SCHOOL RP #FR DÉTECTÉ"] = "ENVIRONMENT: SCHOOL RP #FR DETECTED",
+        ["ENVIRONNEMENT : HORS SCHOOL RP #FR"] = "ENVIRONMENT: OUTSIDE SCHOOL RP #FR",
+        ["DÉTECTION : MODULE ARRÊTÉ"] = "DETECTION: MODULE STOPPED",
+        ["DÉTECTION : EN VEILLE (OPTION OFF)"] = "DETECTION: STANDBY (OPTION OFF)",
+        ["DÉTECTION : HORS SCHOOL RP #FR (AUCUN HIGHLIGHT)"] = "DETECTION: OUTSIDE SCHOOL RP #FR (NO HIGHLIGHT)",
+        ["DÉTECTION : ACTIVE — AUCUN RÔLE VISIBLE"] = "DETECTION: ACTIVE — NO VISIBLE ROLE",
+        ["Aucun rôle détecté : option désactivée."] = "No role detected: option disabled.",
+        ["Aucun rôle détecté : hors School RP #FR."] = "No role detected: outside School RP #FR.",
+        ["Non visible (pas de Highlight)"] = "Not visible (no Highlight)",
+        ["Highlight actif"] = "Highlight active",
+        ["Données répliquées"] = "Replicated data",
+        ["Surveillant"] = "Supervisor",
+        ["Proviseur"] = "Principal",
+        ["CPE"] = "CPE",
+        ["Secrétaire"] = "Secretary",
+        ["Directeur"] = "Director",
+        ["Équipe"] = "Team",
+        ["Attribut équipe"] = "Team attribute",
+        ["Attribut joueur"] = "Player attribute",
+        ["leaderstats"] = "leaderstats",
+        ["Valeur joueur"] = "Player value",
+        ["Attribut personnage"] = "Character attribute",
+        ["Valeur personnage"] = "Character value",
+        ["School RP #FR"] = "School RP #FR",
+        ["Fonctionnalités School RP #FR"] = "School RP #FR features",
+        ["SCHOOL RP · ESP RÔLES"] = "SCHOOL RP · ROLE ESP",
+        ["8 CATÉGORIES · FONCTIONS IMPLÉMENTÉES"] = "8 CATEGORIES · IMPLEMENTED FEATURES",
+        ["Supervise les 25 modules via Core.ModuleManager, distingue premier chargement / rechargement / nouvelle version et nettoie proprement tout runtime précédent."] = "Supervises the 25 modules via Core.ModuleManager, distinguishes first load / reload / new version and cleanly tears down any previous runtime.",
+        -- Fiche documentation schoolrp_esp_roles
+        ["School RP #FR — ESP des rôles d'encadrement"] = "School RP #FR — Supervisory role ESP",
+        ["Section indépendante de MM2 avec option OFF par défaut : ESP rouge (contour + remplissage) pour les rôles Surveillant, Proviseur, CPE, Secrétaire et Directeur dans School RP #FR (PlaceId 91529690383503)."] = "Section independent from MM2 with OFF by default: red ESP (outline + fill) for the Supervisor, Principal, CPE, Secretary and Director roles in School RP #FR (PlaceId 91529690383503).",
+        ["Repérer visuellement les rôles d'encadrement lorsqu'ils sont exposés au client, sans modifier l'ESP général ni les options MM2."] = "Visually spot supervisory roles when they are exposed to the client, without changing the general ESP or MM2 options.",
+        ["Barre latérale > School RP #FR (sous MM2)"] = "Sidebar > School RP #FR (below MM2)",
+        ["Aucun (bouton ESP RÔLES SCHOOL RP : ON/OFF)"] = "None (ESP RÔLES SCHOOL RP : ON/OFF button)",
+        ["Cliquer sur ESP RÔLES SCHOOL RP : OFF pour activer le Highlight rouge sur les joueurs dont le rôle répliqué correspond à l'un des 5 rôles."] = "Click SCHOOL RP ROLE ESP : OFF to enable the red Highlight on players whose replicated role matches one of the 5 roles.",
+        ["Cliquer à nouveau sur le bouton ou activer Tout désactiver : les Highlights sont supprimés et l'état revient à OFF."] = "Click the button again or enable Disable all: Highlights are removed and the state returns to OFF.",
+        ["Modules.SchoolRP, Core.PlayerProbe, Core.StateStore, Workspace, Players"] = "Modules.SchoolRP, Core.PlayerProbe, Core.StateStore, Workspace, Players",
+        ["Détection uniquement par données répliquées côté client (Team, attributs joueur/personnage, StringValue, leaderstats) avec correspondance exacte des rôles ; le pseudo et le DisplayName ne sont jamais utilisés. Le mécanisme exact des rôles de School RP #FR n'est pas vérifiable hors du jeu : si le serveur ne réplique pas le rôle, la liste reste vide."] = "Detection only from data replicated to the client (Team, player/character attributes, StringValue, leaderstats) with exact role matching; the username and DisplayName are never used. The exact role mechanism of School RP #FR cannot be verified outside the game: if the server does not replicate the role, the list stays empty.",
         ["DOCUMENTATION"] = "DOCUMENTATION",
         ["SCAN SERVEUR"] = "SERVER SCAN",
         ["JOUEUR"] = "PLAYER",
@@ -3237,6 +3343,10 @@ Core.Localization = (function()
         if toggleBase then
             local baseTr = TOGGLE_BASE[toggleBase] or EN[toggleBase] or toggleBase
             return baseTr .. " : " .. toggleState
+        end
+        local roleCountDyn = string.match(text, "^DÉTECTION : (%d+) RÔLE%(S%) MIS EN ÉVIDENCE$")
+        if roleCountDyn then
+            return "DETECTION: " .. roleCountDyn .. " ROLE(S) HIGHLIGHTED"
         end
         local value = string.match(text, "^Valeur%s*:%s*(.+)$")
         if value then return "Value: " .. value end
@@ -3644,7 +3754,7 @@ Core.AllOff = (function()
         "espEnabled", "espInfosEnabled", "aimbotEnabled", "noclipEnabled", "invisibilityEnabled",
         "clickTeleportEnabled", "flying", "headTrackingEnabled", "radarEnabled",
         "mm2ShowMurderer", "mm2ShowSheriff", "mm2GunDropESPEnabled",
-        "mm2AutoGunPickupEnabled", "cheatDetectionEnabled",
+        "mm2AutoGunPickupEnabled", "cheatDetectionEnabled", "schoolRpEnabled",
     }
 
     local function callModule(moduleName, methodName, ...)
@@ -3703,6 +3813,7 @@ Core.AllOff = (function()
         callModule("Radar", "Stop")
         callModule("CheatDetector", "StopDetection")
         callModule("MM2", "SetAutoGunPickupEnabled", false)
+        callModule("SchoolRP", "Stop", true)
         callModule("WalkSpeed", "SetEnabled", false, true)
         callModule("JumpForce", "SetEnabled", false, true)
 
@@ -3730,6 +3841,7 @@ Core.AllOff = (function()
             Core.StateStore.Set("mm2ShowSheriff", st.mm2ShowSheriff)
             Core.StateStore.Set("mm2GunDropESPEnabled", st.mm2GunDropESPEnabled)
             callModule("MM2", "SetAutoGunPickupEnabled", st.mm2AutoGunPickupEnabled)
+            callModule("SchoolRP", "SetEnabled", st.schoolRpEnabled == true, true)
 
             if st.aimbotEnabled then
                 local okAvail, available = callModule("Aimbot", "IsAvailable")
@@ -3984,6 +4096,167 @@ Core.RoleInspector = (function()
     end
 
     return Inspector
+end)()
+
+-- ============================================================================
+-- 06B | CORE.PLAYERPROBE : FIABILITÉ DE POSITION & VISIBILITÉ DES PERSONNAGES
+-- ============================================================================
+-- Source unique pour ESP, Radar et School RP :
+--   "visible"     : personnage complet, position fiable, au moins une partie
+--                   réellement opaque (ou un effet visuel actif) ;
+--   "invisible"   : personnage complet et position fiable, mais TOUTES les
+--                   parties rendables (corps + accessoires) sont transparentes
+--                   (Transparency + LocalTransparencyModifier) et aucun effet
+--                   visuel (ParticleEmitter/Beam/Trail/Fire/Smoke/Sparkles)
+--                   n'est actif ;
+--   "unavailable" : position non fiable ou personnage inexploitable (absent,
+--                   hors Workspace, mort, sans HumanoidRootPart, position non
+--                   finie, personnage incomplet sans aucune partie rendable).
+-- Choix volontairement conservateur : en cas de doute (transparence
+-- intermédiaire, effet actif, personnage incomplet) on ne classe jamais en
+-- "invisible", pour éviter les faux positifs.
+
+Core.PlayerProbe = (function()
+    local Probe = {}
+
+    -- Seuil : en dessous, une partie est considérée comme visible.
+    local VISIBLE_TRANSPARENCY_LIMIT = 0.92
+    local EFFECT_CLASSES = {
+        ParticleEmitter = true,
+        Beam = true,
+        Trail = true,
+        Fire = true,
+        Smoke = true,
+        Sparkles = true,
+    }
+
+    local function resolveWorkspace(workspaceArg)
+        if workspaceArg ~= nil then return workspaceArg end
+        local ok, ws = pcall(function() return game:GetService("Workspace") end)
+        if ok then return ws end
+        return nil
+    end
+
+    local function isFinitePosition(pos)
+        if typeof(pos) ~= "Vector3" then return false end
+        local x, y, z = pos.X, pos.Y, pos.Z
+        if x ~= x or y ~= y or z ~= z then return false end
+        if x == math.huge or x == -math.huge then return false end
+        if y == math.huge or y == -math.huge then return false end
+        if z == math.huge or z == -math.huge then return false end
+        return math.abs(x) < 1e9 and math.abs(y) < 1e9 and math.abs(z) < 1e9
+    end
+
+    local function isDescendantIn(inst, container, containerName)
+        if not inst or typeof(inst) ~= "Instance" then return false end
+        if container ~= nil then
+            local ok, res = pcall(function() return inst:IsDescendantOf(container) end)
+            return ok and res == true
+        end
+        if containerName ~= nil then
+            local ok, res = pcall(function() return inst:IsDescendantOf(game:GetService(containerName)) end)
+            return ok and res == true
+        end
+        return inst.Parent ~= nil
+    end
+
+    local function getEffectiveTransparency(part)
+        local base = 0
+        local modifier = 0
+        pcall(function() base = tonumber(part.Transparency) or 0 end)
+        pcall(function() modifier = tonumber(part.LocalTransparencyModifier) or 0 end)
+        return math.clamp(base + modifier, 0, 1)
+    end
+
+    -- Fiabilité de la position : BasePart réelle, rattachée au Workspace,
+    -- position vectorielle finie (pas de NaN/inf).
+    function Probe.IsRootReliable(root, workspaceArg, character)
+        if not root or typeof(root) ~= "Instance" then return false end
+        local okType, isPart = pcall(function() return root:IsA("BasePart") end)
+        if not okType or not isPart then return false end
+        local ws = resolveWorkspace(workspaceArg)
+        if ws ~= nil then
+            if not isDescendantIn(root, ws) then return false end
+            if character ~= nil and not isDescendantIn(character, ws) then return false end
+        elseif root.Parent == nil then
+            return false
+        end
+        local okPos, pos = pcall(function() return root.Position end)
+        if not okPos or not isFinitePosition(pos) then return false end
+        return true
+    end
+
+    function Probe.GetVisibilityState(character, workspaceArg)
+        if not character or typeof(character) ~= "Instance" then
+            return "unavailable", nil, nil
+        end
+        local ws = resolveWorkspace(workspaceArg)
+        if ws ~= nil then
+            if not isDescendantIn(character, ws) then
+                return "unavailable", nil, nil
+            end
+        elseif character.Parent == nil then
+            return "unavailable", nil, nil
+        end
+
+        local okHum, humanoid = pcall(function() return character:FindFirstChildOfClass("Humanoid") end)
+        if not okHum or not humanoid then
+            return "unavailable", nil, nil
+        end
+        local okHealth, health = pcall(function() return humanoid.Health end)
+        if not okHealth or type(health) ~= "number" or health ~= health or health <= 0 then
+            return "unavailable", nil, nil
+        end
+
+        local okRoot, root = pcall(function() return character:FindFirstChild("HumanoidRootPart") end)
+        if not okRoot or not root or not Probe.IsRootReliable(root, ws, character) then
+            return "unavailable", nil, nil
+        end
+
+        -- Scan des parties rendables (hors HumanoidRootPart) et des effets visuels.
+        local okDesc, descendants = pcall(function() return character:GetDescendants() end)
+        if not okDesc or type(descendants) ~= "table" then
+            return "unavailable", root, humanoid
+        end
+        local renderableParts = 0
+        local hasVisiblePart = false
+        local hasActiveEffect = false
+        for _, inst in ipairs(descendants) do
+            local okIsPart, isPart = pcall(function() return inst:IsA("BasePart") end)
+            if okIsPart and isPart then
+                if inst ~= root and inst.Name ~= "HumanoidRootPart" then
+                    renderableParts += 1
+                    if getEffectiveTransparency(inst) < VISIBLE_TRANSPARENCY_LIMIT then
+                        hasVisiblePart = true
+                    end
+                end
+            else
+                local cls = nil
+                pcall(function() cls = inst.ClassName end)
+                if cls and EFFECT_CLASSES[cls] then
+                    local enabled = true
+                    pcall(function()
+                        if inst.Enabled == false then enabled = false end
+                    end)
+                    if enabled then hasActiveEffect = true end
+                end
+            end
+        end
+
+        -- Personnage incomplet (aucune partie rendable) : prudence, pas de
+        -- conclusion "invisible" ni de marqueur.
+        if renderableParts == 0 then
+            return "unavailable", root, humanoid
+        end
+        if hasVisiblePart or hasActiveEffect then
+            return "visible", root, humanoid
+        end
+        return "invisible", root, humanoid
+    end
+
+    Probe.VISIBLE_TRANSPARENCY_LIMIT = VISIBLE_TRANSPARENCY_LIMIT
+
+    return Probe
 end)()
 
 -- ============================================================================
@@ -5288,6 +5561,7 @@ Core.Documentation = (function()
         { id = "players", title = "Gestion des joueurs", order = 3 },
         { id = "radar_esp", title = "Radar et visualisation", order = 4 },
         { id = "mm2", title = "Fonctionnalités MM2", order = 5 },
+        { id = "schoolrp", title = "Fonctionnalités School RP #FR", order = 8 },
         { id = "hotkeys", title = "Raccourcis clavier", order = 6 },
         { id = "settings", title = "Paramètres et configuration", order = 7 },
     }
@@ -5614,7 +5888,21 @@ Core.Documentation = (function()
         dependencies = "Modules.MM2, Modules.ESP, Workspace, ReplicatedStorage",
         notes = "La détection repose en priorité sur GameId/PlaceId et signatures structurelles, pas uniquement sur le nom du jeu.",
     })
-    -- 25 : Raccourcis clavier
+    -- 25 : School RP #FR
+    registerEntry({
+        id = "schoolrp_esp_roles",
+        category = "schoolrp",
+        name = "School RP #FR — ESP des rôles d'encadrement",
+        description = "Section indépendante de MM2 avec option OFF par défaut : ESP rouge (contour + remplissage) pour les rôles Surveillant, Proviseur, CPE, Secrétaire et Directeur dans School RP #FR (PlaceId 91529690383503).",
+        utility = "Repérer visuellement les rôles d'encadrement lorsqu'ils sont exposés au client, sans modifier l'ESP général ni les options MM2.",
+        location = "Barre latérale > School RP #FR (sous MM2)",
+        shortcut = "Aucun (bouton ESP RÔLES SCHOOL RP : ON/OFF)",
+        activation = "Cliquer sur ESP RÔLES SCHOOL RP : OFF pour activer le Highlight rouge sur les joueurs dont le rôle répliqué correspond à l'un des 5 rôles.",
+        deactivation = "Cliquer à nouveau sur le bouton ou activer Tout désactiver : les Highlights sont supprimés et l'état revient à OFF.",
+        dependencies = "Modules.SchoolRP, Core.PlayerProbe, Core.StateStore, Workspace, Players",
+        notes = "Détection uniquement par données répliquées côté client (Team, attributs joueur/personnage, StringValue, leaderstats) avec correspondance exacte des rôles ; le pseudo et le DisplayName ne sont jamais utilisés. Le mécanisme exact des rôles de School RP #FR n'est pas vérifiable hors du jeu : si le serveur ne réplique pas le rôle, la liste reste vide.",
+    })
+    -- 26 : Raccourcis clavier
     registerEntry({
         id = "hotkeys_matrix",
         category = "hotkeys",
@@ -5633,7 +5921,7 @@ Core.Documentation = (function()
         id = "core_architecture",
         category = "settings",
         name = "Cycle de vie, Versions & Nettoyage",
-        description = "Supervise les 24 modules via Core.ModuleManager, distingue premier chargement / rechargement / nouvelle version et nettoie proprement tout runtime précédent.",
+        description = "Supervise les 25 modules via Core.ModuleManager, distingue premier chargement / rechargement / nouvelle version et nettoie proprement tout runtime précédent.",
         utility = "Assurer la stabilité de la session, éviter toute fuite mémoire et afficher la notification de changement de version uniquement lors d'un vrai changement.",
         location = "Couche Core (Runtime, Config, StateStore, RoleInspector, EventBus, ResourceManager, Localization, Theme, AllOff)",
         shortcut = "Aucun (App.GetDiagnostics() / PURPUROXApp.GetDiagnostics())",
@@ -6286,6 +6574,9 @@ UI.MainMenu = (function()
         LocalESPHighlight = true,
         LocalESPNameTag = true,
         LocalGunDropESP = true,
+        -- School RP : rouge contour + remplissage fixe, indépendant du thème.
+        LocalSchoolRPContainer = true,
+        LocalSchoolRPHighlight = true,
     }
 
     local function isThemeExempt(inst)
@@ -6416,7 +6707,7 @@ UI.MainMenu = (function()
         "invisibilityButton", "clickTeleportButton", "headTrackingButton", "flyButton",
         "fovResetButton", "walkSpeedInput", "mm2ShowMurderButton", "mm2ShowSheriffButton",
         "mm2GunDropButton", "mm2AutoGunButton", "mm2JoinServerButton", "scanCheatToggleBtn",
-        "scanRefreshButton", "jumpForceInput",
+        "scanRefreshButton", "jumpForceInput", "schoolRpToggleButton",
     }
     local ALLOFF_SLIDER_KEYS = { "fovSlider", "flightSlider", "walkSlider", "jumpForceSlider" }
     local ALLOFF_KNOB_KEYS = { "fovKnob", "flightSliderKnob", "walkSliderKnob", "jumpForceSliderKnob" }
@@ -7237,6 +7528,12 @@ UI.MainMenu = (function()
         MM2JoinServerCard = "mm2_environment_lock",
         MM2JoinLeastPopulatedButton = "mm2_environment_lock",
         MM2InfoCard = "mm2_environment_lock",
+        -- School RP #FR
+        SchoolRPStatusBanner = "schoolrp_esp_roles",
+        SchoolRPRolesCard = "schoolrp_esp_roles",
+        SchoolRPToggle = "schoolrp_esp_roles",
+        SchoolRPDetectedCard = "schoolrp_esp_roles",
+        SchoolRPInfoCard = "schoolrp_esp_roles",
         -- Parametres
         SettingsLanguageCard = "settings_language",
         SettingsLangFrButton = "settings_language",
@@ -8891,6 +9188,182 @@ UI.MainMenu = (function()
         elements.mm2AutoGunNoteLabel = mm2AutoGunNoteLabel
     end
 
+    -- Section « School RP #FR » : independante de MM2 et de l'ESP general.
+    local function buildSchoolRPSection(container)
+        local C = Core.Config.UI.Colors
+
+        -- Bandeau d'etat (803 x 92)
+        local banner = createCard(container, "SchoolRPStatusBanner", UDim2.fromOffset(24, 20), UDim2.fromOffset(803, 92), C.SURFACE)
+        local bannerTitle = Instance.new("TextLabel")
+        bannerTitle.Position = UDim2.fromOffset(18, 10)
+        bannerTitle.Size = UDim2.fromOffset(520, 18)
+        bannerTitle.BackgroundTransparency = 1
+        bannerTitle.Text = "MODULE SCHOOL RP #FR"
+        bannerTitle.TextColor3 = C.MUTED_DIM
+        bannerTitle.Font = Enum.Font.GothamBold
+        bannerTitle.TextSize = 13
+        bannerTitle.TextXAlignment = Enum.TextXAlignment.Left
+        bannerTitle.ZIndex = 7
+        bannerTitle.Parent = banner
+
+        local envLabel = Instance.new("TextLabel")
+        envLabel.Name = "SchoolRPEnvLabel"
+        envLabel.Position = UDim2.fromOffset(18, 34)
+        envLabel.Size = UDim2.fromOffset(767, 20)
+        envLabel.BackgroundTransparency = 1
+        envLabel.Text = "ENVIRONNEMENT : EN ATTENTE"
+        envLabel.TextColor3 = C.WHITE
+        envLabel.Font = Enum.Font.Code
+        envLabel.TextSize = 14
+        envLabel.TextXAlignment = Enum.TextXAlignment.Left
+        envLabel.ZIndex = 7
+        envLabel.Parent = banner
+
+        local statusLabel = Instance.new("TextLabel")
+        statusLabel.Name = "SchoolRPRoleStatusLabel"
+        statusLabel.Position = UDim2.fromOffset(18, 60)
+        statusLabel.Size = UDim2.fromOffset(767, 20)
+        statusLabel.BackgroundTransparency = 1
+        statusLabel.Text = "DÉTECTION : EN VEILLE"
+        statusLabel.TextColor3 = C.ELECTRIC_VIOLET_SOFT
+        statusLabel.Font = Enum.Font.Code
+        statusLabel.TextSize = 13
+        statusLabel.TextXAlignment = Enum.TextXAlignment.Left
+        statusLabel.ZIndex = 7
+        statusLabel.Parent = banner
+
+        -- Carte fonction : ESP rouge contour + remplissage
+        local rolesCard = createCard(container, "SchoolRPRolesCard", UDim2.fromOffset(24, 128), UDim2.fromOffset(803, 196), C.SURFACE)
+        local rolesTitle = Instance.new("TextLabel")
+        rolesTitle.Position = UDim2.fromOffset(18, 12)
+        rolesTitle.Size = UDim2.fromOffset(767, 20)
+        rolesTitle.BackgroundTransparency = 1
+        rolesTitle.Text = "ESP RÔLES D'ENCADREMENT — ROUGE CONTOUR + REMPLISSAGE"
+        rolesTitle.TextColor3 = C.WHITE
+        rolesTitle.Font = Enum.Font.GothamBold
+        rolesTitle.TextSize = 14
+        rolesTitle.TextXAlignment = Enum.TextXAlignment.Left
+        rolesTitle.ZIndex = 7
+        rolesTitle.Parent = rolesCard
+
+        local rolesDesc = Instance.new("TextLabel")
+        rolesDesc.Position = UDim2.fromOffset(18, 36)
+        rolesDesc.Size = UDim2.fromOffset(767, 40)
+        rolesDesc.BackgroundTransparency = 1
+        rolesDesc.Text = "Affiche un Highlight rouge (contour + remplissage) sur les joueurs dont le rôle répliqué est Surveillant, Proviseur, CPE, Secrétaire ou Directeur. Indépendant de l'ESP général et de MM2."
+        rolesDesc.TextColor3 = C.MUTED
+        rolesDesc.Font = Enum.Font.Gotham
+        rolesDesc.TextSize = 12
+        rolesDesc.LineHeight = 1.22
+        rolesDesc.TextWrapped = true
+        rolesDesc.TextXAlignment = Enum.TextXAlignment.Left
+        rolesDesc.ZIndex = 7
+        rolesDesc.Parent = rolesCard
+
+        local toggleBtn = createToggleButton(
+            rolesCard,
+            "SchoolRPToggle",
+            "ESP RÔLES SCHOOL RP : OFF",
+            UDim2.fromOffset(18, 92),
+            UDim2.fromOffset(767, 42),
+            nil
+        )
+        toggleBtn.TextSize = 13
+
+        local rolesNote = Instance.new("TextLabel")
+        rolesNote.Position = UDim2.fromOffset(18, 144)
+        rolesNote.Size = UDim2.fromOffset(767, 38)
+        rolesNote.BackgroundTransparency = 1
+        rolesNote.Text = "Désactivé par défaut. Le Highlight n'est appliqué qu'aux joueurs réellement visibles (jamais aux personnages transparents, incomplets ou à la position non fiable)."
+        rolesNote.TextColor3 = C.MUTED_DIM
+        rolesNote.Font = Enum.Font.Gotham
+        rolesNote.TextSize = 11
+        rolesNote.LineHeight = 1.22
+        rolesNote.TextWrapped = true
+        rolesNote.TextXAlignment = Enum.TextXAlignment.Left
+        rolesNote.ZIndex = 7
+        rolesNote.Parent = rolesCard
+
+        -- Carte roles detectes
+        local detectedCard = createCard(container, "SchoolRPDetectedCard", UDim2.fromOffset(24, 340), UDim2.fromOffset(803, 150), C.SURFACE)
+        local detectedTitle = Instance.new("TextLabel")
+        detectedTitle.Position = UDim2.fromOffset(18, 12)
+        detectedTitle.Size = UDim2.fromOffset(767, 20)
+        detectedTitle.BackgroundTransparency = 1
+        detectedTitle.Text = "RÔLES DÉTECTÉS (DONNÉES RÉPLIQUÉES)"
+        detectedTitle.TextColor3 = C.WHITE
+        detectedTitle.Font = Enum.Font.GothamBold
+        detectedTitle.TextSize = 14
+        detectedTitle.TextXAlignment = Enum.TextXAlignment.Left
+        detectedTitle.ZIndex = 7
+        detectedTitle.Parent = detectedCard
+
+        local detectedLabel = Instance.new("TextLabel")
+        detectedLabel.Name = "SchoolRPDetectedLabel"
+        detectedLabel.Position = UDim2.fromOffset(18, 38)
+        detectedLabel.Size = UDim2.fromOffset(767, 64)
+        detectedLabel.BackgroundTransparency = 1
+        detectedLabel.Text = "Aucun rôle d'encadrement détecté pour le moment."
+        detectedLabel.TextColor3 = C.MUTED
+        detectedLabel.Font = Enum.Font.Code
+        detectedLabel.TextSize = 12
+        detectedLabel.LineHeight = 1.25
+        detectedLabel.TextWrapped = true
+        detectedLabel.TextXAlignment = Enum.TextXAlignment.Left
+        detectedLabel.TextYAlignment = Enum.TextYAlignment.Top
+        detectedLabel.ZIndex = 7
+        detectedLabel.Parent = detectedCard
+
+        local detectedSource = Instance.new("TextLabel")
+        detectedSource.Position = UDim2.fromOffset(18, 108)
+        detectedSource.Size = UDim2.fromOffset(767, 34)
+        detectedSource.BackgroundTransparency = 1
+        detectedSource.Text = "Sources inspectées côté client : Team, attributs joueur/personnage, StringValue et leaderstats. Le pseudo et le DisplayName ne sont jamais utilisés."
+        detectedSource.TextColor3 = C.MUTED_DIM
+        detectedSource.Font = Enum.Font.Gotham
+        detectedSource.TextSize = 11
+        detectedSource.LineHeight = 1.2
+        detectedSource.TextWrapped = true
+        detectedSource.TextXAlignment = Enum.TextXAlignment.Left
+        detectedSource.ZIndex = 7
+        detectedSource.Parent = detectedCard
+
+        -- Carte methode & limites
+        local infoCard = createCard(container, "SchoolRPInfoCard", UDim2.fromOffset(24, 506), UDim2.fromOffset(803, 150), C.SURFACE)
+        local infoTitle = Instance.new("TextLabel")
+        infoTitle.Position = UDim2.fromOffset(18, 12)
+        infoTitle.Size = UDim2.fromOffset(767, 20)
+        infoTitle.BackgroundTransparency = 1
+        infoTitle.Text = "MÉTHODE & LIMITES HONNÊTES"
+        infoTitle.TextColor3 = C.WHITE
+        infoTitle.Font = Enum.Font.GothamBold
+        infoTitle.TextSize = 14
+        infoTitle.TextXAlignment = Enum.TextXAlignment.Left
+        infoTitle.ZIndex = 7
+        infoTitle.Parent = infoCard
+
+        local infoText = Instance.new("TextLabel")
+        infoText.Position = UDim2.fromOffset(18, 38)
+        infoText.Size = UDim2.fromOffset(767, 96)
+        infoText.BackgroundTransparency = 1
+        infoText.Text = "Le mécanisme exact des rôles de School RP #FR n'est pas documenté publiquement et ne peut pas être vérifié hors du jeu. Ce module cherche uniquement une correspondance exacte des 5 rôles dans les données répliquées au client (Team, attributs, Value objects) — jamais dans les pseudos. Si le serveur garde le rôle non répliqué, aucun script client ne peut le détecter et la liste reste vide."
+        infoText.TextColor3 = C.MUTED
+        infoText.Font = Enum.Font.Gotham
+        infoText.TextSize = 12
+        infoText.LineHeight = 1.24
+        infoText.TextWrapped = true
+        infoText.TextXAlignment = Enum.TextXAlignment.Left
+        infoText.TextYAlignment = Enum.TextYAlignment.Top
+        infoText.ZIndex = 7
+        infoText.Parent = infoCard
+
+        elements.schoolRpEnvLabel = envLabel
+        elements.schoolRpStatusLabel = statusLabel
+        elements.schoolRpToggleButton = toggleBtn
+        elements.schoolRpDetectedLabel = detectedLabel
+        elements.schoolRpInfoCard = infoCard
+    end
+
     local function buildSettingsSection(container)
         local cfg = Core.Config.UI
         local C = cfg.Colors
@@ -9220,7 +9693,7 @@ UI.MainMenu = (function()
             docsCountLabel.Position = UDim2.fromOffset(18, 32)
             docsCountLabel.Size = UDim2.fromOffset(330, 18)
             docsCountLabel.BackgroundTransparency = 1
-            docsCountLabel.Text = tr("7 CATÉGORIES · FONCTIONS IMPLÉMENTÉES")
+            docsCountLabel.Text = tr("8 CATÉGORIES · FONCTIONS IMPLÉMENTÉES")
             docsCountLabel.TextColor3 = C.ELECTRIC_VIOLET_SOFT
             docsCountLabel.Font = Enum.Font.Code
             docsCountLabel.TextSize = 12
@@ -9640,6 +10113,30 @@ UI.MainMenu = (function()
     -- Glisser d'orientation d'un aperçu POV : un seul aperçu manipulé à la fois.
     -- Tant qu'un glisser est actif, les autres aperçus ignorent clics et glissers.
     local previewOrbitDrag = nil -- { button, moved, onMove, onEnd }
+
+    -- Relâche proprement l'orbite en cours (relâchement, changement de mode,
+    -- fermeture du menu ou destruction d'une carte). notify=false pour ne pas
+    -- rappeler onEnd quand la carte est déjà détruite.
+    local function releasePreviewOrbit(notify)
+        local state = previewOrbitDrag
+        if not state then return false end
+        previewOrbitDrag = nil
+        if state.button then
+            pcall(function() state.button:SetAttribute("OrbitDragging", false) end)
+        end
+        if notify ~= false and state.onEnd then
+            pcall(state.onEnd, state.moved == true)
+        end
+        return true
+    end
+
+    function Menu.IsPreviewOrbitActive()
+        return previewOrbitDrag ~= nil
+    end
+
+    function Menu.CancelPreviewOrbit()
+        return releasePreviewOrbit(true)
+    end
     local cheatExpandedUserIds = {}
     local cheatPoolState = {
         initialized = false,
@@ -11648,11 +12145,22 @@ UI.MainMenu = (function()
             end,
         })
 
+        -- School RP #FR : immediatement sous MM2, independante de MM2.
+        Menu.RegisterSection({
+            id = "schoolrp",
+            label = "School RP #FR",
+            subtitle = "SCHOOL RP · ESP RÔLES",
+            order = 8,
+            buildContent = function(container)
+                buildSchoolRPSection(container)
+            end,
+        })
+
         Menu.RegisterSection({
             id = "settings",
             label = "Paramètres",
             subtitle = "PARAMÈTRES & CONFORT",
-            order = 8,
+            order = 9,
             pinned = true,
             buildContent = function(container)
                 buildSettingsSection(container)
@@ -11850,7 +12358,7 @@ UI.MainMenu = (function()
                 end
             end)
 
-            -- Glisser d'orientation d'un aperçu POV (clic gauche maintenu + souris)
+            -- Glisser d'orientation d'un aperçu POV (clic droit maintenu + souris)
             Core.Diagnostics.SafeConnect(maid, UIS.InputChanged, "UI.MainMenu", "PreviewOrbitMove", function(input)
                 if not previewOrbitDrag then return end
                 if input.UserInputType == Enum.UserInputType.MouseMovement
@@ -11868,16 +12376,9 @@ UI.MainMenu = (function()
 
             Core.Diagnostics.SafeConnect(maid, UIS.InputEnded, "UI.MainMenu", "PreviewOrbitEnd", function(input)
                 if not previewOrbitDrag then return end
-                if input.UserInputType == Enum.UserInputType.MouseButton1
+                if input.UserInputType == Enum.UserInputType.MouseButton2
                     or input.UserInputType == Enum.UserInputType.Touch then
-                    local state = previewOrbitDrag
-                    previewOrbitDrag = nil
-                    if state.button then
-                        pcall(function() state.button:SetAttribute("OrbitDragging", false) end)
-                    end
-                    if state.onEnd then
-                        state.onEnd(state.moved == true)
-                    end
+                    releasePreviewOrbit(true)
                 end
             end)
         end
@@ -11983,6 +12484,7 @@ UI.MainMenu = (function()
 
     function Menu.Close()
         if not Core.StateStore.Get("menuOpen") or not panel then return end
+        releasePreviewOrbit(true)
         Core.StateStore.Set("menuOpen", false)
         Menu.SyncSpyApertureVisual()
         draggingMenu = false
@@ -12529,13 +13031,16 @@ UI.MainMenu = (function()
 
         cardMaid:GiveTask(function()
             if previewOrbitDrag and previewOrbitDrag.button == previewBtn then
-                previewOrbitDrag = nil
+                previewOrbitActive = false
+                releasePreviewOrbit(false)
             end
         end, "PreviewOrbitCleanup")
 
         Core.Diagnostics.SafeConnect(cardMaid, previewBtn.InputBegan, "UI.MainMenu", "PreviewOrbitBegan", function(input)
             local it = input.UserInputType
-            if it ~= Enum.UserInputType.MouseButton1 and it ~= Enum.UserInputType.Touch then return end
+            -- Clic droit maintenu (souris) ou appui maintenu (tactile) : seul le
+            -- clic droit pilote l'orbite, le clic gauche reste reserve a la carte.
+            if it ~= Enum.UserInputType.MouseButton2 and it ~= Enum.UserInputType.Touch then return end
             if previewOrbitDrag ~= nil then return end
             previewOrbitActive = false
             if not canOrbitPreview() then return end
@@ -12545,6 +13050,11 @@ UI.MainMenu = (function()
                 button = previewBtn,
                 moved = false,
                 onMove = function(dx, dy)
+                    -- Changement de mode pendant le glisser : arret immediat.
+                    if not canOrbitPreview() then
+                        releasePreviewOrbit(true)
+                        return
+                    end
                     if callbacks and callbacks.onOrbitPreview then
                         callbacks.onOrbitPreview(dx * PREVIEW_ORBIT_SENSITIVITY, dy * PREVIEW_ORBIT_SENSITIVITY)
                     end
@@ -12946,6 +13456,7 @@ UI.MainMenu = (function()
     end
 
     function Menu.Destroy()
+        releasePreviewOrbit(false)
         Core.EventBus.Emit("Menu:Destroyed")
         lastCardSelectPlayer = nil
         lastCardSelectUserId = nil
@@ -14081,6 +14592,16 @@ Modules.Aimbot = (function()
     local ctx = nil
     local boundRuntimeId = nil
     local holdingRightClick = false
+    -- L'orbite d'un apercu POV utilise aussi le clic droit : pendant qu'elle est
+    -- active, l'Aimbot ne doit ni verrouiller ni ecrire la camera locale.
+    local function isPreviewOrbitBlocking()
+        local menu = UI and UI.MainMenu
+        if not menu or type(menu.IsPreviewOrbitActive) ~= "function" then
+            return false
+        end
+        local ok, active = pcall(menu.IsPreviewOrbitActive)
+        return ok and active == true
+    end
     local lockedTarget = nil
     local lastLockFeedbackTarget = nil
     local lockCount = 0
@@ -14332,6 +14853,14 @@ Modules.Aimbot = (function()
             return
         end
 
+        if isPreviewOrbitBlocking() then
+            holdingRightClick = false
+            if lockedTarget ~= nil or ctx.State.Get("aimbotLockedTarget") ~= nil then
+                clearLock()
+            end
+            return
+        end
+
         if ctx.State.Get("aimbotEnabled") ~= true
             or not holdingRightClick
             or ctx.State.Get("spyTarget") ~= nil then
@@ -14539,7 +15068,7 @@ Modules.Aimbot = (function()
     end
 
     function Mod.SetHolding(isHolding)
-        holdingRightClick = (isHolding == true) and isAvailable()
+        holdingRightClick = (isHolding == true) and isAvailable() and not isPreviewOrbitBlocking()
         if not ctx then return end
         if not holdingRightClick or not isAvailable() or ctx.State.Get("aimbotEnabled") ~= true then
             clearLock()
@@ -15455,11 +15984,16 @@ Modules.ESP = (function()
         for _, target in ipairs(Players:GetPlayers()) do
             if target ~= lp then
                 local character = target.Character
-                local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-                local root = character and character:FindFirstChild("HumanoidRootPart")
                 local objects = espObjects[target]
+                local visibilityState, root, humanoid = nil, nil, nil
+                if character then
+                    visibilityState, root, humanoid = Core.PlayerProbe.GetVisibilityState(
+                        character,
+                        ctx.Services.Workspace
+                    )
+                end
 
-                if character and humanoid and root then
+                if visibilityState == "visible" and character and humanoid and root then
                     if not objects
                         or objects.character ~= character
                         or not objects.highlight
@@ -21552,6 +22086,11 @@ Modules.PlayerList = (function()
             updatePlayersTelemetryHeader()
         end), "BusSpectateChanged")
         local function refreshPreviewsForCameraMode()
+            -- Retour en 1re personne pendant une orbite : on relache l'orbite.
+            if getPreviewCameraMode() ~= "third_person"
+                and UI.MainMenu and type(UI.MainMenu.CancelPreviewOrbit) == "function" then
+                UI.MainMenu.CancelPreviewOrbit()
+            end
             for _, entry in ipairs(entries) do
                 if entry.povState then
                     entry.povState.lastRenderAt = 0
@@ -22567,6 +23106,7 @@ Modules.Radar = (function()
                     clamped = wasClamped,
                     deltaY = offset.Y,
                     dist3d = offset.Magnitude,
+                    invisible = target.invisible == true,
                 }
             end
         end
@@ -22591,9 +23131,15 @@ Modules.Radar = (function()
         for _, p in ipairs(projected) do
             local band = elevBandOf(p.deltaY)
             local sign = p.deltaY > 6 and 1 or (p.deltaY < -6 and -1 or 0)
+            if p.invisible then
+                -- Joueur invisible : marqueur individuel, jamais regroupe avec
+                -- un marqueur normal ni avec un autre joueur.
+                clusters[#clusters + 1] = { rep = p, members = { p }, band = band, sign = sign, invisible = true }
+                continue
+            end
             local found = nil
             for _, cl in ipairs(clusters) do
-                if cl.band == band and cl.sign == sign
+                if not cl.invisible and cl.band == band and cl.sign == sign
                     and (cl.rep.pos - p.pos).Magnitude <= clusterRadius then
                     found = cl
                     break
@@ -22612,9 +23158,13 @@ Modules.Radar = (function()
             for _, p in ipairs(projected) do
                 local band = elevBandOf(p.deltaY)
                 local sign = p.deltaY > 6 and 1 or (p.deltaY < -6 and -1 or 0)
+                if p.invisible then
+                    clusters[#clusters + 1] = { rep = p, members = { p }, band = band, sign = sign, invisible = true }
+                    continue
+                end
                 local found = nil
                 for _, cl in ipairs(clusters) do
-                    if cl.band == band and cl.sign == sign
+                    if not cl.invisible and cl.band == band and cl.sign == sign
                         and (cl.rep.pos - p.pos).Magnitude <= clusterRadius then
                         found = cl
                         break
@@ -22663,9 +23213,14 @@ Modules.Radar = (function()
             for _, m in ipairs(cl.members) do seen[m.root] = true end
             local marker = getRadarMarker(rep.root, radar, target.name or "CIBLE", target.isPlayer)
             local isClosePlayer = target.isPlayer and rep.dist3d < closeDist
+            local isInvisible = target.invisible == true or cl.invisible == true
             local count = #cl.members
             local dotSize = isClosePlayer and 13 or (target.isPlayer and 11 or 6)
-            if count > 1 then dotSize = math.min(dotSize + 4, 17) end
+            if isInvisible then
+                dotSize = 7
+            elseif count > 1 then
+                dotSize = math.min(dotSize + 4, 17)
+            end
             local maxDotRadius = math.max(12, displayRadius - dotSize * 0.5 - 2)
 
             local targetPosition = rep.pos
@@ -22690,17 +23245,33 @@ Modules.Radar = (function()
                 and (isClosePlayer and Color3.fromRGB(255, 64, 92) or Color3.fromRGB(242, 74, 118))
                 or Color3.fromRGB(212, 168, 86)
             local col, fadeT = altitudeColor(base, rep.deltaY)
-            marker.frame.BackgroundColor3 = col
-            if target.isPlayer then
+            if isInvisible then
+                -- Petit point lumineux distinctif (cyan clair, sans etiquette),
+                -- jamais confondu avec un marqueur normal ni un PNJ.
+                marker.frame.BackgroundColor3 = Color3.fromRGB(150, 242, 255)
+                marker.frame.BackgroundTransparency = rep.clamped and 0.26 or 0.04
+                marker.frame.ZIndex = 15
+                marker.stroke.Color = Color3.fromRGB(240, 253, 255)
+                marker.stroke.Transparency = 0.04
+                marker.stroke.Thickness = 1.6
+            elseif target.isPlayer then
+                marker.frame.BackgroundColor3 = col
                 marker.frame.BackgroundTransparency = (rep.clamped and 0.20 or 0) + fadeT * 0.35
+                marker.frame.ZIndex = 12
                 marker.stroke.Color = rep.clamped and C.ELECTRIC_VIOLET_SOFT
                     or (isClosePlayer and Color3.fromRGB(255, 234, 238) or Color3.fromRGB(255, 255, 255))
+                marker.stroke.Transparency = 0.10
+                marker.stroke.Thickness = 1.4
                 marker.label.TextColor3 = isClosePlayer
                     and Color3.fromRGB(255, 198, 206)
                     or (rep.clamped and C.ELECTRIC_VIOLET_SOFT or Color3.fromRGB(246, 247, 255))
             else
+                marker.frame.BackgroundColor3 = col
                 marker.frame.BackgroundTransparency = (rep.clamped and 0.42 or 0.22) + fadeT * 0.3
+                marker.frame.ZIndex = 8
                 marker.stroke.Color = rep.clamped and C.ELECTRIC_VIOLET_SOFT or Color3.fromRGB(245, 214, 152)
+                marker.stroke.Transparency = 0.34
+                marker.stroke.Thickness = 1
                 marker.label.TextColor3 = rep.clamped and C.MUTED or Color3.fromRGB(224, 198, 142)
             end
 
@@ -22737,7 +23308,7 @@ Modules.Radar = (function()
             end
 
             marker.label.Text = labelText
-            local showLabel = labelBudget > 0 and (target.isPlayer or count > 1)
+            local showLabel = (not isInvisible) and labelBudget > 0 and (target.isPlayer or count > 1)
             if showLabel then labelBudget -= 1 end
             if showLabel then
                 placeLabelInsideCircle(marker.label, marker.position, center, displayRadius, dotSize, labelText)
@@ -23036,9 +23607,11 @@ Modules.Radar = (function()
                         for _, targetPlayer in ipairs(Players:GetPlayers()) do
                             if targetPlayer ~= lp and targetPlayer.Character then
                                 local model = targetPlayer.Character
-                                local root = model:FindFirstChild("HumanoidRootPart")
-                                local humanoid = model:FindFirstChildOfClass("Humanoid")
-                                if root and humanoid and humanoid.Health > 0 then
+                                -- Cohérence ESP/Radar : "unavailable" = aucun
+                                -- marqueur ; "invisible" = position fiable mais
+                                -- point lumineux distinctif (jamais un marqueur normal).
+                                local visibilityState, root, humanoid = Core.PlayerProbe.GetVisibilityState(model, Workspace)
+                                if visibilityState ~= "unavailable" and root and humanoid then
                                     local distance = (root.Position - localRoot.Position).Magnitude
                                     playerCount += 1
                                     table.insert(targets, {
@@ -23046,6 +23619,7 @@ Modules.Radar = (function()
                                         distance = distance,
                                         name = targetPlayer.DisplayName or targetPlayer.Name,
                                         isPlayer = true,
+                                        invisible = (visibilityState == "invisible"),
                                     })
                                 end
                             end
@@ -24874,6 +25448,804 @@ Modules.MM2 = (function()
             gameId = game.GameId,
         }
     end
+
+    return Mod
+end)()
+
+-- ============================================================================
+-- 24C | MODULE : SCHOOL RP #FR (ESP RÔLES D'ENCADREMENT — OPTION OFF PAR DÉFAUT)
+-- ============================================================================
+-- Indépendant de MM2 et de l'ESP général. Le Highlight rouge (contour +
+-- remplissage) n'est appliqué qu'aux joueurs dont le rôle d'encadrement
+-- (Surveillant, Proviseur, CPE, Secrétaire, Directeur) est répliqué côté
+-- client via Team, attributs ou Value objects, ET dont le personnage est
+-- réellement visible (Core.PlayerProbe). Le pseudo / DisplayName n'est
+-- jamais utilisé pour la détection. Limite honnête : si le serveur ne
+-- réplique pas le rôle au client, aucun script client ne peut le détecter.
+
+Modules.SchoolRP = (function()
+    local Mod = {}
+    local ctx = nil
+    local boundRuntimeId = nil
+    local destroyed = false
+    local running = false
+    local loopActive = false
+    local inTargetPlace = false
+    local envReason = "Non initialisé"
+
+    local container = nil
+    local highlights = {}          -- [player] = Highlight
+    local playerBindings = {}      -- [player] = token (connexions par joueur)
+    local bindSeq = 0
+    local detectedList = {}        -- liste ordonnée de rôles détectés
+    local highlightedCount = 0
+    local scanCount = 0
+    local lastScanAt = 0
+    local lastEventRefresh = 0
+
+    local ACCENT_MAP = {
+        ["à"] = "a", ["á"] = "a", ["â"] = "a", ["ã"] = "a", ["ä"] = "a", ["å"] = "a",
+        ["ç"] = "c",
+        ["è"] = "e", ["é"] = "e", ["ê"] = "e", ["ë"] = "e",
+        ["ì"] = "i", ["í"] = "i", ["î"] = "i", ["ï"] = "i",
+        ["ñ"] = "n",
+        ["ò"] = "o", ["ó"] = "o", ["ô"] = "o", ["õ"] = "o", ["ö"] = "o",
+        ["ù"] = "u", ["ú"] = "u", ["û"] = "u", ["ü"] = "u",
+        ["ý"] = "y", ["ÿ"] = "y",
+        ["œ"] = "oe", ["æ"] = "ae",
+    }
+
+    local function tr(text)
+        if Core.Localization and type(Core.Localization.Translate) == "function" then
+            local ok, res = pcall(Core.Localization.Translate, text)
+            if ok then return res end
+        end
+        return text
+    end
+
+    local function getConfig()
+        if ctx and ctx.Config and ctx.Config.SchoolRP then
+            return ctx.Config.SchoolRP
+        end
+        if Core.Config and Core.Config.SchoolRP then
+            return Core.Config.SchoolRP
+        end
+        return {}
+    end
+
+    -- Normalisation : minuscules, accents retirés, séparateurs supprimés.
+    local function normalizeRoleText(raw)
+        if type(raw) ~= "string" then return "" end
+        local lowered = string.lower(raw)
+        lowered = string.gsub(lowered, "[àáâãäåçèéêëìíîïñòóôõöùúûüýÿœæ]", ACCENT_MAP)
+        lowered = string.gsub(lowered, "[^%w]", "")
+        return lowered
+    end
+
+    local function resolveCanonicalRole(raw)
+        local normalized = normalizeRoleText(raw)
+        if normalized == "" then return nil end
+        local cfg = getConfig()
+        local map = cfg.NormalizedRoles or {}
+        return map[normalized]
+    end
+
+    local function isIgnoredIdentityKey(key)
+        if type(key) ~= "string" then return true end
+        local normalized = normalizeRoleText(key)
+        local cfg = getConfig()
+        local ignored = cfg.IgnoredIdentityKeys or {}
+        return ignored[normalized] == true
+    end
+
+    -- ------------------------- DÉTECTION DES RÔLES -------------------------
+    -- Uniquement des données répliquées : jamais player.Name / DisplayName.
+
+    local function scanAttributes(inst, sourceLabel, out)
+        if not inst then return false end
+        local ok, attrs = pcall(function() return inst:GetAttributes() end)
+        if not ok or type(attrs) ~= "table" then return false end
+        for key, value in pairs(attrs) do
+            if type(key) == "string" and not isIgnoredIdentityKey(key) then
+                local role = nil
+                if type(value) == "string" then
+                    role = resolveCanonicalRole(value)
+                elseif value == true then
+                    role = resolveCanonicalRole(key)
+                end
+                if role then
+                    out.role = role
+                    out.source = sourceLabel .. ":" .. key
+                    return true
+                end
+            end
+        end
+        return false
+    end
+
+    local function scanStringValue(inst, sourceLabel, out)
+        if not inst then return false end
+        local okIs, isString = pcall(function() return inst:IsA("StringValue") end)
+        if not (okIs and isString) then return false end
+        local name = nil
+        pcall(function() name = inst.Name end)
+        if type(name) == "string" and isIgnoredIdentityKey(name) then return false end
+        local okVal, value = pcall(function() return inst.Value end)
+        if not okVal then return false end
+        local role = resolveCanonicalRole(value)
+        if role then
+            out.role = role
+            out.source = sourceLabel .. ":" .. tostring(name or "?")
+            return true
+        end
+        return false
+    end
+
+    local function scanTeam(player, out)
+        local okTeam, team = pcall(function() return player.Team end)
+        if not okTeam or not team then return false end
+        local teamName = nil
+        pcall(function() teamName = team.Name end)
+        local role = resolveCanonicalRole(teamName)
+        if role then
+            out.role = role
+            out.source = "Équipe"
+            return true
+        end
+        return scanAttributes(team, "Attribut équipe", out)
+    end
+
+    local function scanPlayerContainers(player, out)
+        local okChildren, children = pcall(function() return player:GetChildren() end)
+        if not okChildren or type(children) ~= "table" then return false end
+        for _, child in ipairs(children) do
+            if child then
+                local childName = nil
+                pcall(function() childName = child.Name end)
+                if childName == "leaderstats" then
+                    local okLs, lsChildren = pcall(function() return child:GetChildren() end)
+                    if okLs and type(lsChildren) == "table" then
+                        for _, lsChild in ipairs(lsChildren) do
+                            if scanStringValue(lsChild, "leaderstats", out) then
+                                return true
+                            end
+                        end
+                    end
+                elseif scanStringValue(child, "Valeur joueur", out) then
+                    return true
+                end
+            end
+        end
+        return false
+    end
+
+    local function scanCharacter(character, out)
+        if not character then return false end
+        if scanAttributes(character, "Attribut personnage", out) then
+            return true
+        end
+        local okDesc, descendants = pcall(function() return character:GetDescendants() end)
+        if not okDesc or type(descendants) ~= "table" then return false end
+        local checked = 0
+        for _, desc in ipairs(descendants) do
+            if desc and scanStringValue(desc, "Valeur personnage", out) then
+                return true
+            end
+            checked += 1
+            if checked >= 300 then break end
+        end
+        return false
+    end
+
+    local function findRoleForPlayer(player)
+        if not player then return nil, nil end
+        local out = {}
+        if scanTeam(player, out) then
+            return out.role, out.source
+        end
+        if scanAttributes(player, "Attribut joueur", out) then
+            return out.role, out.source
+        end
+        if scanPlayerContainers(player, out) then
+            return out.role, out.source
+        end
+        local okChar, character = pcall(function() return player.Character end)
+        if okChar and character and scanCharacter(character, out) then
+            return out.role, out.source
+        end
+        return nil, nil
+    end
+
+    -- ------------------------- HIGHLIGHTS ROUGES -------------------------
+
+    local function getGuiRoot()
+        if UI and UI.MainMenu and type(UI.MainMenu.GetGui) == "function" then
+            local ok, gui = pcall(UI.MainMenu.GetGui)
+            if ok and gui then return gui end
+        end
+        local lp = ctx and ctx.Env and ctx.Env.LocalPlayer
+        if lp then
+            local ok, pg = pcall(function()
+                return lp:FindFirstChildOfClass("PlayerGui") or lp:FindFirstChild("PlayerGui")
+            end)
+            if ok and pg then return pg end
+        end
+        return nil
+    end
+
+    local function ensureContainer()
+        if container and container.Parent then return container end
+        container = nil
+        local root = getGuiRoot()
+        if not root then return nil end
+        local existing = nil
+        pcall(function() existing = root:FindFirstChild("LocalSchoolRPContainer") end)
+        if existing then
+            pcall(function() existing:Destroy() end)
+        end
+        local folder = Instance.new("Folder")
+        folder.Name = "LocalSchoolRPContainer"
+        folder.Parent = root
+        if Core.Runtime and type(Core.Runtime.TagInstance) == "function" then
+            pcall(Core.Runtime.TagInstance, folder)
+        end
+        container = folder
+        return container
+    end
+
+    local function destroyHighlight(player)
+        local hl = highlights[player]
+        highlights[player] = nil
+        if hl then
+            pcall(function() hl:Destroy() end)
+        end
+    end
+
+    local function clearAllHighlights()
+        for player in pairs(highlights) do
+            destroyHighlight(player)
+        end
+        if container then
+            local c = container
+            container = nil
+            pcall(function() c:Destroy() end)
+        end
+        highlightedCount = 0
+    end
+
+    local function applyHighlight(player, character, role)
+        local folder = ensureContainer()
+        if not folder then return false end
+        local cfg = getConfig()
+        local hlCfg = cfg.Highlight or {}
+        local hl = highlights[player]
+        if not hl or not hl.Parent then
+            hl = Instance.new("Highlight")
+            hl.Name = "LocalSchoolRPHighlight"
+            hl.FillColor = hlCfg.FillColor or Color3.fromRGB(255, 36, 52)
+            hl.OutlineColor = hlCfg.OutlineColor or Color3.fromRGB(255, 0, 28)
+            hl.FillTransparency = hlCfg.FillTransparency or 0.55
+            hl.OutlineTransparency = hlCfg.OutlineTransparency or 0
+            hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+            hl.Enabled = true
+            hl.Parent = folder
+            highlights[player] = hl
+        else
+            if hl.Adornee ~= character then
+                hl.Adornee = character
+            end
+            if hl.Parent ~= folder then
+                hl.Parent = folder
+            end
+            if hl.Enabled ~= true then
+                hl.Enabled = true
+            end
+        end
+        pcall(function() hl:SetAttribute("SchoolRPRole", role) end)
+        return true
+    end
+
+    -- ---------------------------- INTERFACE ----------------------------
+
+    local function formatDetectedLines()
+        if not ctx then return tr("Aucun rôle d'encadrement détecté pour le moment.") end
+        if ctx.State.Get("schoolRpEnabled") ~= true then
+            return tr("Aucun rôle détecté : option désactivée.")
+        end
+        if not inTargetPlace then
+            return tr("Aucun rôle détecté : hors School RP #FR.")
+        end
+        if #detectedList == 0 then
+            return tr("Aucun rôle d'encadrement détecté pour le moment.")
+        end
+        local lines = {}
+        for _, entry in ipairs(detectedList) do
+            local roleLabel = tr(entry.role)
+            local sourceLabel = tr(entry.source or "Données répliquées")
+            local stateLabel = entry.highlighted and tr("Highlight actif") or tr("Non visible (pas de Highlight)")
+            table.insert(lines, string.format("%s — %s [%s] · %s", entry.name, roleLabel, sourceLabel, stateLabel))
+        end
+        return table.concat(lines, "\n")
+    end
+
+    local function syncUI()
+        if not ctx then return end
+        local el = UI.MainMenu.GetElements()
+        local enabled = ctx.State.Get("schoolRpEnabled") == true
+
+        if el.schoolRpEnvLabel then
+            if inTargetPlace then
+                el.schoolRpEnvLabel.Text = tr("ENVIRONNEMENT : SCHOOL RP #FR DÉTECTÉ")
+            else
+                el.schoolRpEnvLabel.Text = tr("ENVIRONNEMENT : HORS SCHOOL RP #FR")
+            end
+        end
+
+        if el.schoolRpStatusLabel then
+            local statusText
+            if destroyed or not running then
+                statusText = "DÉTECTION : MODULE ARRÊTÉ"
+            elseif not enabled then
+                statusText = "DÉTECTION : EN VEILLE (OPTION OFF)"
+            elseif not inTargetPlace then
+                statusText = "DÉTECTION : HORS SCHOOL RP #FR (AUCUN HIGHLIGHT)"
+            elseif highlightedCount > 0 then
+                statusText = string.format("DÉTECTION : %d RÔLE(S) MIS EN ÉVIDENCE", highlightedCount)
+            else
+                statusText = "DÉTECTION : ACTIVE — AUCUN RÔLE VISIBLE"
+            end
+            el.schoolRpStatusLabel.Text = tr(statusText)
+            local C = ctx.Config.UI.Colors
+            if enabled and running and inTargetPlace and highlightedCount > 0 then
+                el.schoolRpStatusLabel.TextColor3 = C.SUCCESS_GREEN
+            elseif enabled and running then
+                el.schoolRpStatusLabel.TextColor3 = C.WARN_AMBER
+            else
+                el.schoolRpStatusLabel.TextColor3 = C.MUTED
+            end
+        end
+
+        if el.schoolRpToggleButton then
+            el.schoolRpToggleButton.Text = tr(enabled and "ESP RÔLES SCHOOL RP : ON" or "ESP RÔLES SCHOOL RP : OFF")
+        end
+
+        if el.schoolRpDetectedLabel then
+            el.schoolRpDetectedLabel.Text = formatDetectedLines()
+        end
+    end
+
+    -- ---------------------------- SCAN / SYNC ----------------------------
+
+    local function refreshHighlights()
+        if not ctx or destroyed then return end
+        local Players = ctx.Services.Players
+        local Workspace = ctx.Services.Workspace
+        local lp = ctx.Env and ctx.Env.LocalPlayer
+        local enabled = ctx.State.Get("schoolRpEnabled") == true
+        local allowed = enabled and inTargetPlace
+
+        local newDetected = {}
+        local keepHighlight = {}
+
+        if allowed and Players then
+            local okPlayers, players = pcall(function() return Players:GetPlayers() end)
+            if okPlayers and type(players) == "table" then
+                for _, player in ipairs(players) do
+                    if player and player ~= lp then
+                        local role, source = findRoleForPlayer(player)
+                        if role then
+                            local okChar, character = pcall(function() return player.Character end)
+                            if not okChar then character = nil end
+                            local visibility = "unavailable"
+                            if character and Core.PlayerProbe and type(Core.PlayerProbe.GetVisibilityState) == "function" then
+                                local okVis, state = pcall(Core.PlayerProbe.GetVisibilityState, character, Workspace)
+                                if okVis and type(state) == "string" then visibility = state end
+                            end
+                            local highlighted = false
+                            if visibility == "visible" and character then
+                                highlighted = applyHighlight(player, character, role)
+                            end
+                            if highlighted then
+                                keepHighlight[player] = true
+                            else
+                                destroyHighlight(player)
+                            end
+                            local displayName = "?"
+                            pcall(function() displayName = tostring(player.Name) end)
+                            local userId = nil
+                            pcall(function() userId = player.UserId end)
+                            table.insert(newDetected, {
+                                player = player,
+                                name = displayName,
+                                userId = userId,
+                                role = role,
+                                source = source,
+                                visibility = visibility,
+                                highlighted = highlighted,
+                            })
+                        else
+                            destroyHighlight(player)
+                        end
+                    end
+                end
+            end
+        end
+
+        -- Purge des Highlights qui ne sont plus éligibles.
+        for player in pairs(highlights) do
+            if not keepHighlight[player] then
+                destroyHighlight(player)
+            end
+        end
+
+        table.sort(newDetected, function(a, b)
+            local an, bn = tostring(a.name), tostring(b.name)
+            if an == bn then
+                return (a.userId or 0) < (b.userId or 0)
+            end
+            return an < bn
+        end)
+
+        detectedList = newDetected
+        local count = 0
+        for _ in pairs(keepHighlight) do count += 1 end
+        highlightedCount = count
+        scanCount += 1
+        lastScanAt = os.clock()
+    end
+
+    function Mod.RefreshNow()
+        if not ctx or destroyed then return false end
+        refreshHighlights()
+        syncUI()
+        return true
+    end
+
+    local function detectEnvironment()
+        local cfg = getConfig()
+        local placeId = 0
+        local gameId = 0
+        pcall(function() placeId = tonumber(game.PlaceId) or 0 end)
+        pcall(function() gameId = tonumber(game.GameId) or 0 end)
+        if cfg.KnownPlaces and cfg.KnownPlaces[placeId] then
+            return true, "PlaceId:" .. tostring(placeId)
+        end
+        if cfg.KnownGameIds and cfg.KnownGameIds[gameId] then
+            return true, "GameId:" .. tostring(gameId)
+        end
+        return false, string.format("Hors School RP #FR (PlaceId=%d)", placeId)
+    end
+
+    function Mod.RefreshEnvironment()
+        if not ctx or destroyed then return false end
+        local detected, reason = detectEnvironment()
+        local changed = (detected ~= inTargetPlace) or (envReason ~= reason)
+        inTargetPlace = detected
+        envReason = reason
+        if changed then
+            if ctx.Diag and type(ctx.Diag.Info) == "function" then
+                ctx.Diag.Info("SchoolRP", "ENV_CHANGED", "inSchoolRP=" .. tostring(detected) .. " (" .. tostring(reason) .. ")")
+            end
+            if not detected then
+                clearAllHighlights()
+                detectedList = {}
+                highlightedCount = 0
+            end
+            if ctx.Bus and type(ctx.Bus.Emit) == "function" then
+                ctx.Bus.Emit("SchoolRP:EnvironmentChanged", detected)
+            end
+        end
+        return detected
+    end
+
+    local function stopScanLoop()
+        loopActive = false
+        if ctx and ctx.Maid then
+            ctx.Maid:CleanTask("SchoolRPScanLoop")
+        end
+    end
+
+    local function startScanLoop()
+        if not ctx or destroyed then return end
+        if loopActive then return end
+        loopActive = true
+        running = true
+        boundRuntimeId = Core.Runtime and Core.Runtime.GetCurrentId() or boundRuntimeId
+        local scanThread = Core.Runtime.Spawn(function()
+            local cfg = getConfig()
+            local interval = tonumber(cfg.ScanInterval) or 0.75
+            while loopActive and running and Core.Runtime.IsCurrentAlive(boundRuntimeId) do
+                task.wait(interval)
+                if not loopActive or not running or destroyed then break end
+                if not Core.Runtime.IsCurrentAlive(boundRuntimeId) then break end
+                ctx.Diag.SafeCall("SchoolRP", "Scan", Mod.RefreshNow)
+            end
+        end)
+        ctx.Maid:GiveTask(scanThread, "SchoolRPScanLoop")
+    end
+
+    local function stopEnvLoop()
+        if ctx and ctx.Maid then
+            ctx.Maid:CleanTask("SchoolRPEnvWatchLoop")
+        end
+    end
+
+    local function startEnvLoop()
+        if not ctx or destroyed then return end
+        if ctx.Maid and ctx.Maid:HasTask("SchoolRPEnvWatchLoop") then return end
+        local runtimeToken = Core.Runtime and Core.Runtime.GetCurrentId() or nil
+        local envThread = Core.Runtime.Spawn(function()
+            local cfg = getConfig()
+            local interval = tonumber(cfg.EnvCheckInterval) or 1.5
+            while not destroyed and Core.Runtime.IsCurrentAlive(runtimeToken) do
+                task.wait(interval)
+                if destroyed or not Core.Runtime.IsCurrentAlive(runtimeToken) then break end
+                ctx.Diag.SafeCall("SchoolRP", "EnvCheck", Mod.RefreshEnvironment)
+            end
+        end)
+        ctx.Maid:GiveTask(envThread, "SchoolRPEnvWatchLoop")
+    end
+
+    local function requestRefresh()
+        if not running or not ctx or destroyed then return end
+        local now = os.clock()
+        if now - lastEventRefresh < 0.05 then return end
+        lastEventRefresh = now
+        ctx.Diag.SafeCall("SchoolRP", "EventRefresh", Mod.RefreshNow)
+    end
+
+    local function bindPlayer(player)
+        if not ctx or not player or playerBindings[player] then return end
+        bindSeq += 1
+        local token = "P" .. tostring(bindSeq)
+        playerBindings[player] = token
+        local function connect(signal, suffix, handler)
+            if not signal then return end
+            pcall(function()
+                ctx.Diag.SafeConnect(ctx.Maid, signal, "SchoolRP", "Player" .. suffix .. "_" .. token, handler)
+            end)
+        end
+        pcall(function()
+            connect(player.AttributeChanged, "Attr", function() requestRefresh() end)
+        end)
+        pcall(function()
+            local sig = player:GetPropertyChangedSignal("Team")
+            connect(sig, "Team", function() requestRefresh() end)
+        end)
+        pcall(function()
+            connect(player.CharacterAdded, "CharAdded", function() requestRefresh() end)
+            connect(player.CharacterRemoving, "CharRemoving", function() requestRefresh() end)
+        end)
+    end
+
+    local function unbindPlayer(player)
+        if not player then return end
+        local token = playerBindings[player]
+        playerBindings[player] = nil
+        destroyHighlight(player)
+        if token and ctx and ctx.Maid then
+            for _, suffix in ipairs({ "Attr", "Team", "CharAdded", "CharRemoving" }) do
+                ctx.Maid:CleanTask("Signal_SchoolRP_Player" .. suffix .. "_" .. token)
+            end
+        end
+    end
+
+    local function unbindAllPlayers()
+        for player in pairs(playerBindings) do
+            unbindPlayer(player)
+        end
+        playerBindings = {}
+    end
+
+    local function bindAllPlayers()
+        local Players = ctx and ctx.Services.Players
+        if not Players then return end
+        local okPlayers, players = pcall(function() return Players:GetPlayers() end)
+        if okPlayers and type(players) == "table" then
+            for _, player in ipairs(players) do
+                bindPlayer(player)
+            end
+        end
+    end
+
+    -- ------------------------------- API -------------------------------
+
+    function Mod.SetEnabled(enabled, silent)
+        if not ctx or destroyed then return false end
+        local nextVal = (enabled == true)
+        ctx.State.Set("schoolRpEnabled", nextVal)
+        if nextVal then
+            Mod.RefreshEnvironment()
+            startEnvLoop()
+            startScanLoop()
+            Mod.RefreshNow()
+        else
+            clearAllHighlights()
+            detectedList = {}
+            highlightedCount = 0
+            Mod.RefreshNow()
+        end
+        syncUI()
+        if not silent then
+            local cfg = getConfig()
+            local hlCfg = cfg.Highlight or {}
+            UI.Feedback.CyberFeedback(
+                "uiClick",
+                nextVal and "ESP RÔLES SCHOOL RP : ON" or "ESP RÔLES SCHOOL RP : OFF",
+                hlCfg.OutlineColor or Color3.fromRGB(255, 0, 28),
+                0.14
+            )
+        end
+        return nextVal
+    end
+
+    function Mod.Toggle()
+        if not ctx then return false end
+        return Mod.SetEnabled(ctx.State.Get("schoolRpEnabled") ~= true, false)
+    end
+
+    function Mod.GetDetectedRoles()
+        local out = {}
+        for _, entry in ipairs(detectedList) do
+            table.insert(out, {
+                name = entry.name,
+                userId = entry.userId,
+                role = entry.role,
+                source = entry.source,
+                visibility = entry.visibility,
+                highlighted = entry.highlighted,
+            })
+        end
+        return out
+    end
+
+    function Mod.Init(context)
+        ctx = context
+        destroyed = false
+        boundRuntimeId = Core.Runtime and Core.Runtime.GetCurrentId() or nil
+        ctx.State.Set("schoolRpEnabled", false)
+        clearAllHighlights()
+        detectedList = {}
+        highlightedCount = 0
+        scanCount = 0
+        lastScanAt = 0
+        inTargetPlace = false
+        envReason = "Non initialisé"
+
+        local el = UI.MainMenu.GetElements()
+        if el.schoolRpToggleButton then
+            ctx.Diag.SafeConnect(ctx.Maid, el.schoolRpToggleButton.MouseButton1Click, "SchoolRP", "ToggleButton", function()
+                if not ctx or destroyed then return end
+                Mod.Toggle()
+            end)
+        end
+
+        ctx.Maid:GiveTask(ctx.State.Subscribe("schoolRpEnabled", "SchoolRP", function()
+            if not ctx or destroyed then return end
+            if ctx.State.Get("schoolRpEnabled") ~= true then
+                clearAllHighlights()
+                detectedList = {}
+                highlightedCount = 0
+            end
+            syncUI()
+        end), "SchoolRP_StateSub_schoolRpEnabled")
+
+        local Players = ctx.Services.Players
+        if Players then
+            ctx.Diag.SafeConnect(ctx.Maid, Players.PlayerAdded, "SchoolRP", "PlayersAdded", function(player)
+                bindPlayer(player)
+                requestRefresh()
+            end)
+            ctx.Diag.SafeConnect(ctx.Maid, Players.PlayerRemoving, "SchoolRP", "PlayersRemoving", function(player)
+                unbindPlayer(player)
+                requestRefresh()
+            end)
+        end
+        if ctx.Bus and type(ctx.Bus.On) == "function" then
+            local unsubChar = ctx.Bus.On("Character:Added", "SchoolRP", function(player)
+                if player then bindPlayer(player) end
+                requestRefresh()
+            end)
+            if unsubChar then
+                ctx.Maid:GiveTask(unsubChar, "SchoolRP_BusCharAdded")
+            end
+        end
+
+        bindAllPlayers()
+        Mod.RefreshEnvironment()
+        syncUI()
+        return true
+    end
+
+    function Mod.Start()
+        if not ctx or destroyed then return true end
+        running = true
+        boundRuntimeId = Core.Runtime and Core.Runtime.GetCurrentId() or boundRuntimeId
+        Mod.RefreshEnvironment()
+        startEnvLoop()
+        startScanLoop()
+        Mod.RefreshNow()
+        return true
+    end
+
+    function Mod.Stop(silent)
+        running = false
+        stopScanLoop()
+        stopEnvLoop()
+        if ctx and not destroyed then
+            ctx.State.Set("schoolRpEnabled", false)
+        end
+        clearAllHighlights()
+        detectedList = {}
+        highlightedCount = 0
+        syncUI()
+    end
+
+    function Mod.Destroy()
+        destroyed = true
+        running = false
+        stopScanLoop()
+        stopEnvLoop()
+        if ctx and ctx.Maid then
+            ctx.Maid:CleanTask("SchoolRPScanLoop")
+            ctx.Maid:CleanTask("SchoolRPEnvWatchLoop")
+        end
+        unbindAllPlayers()
+        clearAllHighlights()
+        detectedList = {}
+        highlightedCount = 0
+        scanCount = 0
+        lastScanAt = 0
+    end
+
+    function Mod.GetStatus()
+        return {
+            enabled = ctx and ctx.State.Get("schoolRpEnabled") == true or false,
+            running = running and not destroyed,
+            inSchoolRP = inTargetPlace,
+            envReason = envReason,
+            detectedCount = #detectedList,
+            highlightedCount = highlightedCount,
+            scanInterval = tonumber(getConfig().ScanInterval) or 0.75,
+            placeId = (function()
+                local ok, id = pcall(function() return game.PlaceId end)
+                return ok and id or nil
+            end)(),
+        }
+    end
+
+    function Mod.GetDiagnostics()
+        return {
+            running = running and not destroyed,
+            loopActive = loopActive,
+            envLoopActive = ctx and ctx.Maid and ctx.Maid:HasTask("SchoolRPEnvWatchLoop") or false,
+            inSchoolRP = inTargetPlace,
+            envReason = envReason,
+            scanCount = scanCount,
+            lastScanAt = lastScanAt,
+            detectedCount = #detectedList,
+            highlightedCount = highlightedCount,
+            containerPresent = container ~= nil and container.Parent ~= nil,
+            boundPlayers = (function()
+                local n = 0
+                for _ in pairs(playerBindings) do n += 1 end
+                return n
+            end)(),
+            enabled = ctx and ctx.State.Get("schoolRpEnabled") == true or false,
+            placeId = (function()
+                local ok, id = pcall(function() return game.PlaceId end)
+                return ok and id or nil
+            end)(),
+            universeId = 7848204961,
+            roleSourcePolicy = "Team/attributs/StringValue/leaderstats uniquement (jamais Name/DisplayName)",
+            limit = "Le mecanisme serveur des roles School RP #FR n'est pas verifiable hors du jeu ; aucun Highlight si le role n'est pas replique ou si le joueur n'est pas visible.",
+        }
+    end
+
+    -- Exposé pour les tests hors ligne (fonctions pures).
+    Mod._normalizeRoleText = normalizeRoleText
+    Mod._resolveCanonicalRole = resolveCanonicalRole
+    Mod._findRoleForPlayer = findRoleForPlayer
 
     return Mod
 end)()
@@ -27048,11 +28420,17 @@ Modules.Hotkeys = (function()
                     return
                 end
 
-                -- Clic droit : Aimbot hold (inactif si le module Aimbot est absent)
+                -- Clic droit : Aimbot hold (inactif si le module Aimbot est absent
+                -- ou si un apercu POV capte le clic droit pour son orbite)
                 if input.UserInputType == Enum.UserInputType.MouseButton2 then
-                    local aimbotMod = ctx.GetModule("Aimbot")
-                    if aimbotMod and type(aimbotMod.SetHolding) == "function" then
-                        aimbotMod.SetHolding(true)
+                    local orbitActive = UI.MainMenu
+                        and type(UI.MainMenu.IsPreviewOrbitActive) == "function"
+                        and UI.MainMenu.IsPreviewOrbitActive()
+                    if not orbitActive then
+                        local aimbotMod = ctx.GetModule("Aimbot")
+                        if aimbotMod and type(aimbotMod.SetHolding) == "function" then
+                            aimbotMod.SetHolding(true)
+                        end
                     end
                 end
 
@@ -37028,6 +38406,7 @@ function App.Bootstrap()
     })
     M.Register("Radar", Modules.Radar, { requiredServices = { "RunService", "Players", "Workspace" }, autoStart = true })
     M.Register("MM2", Modules.MM2, { requiredServices = { "Players", "Workspace" }, autoStart = true })
+    M.Register("SchoolRP", Modules.SchoolRP, { requiredServices = { "Players", "Workspace" }, autoStart = true })
     M.Register("CheatDetector", Modules.CheatDetector, { requiredServices = { "Players", "Workspace", "RunService" }, autoStart = true })
     M.Register("ServerScan", Modules.ServerScan, {
         dependencies = { "PhysicsDiagnostics", "CheatDetector" },
