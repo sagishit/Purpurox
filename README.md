@@ -663,7 +663,7 @@ The main source is [`src/PURPUROX.lua`](src/PURPUROX.lua). Fetching it from the 
 
 ```lua
 loadstring(game:HttpGet("https://raw.githubusercontent.com/sagishit/Purpurox/refs/heads/main/src/Purpurox.lua"))()
-``
+```
 
 The [`src/FlingPhysicsLab.lua`](src/FlingPhysicsLab.lua) lab is standalone and loaded separately; it is not part of the main menu.
 
