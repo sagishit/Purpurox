@@ -662,8 +662,8 @@ Source compilation comes on top of these benches (`luau-compile src/PURPUROX.lua
 The main source is [`src/PURPUROX.lua`](src/PURPUROX.lua). Fetching it from the `main` branch requires `game:HttpGet` and `loadstring`:
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/0culto-discord/UltimateMenu/refs/heads/main/src/PURPUROX.lua"))()
-```
+loadstring(game:HttpGet("https://raw.githubusercontent.com/sagishit/Purpurox/refs/heads/main/src/Purpurox.lua"))()
+``
 
 The [`src/FlingPhysicsLab.lua`](src/FlingPhysicsLab.lua) lab is standalone and loaded separately; it is not part of the main menu.
 
