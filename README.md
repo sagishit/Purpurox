@@ -129,20 +129,20 @@ Les 24 modules sont enregistrés auprès de `Core.ModuleManager` avec leurs serv
 
 **Perception**
 
-- **`ESP`** — `Highlight` AlwaysOnTop et `BillboardGui` (nom, distance en studs, points de vie). Palette fixe blanc + rose-rouge ; les rôles MM2, Admin/Mod, les amis et la cible verrouillée ont leurs propres couleurs.
+- **`ESP`** — `Highlight` AlwaysOnTop sur chaque joueur ; le bouton **Infos** placé juste à droite d'ESP ajoute ou retire indépendamment un `BillboardGui` (pseudonyme, distance en studs, points de vie actuels / maximum) sans jamais toucher au Highlight, et mémorise sa préférence. Palette fixe blanc + rose-rouge ; les rôles MM2, Admin/Mod, les amis et la cible verrouillée ont leurs propres couleurs.
 - **`Radar`** — mini-carte circulaire 348 × 348, portée 30 à 350 studs (défaut 130), marqueurs bornés au disque, regroupement visuel, alertes de proximité ; les couleurs suivent le thème actif.
 
 **Joueurs**
 
-- **`PlayerList`** — recherche instantanée, aperçus POV en direct, priorité aux rôles vérifiés et aux amis ; une seule sélection active à la fois.
-- **`Spectate`** — active le véritable mode Spy sur le joueur ciblé (double-clic sur un aperçu POV), indépendamment des autres modules.
+- **`PlayerList`** — recherche instantanée, aperçus POV en direct pilotés par le mode de caméra Spy (1re personne à hauteur de tête ou 3e personne cadrant le personnage entier, orientation propre à chaque aperçu par clic gauche maintenu + glisser), priorité aux rôles vérifiés et aux amis ; une seule sélection active à la fois ; simple clic sur un aperçu sans effet, seul le double-clic ouvre le Spy.
+- **`Spectate`** — active le véritable mode Spy sur le joueur ciblé (double-clic sur un aperçu POV), indépendamment des autres modules ; ses boutons `1RE PERS.` / `3E PERS.` pilotent aussi tous les aperçus de la liste des joueurs.
 - **`Follow`** — maintient le personnage local derrière le joueur sélectionné à chaque image (`RenderStepped`).
 - **`Invisibility`** — applique la transparence des pièces et décals avec une impulsion initiale non bloquante et un décalage vertical contrôlé.
 
 **MM2**
 
 - **`MM2`** — détecte le jeu (GameId, PlaceId, structure), colore Murderer, Sheriff et GunDrop dans l'ESP et verrouille la section hors MM2. Auto Gun Récup suspend l'invisibilité, récupère l'arme puis restaure la position.
-- **`Fling`** — corps local non ancré téléporté au contact de la cible (toute distance) avec rotation extrême du `HumanoidRootPart` local (contrainte `AngularVelocity`) pour envoyer la cible dans le vide, puis retour à l'origine.
+- **`Fling`** — corps local non ancré téléporté au contact de la cible (toute distance) avec rotation extrême du `HumanoidRootPart` local (contrainte `AngularVelocity`) pour envoyer la cible dans le vide, puis retour à l'origine maintenu **sans ancrage** (le HRP local reste non ancré ; il est ré-épinglé à l'origine, vitesses annulées, toutes les 20 ms pendant 0,4 à 1,25 s après la séquence).
 
 **Diagnostic & session**
 
@@ -250,8 +250,8 @@ Chaque banc est un script autonome (`tools/test-*.sh`) qui charge le source rée
 | `test-walkspeed-flight` | interaction Vol / Vitesse de marche : vitesse au sol, cycles vol on/off, modification en vol, Tout désactiver, respawn, source de vérité, filet de sécurité | 37 |
 | `test-purpurox` | documentation, localisation, identité, version, séparation Vol / WalkSpeed | 219 |
 | `test-flinglab-static` | atelier Fling : noyau, gardes, bornes | 112 |
-| `test-fling3` | Fling ciblé (contact en rotation, non ancré, toute distance) et interface associée | 83 |
-| `test-fling-contact` | Fling comportemental : cible à 39,2 puis 200 studs, contrainte `AngularVelocity`, non-ancrage, origine restaurée, arrêt, aucune écriture cible | 43 |
+| `test-fling3` | Fling ciblé (contact en rotation, non ancré, toute distance, maintien sans ancrage à l'origine après la séquence) et interface associée | 86 |
+| `test-fling-contact` | Fling comportemental : cible à 39,2 puis 200 studs, contrainte `AngularVelocity`, non-ancrage, origine restaurée, maintien à l'origine sans ancrage et impulsion résiduelle absorbée, arrêt, nouvelle séquence pendant le maintien, aucune écriture cible | 53 |
 | `test-mm2autoaim` | MM2 et Aimbot | 58 |
 | `test-hover` | surbrillance unifiée sans changement de taille | 53 |
 | `test-emotes` | API du moteur d'emotes | 30 |
@@ -514,20 +514,20 @@ All 24 modules are registered with `Core.ModuleManager` along with their require
 
 **Perception**
 
-- **`ESP`** — AlwaysOnTop `Highlight` and `BillboardGui` (name, distance in studs, health). Fixed white + rose-red palette; MM2 roles, Admin/Mod, friends and the locked target each have their own colours.
+- **`ESP`** — AlwaysOnTop `Highlight` on each player; the **Info** button placed right of ESP independently adds or removes a `BillboardGui` (nickname, distance in studs, current / maximum health) without ever touching the Highlight, and remembers its preference. Fixed white + rose-red palette; MM2 roles, Admin/Mod, friends and the locked target each have their own colours.
 - **`Radar`** — circular 348 × 348 mini-map, range 30 to 350 studs (default 130), markers clamped to the disc, visual clustering, proximity alerts; colours follow the active theme.
 
 **Players**
 
-- **`PlayerList`** — instant search, live POV previews, verified roles and friends placed first; a single active selection at a time.
-- **`Spectate`** — enables the real Spy mode on the targeted player (double-click on a POV preview), independently of other modules.
+- **`PlayerList`** — instant search, live POV previews driven by the Spy camera mode (1st person at head height or 3rd person framing the whole character, each preview keeping its own orientation via held left-click + drag), verified roles and friends placed first; a single active selection at a time; a single click on a preview does nothing, only a double-click opens Spy.
+- **`Spectate`** — enables the real Spy mode on the targeted player (double-click on a POV preview), independently of other modules; its `1ST PERS.` / `3RD PERS.` buttons also drive every preview in the player list.
 - **`Follow`** — keeps the local character behind the selected player every frame (`RenderStepped`).
 - **`Invisibility`** — applies part and decal transparency with a non-blocking initial pulse and a controlled vertical offset.
 
 **MM2**
 
 - **`MM2`** — detects the game (GameId, PlaceId, structure), colours Murderer, Sheriff and GunDrop in the ESP and locks the section outside MM2. Auto Gun Pickup suspends invisibility, collects the weapon and restores the position.
-- **`Fling`** — unanchored local body teleported into contact with the target (any distance) with extreme rotation of the local `HumanoidRootPart` (`AngularVelocity` constraint) to send the target flying, then returns to origin.
+- **`Fling`** — unanchored local body teleported into contact with the target (any distance) with extreme rotation of the local `HumanoidRootPart` (`AngularVelocity` constraint) to send the target flying, then returns to origin, where the local `HumanoidRootPart` is kept **unanchored** and re-pinned to its origin with zeroed velocities every 20 ms for 0.4 to 1.25 s after the sequence.
 
 **Diagnostics & session**
 
@@ -635,8 +635,8 @@ Each bench is a standalone script (`tools/test-*.sh`) that loads the real source
 | `test-walkspeed-flight` | Flight / WalkSpeed interaction: ground speed, on/off flight cycles, mid-flight change, Disable all, respawn, single source of truth, safety net | 37 |
 | `test-purpurox` | documentation, localisation, identity, version, Flight / WalkSpeed separation | 219 |
 | `test-flinglab-static` | Fling lab: core, guards, bounds | 112 |
-| `test-fling3` | targeted Fling (rotating contact, unanchored, any distance) and related UI | 83 |
-| `test-fling-contact` | Fling behaviour: target at 39.2 then 200 studs, `AngularVelocity` constraint, unanchored, origin restored, stop, no target writes | 43 |
+| `test-fling3` | targeted Fling (rotating contact, unanchored, any distance, unanchored hold at origin after the sequence) and related UI | 86 |
+| `test-fling-contact` | Fling behaviour: target at 39.2 then 200 studs, `AngularVelocity` constraint, unanchored, origin restored, unanchored hold at origin absorbing residual impulses, stop, new sequence during the hold, no target writes | 53 |
 | `test-mm2autoaim` | MM2 and Aimbot | 58 |
 | `test-hover` | unified hover without size changes | 53 |
 | `test-emotes` | emotes engine API | 30 |
