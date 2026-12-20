@@ -277,7 +277,7 @@ La compilation des sources s'ajoute à ces bancs (`luau-compile src/PURPUROX.lua
 La source principale est [`src/PURPUROX.lua`](src/PURPUROX.lua). La récupérer depuis la branche `main` suppose `game:HttpGet` et `loadstring` :
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/0culto-discord/UltimateMenu/refs/heads/main/src/PURPUROX.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/sagishit/Purpurox/refs/heads/main/src/Purpurox.lua"))()
 ```
 
 L'atelier [`src/FlingPhysicsLab.lua`](src/FlingPhysicsLab.lua) est autonome et se charge séparément ; il ne fait pas partie du menu principal.
