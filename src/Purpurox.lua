@@ -1022,6 +1022,15 @@ Core.Config = {
             FillTransparency = 0.55,
             OutlineTransparency = 0.0,
         },
+        -- Point lumineux rouge : role CONFIRME non rendu (invisible/incomplet)
+        -- avec position fiable uniquement.
+        RedDot = {
+            Color = Color3.fromRGB(255, 24, 32),
+            GlowColor = Color3.fromRGB(255, 64, 64),
+            Size = 18,
+        },
+        -- Cache de role par joueur : recalcule sur evenement ou apres ce delai.
+        RoleCacheTtl = 2.5,
     },
     CheatDetector = {
         SampleInterval = 0.22,
@@ -3256,6 +3265,16 @@ Core.Localization = (function()
         ["Aucun rôle détecté : hors School RP #FR."] = "No role detected: outside School RP #FR.",
         ["Non visible (pas de Highlight)"] = "Not visible (no Highlight)",
         ["Highlight actif"] = "Highlight active",
+        ["Confirmé"] = "Confirmed",
+        ["Incertain"] = "Uncertain",
+        ["Visible"] = "Visible",
+        ["Invisible"] = "Invisible",
+        ["Incomplet"] = "Incomplete",
+        ["Indisponible"] = "Unavailable",
+        ["Point rouge (position fiable)"] = "Red dot (reliable position)",
+        ["Incertain — aucun marqueur"] = "Uncertain — no marker",
+        ["Position non fiable — aucun marqueur"] = "Unreliable position — no marker",
+        ["DÉTECTION : ACTIVE — AUCUN RÔLE CONFIRMÉ"] = "DETECTION: ACTIVE — NO CONFIRMED ROLE",
         ["Données répliquées"] = "Replicated data",
         ["Surveillant"] = "Supervisor",
         ["Proviseur"] = "Principal",
@@ -3347,6 +3366,21 @@ Core.Localization = (function()
         local roleCountDyn = string.match(text, "^DÉTECTION : (%d+) RÔLE%(S%) MIS EN ÉVIDENCE$")
         if roleCountDyn then
             return "DETECTION: " .. roleCountDyn .. " ROLE(S) HIGHLIGHTED"
+        end
+        local roleConfDyn, roleHlDyn, roleDotDyn = string.match(
+            text,
+            "^DÉTECTION : (%d+) RÔLE%(S%) CONFIRMÉ%(S%) · (%d+) HALO%(S%) · (%d+) POINT%(S%) ROUGE%(S%)$"
+        )
+        if roleConfDyn then
+            return "DETECTION: " .. roleConfDyn .. " CONFIRMED ROLE(S) · " .. roleHlDyn .. " HIGHLIGHT(S) · " .. roleDotDyn .. " RED DOT(S)"
+        end
+        local srcPrefix, srcRest = string.match(text, "^(Attribut joueur)%s*:%s*(.*)$")
+        if not srcPrefix then srcPrefix, srcRest = string.match(text, "^(Attribut équipe)%s*:%s*(.*)$") end
+        if not srcPrefix then srcPrefix, srcRest = string.match(text, "^(Attribut personnage)%s*:%s*(.*)$") end
+        if not srcPrefix then srcPrefix, srcRest = string.match(text, "^(Valeur joueur)%s*:%s*(.*)$") end
+        if not srcPrefix then srcPrefix, srcRest = string.match(text, "^(Valeur personnage)%s*:%s*(.*)$") end
+        if srcPrefix then
+            return (EN[srcPrefix] or srcPrefix) .. ":" .. srcRest
         end
         local value = string.match(text, "^Valeur%s*:%s*(.+)$")
         if value then return "Value: " .. value end
@@ -4109,9 +4143,12 @@ end)()
 --                   (Transparency + LocalTransparencyModifier) et aucun effet
 --                   visuel (ParticleEmitter/Beam/Trail/Fire/Smoke/Sparkles)
 --                   n'est actif ;
+--   "incomplete"  : position fiable (HumanoidRootPart valide, vivant) mais
+--                   personnage sans aucune partie rendable (chargement en
+--                   cours, arbre illisible) : jamais classe "invisible" ;
 --   "unavailable" : position non fiable ou personnage inexploitable (absent,
 --                   hors Workspace, mort, sans HumanoidRootPart, position non
---                   finie, personnage incomplet sans aucune partie rendable).
+--                   finie).
 -- Choix volontairement conservateur : en cas de doute (transparence
 -- intermédiaire, effet actif, personnage incomplet) on ne classe jamais en
 -- "invisible", pour éviter les faux positifs.
@@ -4161,10 +4198,8 @@ Core.PlayerProbe = (function()
     end
 
     local function getEffectiveTransparency(part)
-        local base = 0
-        local modifier = 0
-        pcall(function() base = tonumber(part.Transparency) or 0 end)
-        pcall(function() modifier = tonumber(part.LocalTransparencyModifier) or 0 end)
+        local base = tonumber(part.Transparency) or 0
+        local modifier = tonumber(part.LocalTransparencyModifier) or 0
         return math.clamp(base + modifier, 0, 1)
     end
 
@@ -4216,37 +4251,39 @@ Core.PlayerProbe = (function()
         -- Scan des parties rendables (hors HumanoidRootPart) et des effets visuels.
         local okDesc, descendants = pcall(function() return character:GetDescendants() end)
         if not okDesc or type(descendants) ~= "table" then
-            return "unavailable", root, humanoid
+            -- Position fiable mais arbre du personnage illisible : incomplet.
+            return "incomplete", root, humanoid
         end
         local renderableParts = 0
         local hasVisiblePart = false
         local hasActiveEffect = false
         for _, inst in ipairs(descendants) do
-            local okIsPart, isPart = pcall(function() return inst:IsA("BasePart") end)
-            if okIsPart and isPart then
+            -- Acces directs : les elements viennent de GetDescendants (Instances
+            -- valides). Aucune closure pcall par instance -> moins d'allocations.
+            if inst:IsA("BasePart") then
                 if inst ~= root and inst.Name ~= "HumanoidRootPart" then
                     renderableParts += 1
                     if getEffectiveTransparency(inst) < VISIBLE_TRANSPARENCY_LIMIT then
                         hasVisiblePart = true
+                        if hasActiveEffect then break end
                     end
                 end
-            else
-                local cls = nil
-                pcall(function() cls = inst.ClassName end)
-                if cls and EFFECT_CLASSES[cls] then
-                    local enabled = true
-                    pcall(function()
-                        if inst.Enabled == false then enabled = false end
-                    end)
-                    if enabled then hasActiveEffect = true end
+            elseif EFFECT_CLASSES[inst.ClassName] then
+                local enabled = true
+                pcall(function()
+                    if inst.Enabled == false then enabled = false end
+                end)
+                if enabled then
+                    hasActiveEffect = true
+                    if hasVisiblePart then break end
                 end
             end
         end
 
-        -- Personnage incomplet (aucune partie rendable) : prudence, pas de
-        -- conclusion "invisible" ni de marqueur.
+        -- Personnage incomplet (aucune partie rendable) : position fiable mais
+        -- rendu inexploitable -> etat distinct "incomplete" (jamais "invisible").
         if renderableParts == 0 then
-            return "unavailable", root, humanoid
+            return "incomplete", root, humanoid
         end
         if hasVisiblePart or hasActiveEffect then
             return "visible", root, humanoid
@@ -6574,9 +6611,12 @@ UI.MainMenu = (function()
         LocalESPHighlight = true,
         LocalESPNameTag = true,
         LocalGunDropESP = true,
-        -- School RP : rouge contour + remplissage fixe, indépendant du thème.
+        -- School RP : rouge contour + remplissage + point rouge fixes, indépendants du thème.
         LocalSchoolRPContainer = true,
         LocalSchoolRPHighlight = true,
+        LocalSchoolRPRedDot = true,
+        LocalSchoolRPRedDotGlow = true,
+        LocalSchoolRPRedDotCore = true,
     }
 
     local function isThemeExempt(inst)
@@ -6716,7 +6756,7 @@ UI.MainMenu = (function()
     local function isAllOffExempt(obj)
         local node = obj
         local guard = 0
-        while node and guard < 12 do
+        while node and guard < 64 do
             if node:GetAttribute("AllOffExempt") == true then return true end
             node = node.Parent
             guard += 1
@@ -6746,17 +6786,17 @@ UI.MainMenu = (function()
         if type(elements.allOffDynamicControls) == "table" then
             for _, obj in ipairs(elements.allOffDynamicControls) do add(obj) end
         end
-        -- COLLECTE EXHAUSTIVE (3.18.0) : tout element interactif present dans
-        -- la barre laterale (navigation, defilement) et dans les sections
-        -- (boutons, toggles, champs, listes, cartes dynamiques, documentation,
-        -- chat, parametres, curseurs) est verrouille, sans liste manuelle.
-        -- Seuls les controles explicitement exemptes (bouton REACTIVER et
-        -- onglet Parametres epingle) restent utilisables.
+        -- COLLECTE EXHAUSTIVE : tout element interactif present dans la barre
+        -- laterale et dans les sections (boutons, toggles, champs, cartes
+        -- dynamiques, curseurs) est verrouille, sans liste manuelle.
+        -- Exemptions : navigation (tous les onglets), section Parametres,
+        -- Documentation (consultation), bouton REACTIVER. Les ScrollingFrame ne
+        -- sont jamais verrouilles : le defilement reste possible partout.
         local roots = { sidebar, contentArea }
         for _, root in ipairs(roots) do
             if root and root.Parent then
                 for _, d in ipairs(root:GetDescendants()) do
-                    if (d:IsA("GuiButton") or d:IsA("TextBox") or d:IsA("ScrollingFrame")) and not isAllOffExempt(d) then
+                    if (d:IsA("GuiButton") or d:IsA("TextBox")) and not isAllOffExempt(d) then
                         add(d)
                     end
                 end
@@ -6775,13 +6815,11 @@ UI.MainMenu = (function()
             local function disableControl(obj)
                 local isButton = obj:IsA("GuiButton")
                 local isTextBox = obj:IsA("TextBox")
-                local isScroll = obj:IsA("ScrollingFrame")
                 local snap = {
                     active = obj.Active,
                     disabledAttr = obj:GetAttribute("Disabled"),
                     selectable = isButton and obj.Selectable or nil,
                     textEditable = isTextBox and obj.TextEditable or nil,
-                    scrollingEnabled = isScroll and obj.ScrollingEnabled or nil,
                     bg = obj.BackgroundColor3,
                     textColor = obj.TextColor3,
                     strokeColor = nil,
@@ -6797,18 +6835,13 @@ UI.MainMenu = (function()
                         obj.Selectable = false
                         obj:SetAttribute("IsHovered", false)
                     end
-                    if isScroll then
-                        obj.ScrollingEnabled = false
-                    end
                     if isTextBox then
                         obj.TextEditable = false
                         obj.PlaceholderColor3 = C.DISABLED_TEXT
                     end
-                    if not isScroll then
-                        obj.BackgroundColor3 = C.DISABLED_BG
-                        if isButton or isTextBox then
-                            obj.TextColor3 = C.DISABLED_TEXT
-                        end
+                    obj.BackgroundColor3 = C.DISABLED_BG
+                    if isButton or isTextBox then
+                        obj.TextColor3 = C.DISABLED_TEXT
                     end
                     if stroke then stroke.Color = C.BORDER end
                     if isButton then
@@ -6833,16 +6866,11 @@ UI.MainMenu = (function()
                         if obj:IsA("GuiButton") and snap.selectable ~= nil then
                             obj.Selectable = snap.selectable
                         end
-                        if obj:IsA("ScrollingFrame") and snap.scrollingEnabled ~= nil then
-                            obj.ScrollingEnabled = snap.scrollingEnabled
-                        end
                         if obj:IsA("TextBox") and snap.textEditable ~= nil then
                             obj.TextEditable = snap.textEditable
                         end
-                        if not obj:IsA("ScrollingFrame") then
-                            obj.BackgroundColor3 = snap.bg
-                            obj.TextColor3 = snap.textColor
-                        end
+                        obj.BackgroundColor3 = snap.bg
+                        obj.TextColor3 = snap.textColor
                         local stroke = obj:FindFirstChildOfClass("UIStroke")
                         if stroke and snap.strokeColor then stroke.Color = snap.strokeColor end
                         if obj:IsA("GuiButton") then
@@ -7224,6 +7252,12 @@ UI.MainMenu = (function()
             end
         end
         container:SetAttribute("PC_RefreshCanvas", true)
+        -- Parametres (langue, theme, sons, verrou) et Documentation
+        -- (consultation/recherche) restent entierement accessibles pendant
+        -- le verrou global ; seules les commandes de modules sont bloquees.
+        if id == "settings" or id == "commands" then
+            container:SetAttribute("AllOffExempt", true)
+        end
 
         local navButton = Instance.new("TextButton")
         navButton.Name = "Nav_" .. id
@@ -7237,9 +7271,9 @@ UI.MainMenu = (function()
         navButton.AutoButtonColor = false
         navButton.Selectable = false
         navButton.ZIndex = 8
-        if sectionDef.pinned then
-            navButton:SetAttribute("AllOffExempt", true)
-        end
+        -- Tous les onglets restent cliquables pendant le verrou global :
+        -- la navigation et la consultation des sections restent possibles.
+        navButton:SetAttribute("AllOffExempt", true)
         navButton.Parent = (sectionDef.pinned and pinnedNavContainer) or navContainer
         addCorner(navButton, 6)
         local navStroke = addStroke(navButton, C.BORDER, 0.55, 1)
@@ -7345,9 +7379,6 @@ UI.MainMenu = (function()
             if entry.disabled or navButton:GetAttribute("Disabled") == true then
                 return
             end
-            if allOffLocked and id ~= "settings" and id ~= activeSectionId then
-                return
-            end
             if id == "commands" then
                 -- Navigation normale vers la Documentation : sort du mode fiche unique.
                 docReturnSection = nil
@@ -7393,9 +7424,6 @@ UI.MainMenu = (function()
         if not sec or sec.disabled then
             return false
         end
-        if allOffLocked and sectionId ~= "settings" and sectionId ~= activeSectionId then
-            return false
-        end
         if activeSectionId == sectionId then
             refreshSidebarVisuals()
             return true
@@ -7438,7 +7466,6 @@ UI.MainMenu = (function()
 
     function Menu.OpenDocumentation(entryId, options)
         if not entryId then return false end
-        if allOffLocked then return false end
         local found = false
         for _, entry in ipairs(Core.Documentation.GetEntries()) do
             if entry.id == entryId then
@@ -9604,27 +9631,22 @@ UI.MainMenu = (function()
         syncSettingsVisuals()
 
         Core.Diagnostics.SafeConnect(maid, langFrButton.MouseButton1Click, "UI.MainMenu", "SettingsLangFr", function()
-            if Core.AllOff.IsActive() then return end
             Core.Localization.SetLanguage("fr")
             syncSettingsVisuals()
         end)
         Core.Diagnostics.SafeConnect(maid, langEnButton.MouseButton1Click, "UI.MainMenu", "SettingsLangEn", function()
-            if Core.AllOff.IsActive() then return end
             Core.Localization.SetLanguage("en")
             syncSettingsVisuals()
         end)
         Core.Diagnostics.SafeConnect(maid, themeDarkButton.MouseButton1Click, "UI.MainMenu", "SettingsThemeDark", function()
-            if Core.AllOff.IsActive() then return end
             Core.Theme.Apply("dark")
             syncSettingsVisuals()
         end)
         Core.Diagnostics.SafeConnect(maid, themeLightButton.MouseButton1Click, "UI.MainMenu", "SettingsThemeLight", function()
-            if Core.AllOff.IsActive() then return end
             Core.Theme.Apply("light")
             syncSettingsVisuals()
         end)
         Core.Diagnostics.SafeConnect(maid, soundsButton.MouseButton1Click, "UI.MainMenu", "SettingsSounds", function()
-            if Core.AllOff.IsActive() then return end
             local nextOn = not soundsEnabled()
             if Core.Preferences then Core.Preferences.Set("sounds", nextOn) end
             syncSettingsVisuals()
@@ -9716,7 +9738,6 @@ UI.MainMenu = (function()
             backButton.Visible = (docReturnSection ~= nil or docSoloEntryId ~= nil)
             backButton:SetAttribute("AllOffExempt", true)
             Core.Diagnostics.SafeConnect(maid, backButton.MouseButton1Click, "UI.MainMenu", "DocsBack", function()
-                if Core.AllOff and Core.AllOff.IsActive() then return end
                 local target = docReturnSection
                 docReturnSection = nil
                 docSoloEntryId = nil
@@ -10022,10 +10043,6 @@ UI.MainMenu = (function()
                 "CommandsFilter",
                 function()
                     if docSoloEntryId ~= nil then return end
-                    if Core.AllOff and Core.AllOff.IsActive() then
-                        searchInput.Text = searchText
-                        return
-                    end
                     searchText = searchInput.Text or ""
                     applyFilter()
                 end
@@ -12175,6 +12192,9 @@ UI.MainMenu = (function()
         end), "BusThemeChanged")
         maid:GiveTask(Core.EventBus.On("AllOff:Changed", "UI.MainMenu", function(active)
             Menu.SetAllOffLock(active)
+            if type(elements.settingsSyncVisuals) == "function" then
+                elements.settingsSyncVisuals()
+            end
         end), "BusAllOffChanged")
 
         Menu.BindModuleDocCards()
@@ -15744,6 +15764,9 @@ Modules.ESP = (function()
     local espTextClock = {} -- cache texte/couleur par joueur (AUDIT Lot 1)
     local espLastTextAt = 0
     local gunESPTag = nil
+    local espLoopRunning = false
+    local gunDropLoopConnected = false
+    local ESP_REFRESH_INTERVAL = 0.15
 
     local function removeLegacyESP()
         local Players = ctx.Services.Players
@@ -15878,20 +15901,13 @@ Modules.ESP = (function()
         local backpack = target:FindFirstChild("Backpack")
 
         local function hasNamedTool(names)
+            -- Recherche native recursive (FindFirstChild(name, true)) au lieu
+            -- d'un GetDescendants() + boucle Lua allouee a chaque tick ESP.
             for _, container in ipairs({ character, backpack }) do
                 if container then
                     for _, toolName in ipairs(names) do
-                        if container:FindFirstChild(toolName) then
+                        if container:FindFirstChild(toolName, true) then
                             return true
-                        end
-                    end
-                    for _, object in ipairs(container:GetDescendants()) do
-                        if object:IsA("Tool") then
-                            for _, toolName in ipairs(names) do
-                                if object.Name == toolName then
-                                    return true
-                                end
-                            end
                         end
                     end
                 end
@@ -16152,16 +16168,65 @@ Modules.ESP = (function()
         end
     end
 
+    -- Le Heartbeat GunDrop n'est connecte que lorsque l'option est reellement
+    -- active (MM2 + Gun Drop ESP). Desactive ou hors MM2 : aucune tache.
+    local function syncGunDropHeartbeat()
+        if not ctx then return end
+        local active = ctx.State.Get("onMM2") == true
+            and ctx.State.Get("mm2GunDropESPEnabled") ~= false
+        local run = ctx.Services.RunService
+        if active and not gunDropLoopConnected and run then
+            gunDropLoopConnected = true
+            ctx.Diag.SafeConnect(ctx.Maid, run.Heartbeat, "ESP", "GunDropHeartbeat", function()
+                if not ctx or ctx.State.Get("onMM2") ~= true
+                    or ctx.State.Get("mm2GunDropESPEnabled") == false then
+                    syncGunDropHeartbeat()
+                    return
+                end
+                updateGunESP(false)
+            end)
+        elseif not active then
+            if gunDropLoopConnected then
+                gunDropLoopConnected = false
+                ctx.Maid:CleanTask("Signal_GunDropHeartbeat")
+            end
+            removeGunESP()
+        end
+    end
+
+    -- Boucle ESP cadencee a ~7 Hz au lieu d'un Heartbeat 60 fps qui ne faisait
+    -- que sortir immediatement via le throttle interne : moins d'appels et de
+    -- travail inutile, meme cadence reelle de mise a jour.
+    local function stopESPLoop()
+        espLoopRunning = false
+        if ctx and ctx.Maid then
+            ctx.Maid:CleanTask("ESPLoop")
+        end
+    end
+
+    local function startESPLoop()
+        if not ctx or espLoopRunning then return end
+        espLoopRunning = true
+        local rid = Core.Runtime.GetCurrentId()
+        local thread = Core.Runtime.Spawn(function()
+            while espLoopRunning and Core.Runtime.IsCurrentAlive(rid) do
+                task.wait(ESP_REFRESH_INTERVAL)
+                if not espLoopRunning or not Core.Runtime.IsCurrentAlive(rid) then break end
+                if ctx.State.Get("espEnabled") ~= true then break end
+                ctx.Diag.SafeCall("ESP", "ESPTick", updatePlayersESP)
+            end
+            espLoopRunning = false
+        end)
+        ctx.Maid:GiveTask(thread, "ESPLoop")
+    end
+
     function Mod.StartESP()
         if not ctx or ctx.State.Get("espEnabled") then return end
         ctx.State.Set("espEnabled", true)
+        espLastTextAt = 0
         createESPFolder()
         updatePlayersESP()
-
-        local RunService = ctx.Services.RunService
-        if RunService then
-            ctx.Diag.SafeConnect(ctx.Maid, RunService.Heartbeat, "ESP", "ESPHeartbeat", updatePlayersESP)
-        end
+        startESPLoop()
 
         local el = UI.MainMenu.GetElements()
         local C = ctx.Config.UI.Colors
@@ -16176,9 +16241,10 @@ Modules.ESP = (function()
         if not ctx then return end
         local wasActive = ctx.State.Get("espEnabled")
         ctx.State.Set("espEnabled", false)
-        ctx.Maid:CleanTask("Signal_ESPHeartbeat")
+        stopESPLoop()
         ctx.Maid:CleanTask("ESPFolder")
         removeESP()
+        espLastTextAt = 0
 
         local el = UI.MainMenu.GetElements()
         local C = ctx.Config.UI.Colors
@@ -16227,11 +16293,13 @@ Modules.ESP = (function()
         local el = UI.MainMenu.GetElements()
         if el.espButton then
             ctx.Diag.SafeConnect(ctx.Maid, el.espButton.MouseButton1Click, "ESP", "ButtonClick", function()
+                if Core.AllOff and Core.AllOff.IsActive() then return end
                 Mod.Toggle()
             end)
         end
         if el.infosButton then
             ctx.Diag.SafeConnect(ctx.Maid, el.infosButton.MouseButton1Click, "ESP", "InfosButtonClick", function()
+                if Core.AllOff and Core.AllOff.IsActive() then return end
                 Mod.ToggleInfos()
             end)
         end
@@ -16252,15 +16320,12 @@ Modules.ESP = (function()
                 end
             end)
         end
-        local RunService = ctx.Services.RunService
-        if RunService then
-            ctx.Diag.SafeConnect(ctx.Maid, RunService.Heartbeat, "ESP", "GunDropHeartbeat", function()
-                updateGunESP(false)
-            end)
-        end
+        gunDropLoopConnected = false
+        syncGunDropHeartbeat()
         task.defer(function()
             ctx.Diag.SafeCall("ESP", "InitialGunScan", function()
                 updateGunESP(true)
+                syncGunDropHeartbeat()
             end)
         end)
 
@@ -16280,11 +16345,15 @@ Modules.ESP = (function()
             ctx.Maid:GiveTask(unsub, "ESP_StateSub_" .. key)
         end
         bindMM2StateSync("onMM2", function()
+            syncGunDropHeartbeat()
             updateGunESP()
             updatePlayersESP()
         end)
         bindMM2StateSync("inRound", updatePlayersESP)
-        bindMM2StateSync("mm2GunDropESPEnabled", updateGunESP)
+        bindMM2StateSync("mm2GunDropESPEnabled", function()
+            syncGunDropHeartbeat()
+            updateGunESP()
+        end)
         bindMM2StateSync("mm2ShowMurderer", updatePlayersESP)
         bindMM2StateSync("mm2ShowSheriff", updatePlayersESP)
         bindMM2StateSync("espInfosEnabled", function()
@@ -16307,6 +16376,11 @@ Modules.ESP = (function()
     function Mod.Destroy()
         Mod.StopESP()
         removeGunESP()
+        if ctx and ctx.Maid then
+            ctx.Maid:CleanTask("Signal_GunDropHeartbeat")
+        end
+        gunDropLoopConnected = false
+        espLoopRunning = false
         if ctx and ctx.Maid then
             ctx.Maid:DoCleaning()
         end
@@ -23607,11 +23681,11 @@ Modules.Radar = (function()
                         for _, targetPlayer in ipairs(Players:GetPlayers()) do
                             if targetPlayer ~= lp and targetPlayer.Character then
                                 local model = targetPlayer.Character
-                                -- Cohérence ESP/Radar : "unavailable" = aucun
-                                -- marqueur ; "invisible" = position fiable mais
+                                -- Cohérence ESP/Radar : "incomplete"/"unavailable" =
+                                -- aucun marqueur ; "invisible" = position fiable mais
                                 -- point lumineux distinctif (jamais un marqueur normal).
                                 local visibilityState, root, humanoid = Core.PlayerProbe.GetVisibilityState(model, Workspace)
-                                if visibilityState ~= "unavailable" and root and humanoid then
+                                if (visibilityState == "visible" or visibilityState == "invisible") and root and humanoid then
                                     local distance = (root.Position - localRoot.Position).Magnitude
                                     playerCount += 1
                                     table.insert(targets, {
@@ -25475,13 +25549,23 @@ Modules.SchoolRP = (function()
 
     local container = nil
     local highlights = {}          -- [player] = Highlight
-    local playerBindings = {}      -- [player] = token (connexions par joueur)
+    local redDots = {}             -- [player] = { billboard = BillboardGui }
+    local playerBindings = {}      -- [player] = token (connexions joueur)
+    local charBindings = {}        -- [player] = { token = ..., character = ... }
+    local roleCache = {}           -- [player] = { role, source, confidence, checkedAt, dirty }
     local bindSeq = 0
+    local charBindSeq = 0
     local detectedList = {}        -- liste ordonnée de rôles détectés
+    local detectedSignature = ""
+    local detectedDirty = true
+    local lastDetectedLang = nil
     local highlightedCount = 0
+    local redDotCount = 0
+    local confirmedCount = 0
     local scanCount = 0
     local lastScanAt = 0
     local lastEventRefresh = 0
+    local lastSuspensionReason = nil
 
     local ACCENT_MAP = {
         ["à"] = "a", ["á"] = "a", ["â"] = "a", ["ã"] = "a", ["ä"] = "a", ["å"] = "a",
@@ -25530,6 +25614,23 @@ Modules.SchoolRP = (function()
         return map[normalized]
     end
 
+    -- Correspondance INCERTAINE (jamais mise en évidence) : un mot entier du
+    -- texte correspond à une forme de rôle connue, mais le texte complet n'est
+    -- pas une correspondance exacte (ex. « Surveillant de secteur »). Sert
+    -- uniquement à informer l'utilisateur, sans Highlight ni point rouge.
+    local function resolveUncertainRole(raw)
+        if type(raw) ~= "string" then return nil end
+        local lowered = string.lower(raw)
+        lowered = string.gsub(lowered, "[àáâãäåçèéêëìíîïñòóôõöùúûüýÿœæ]", ACCENT_MAP)
+        local cfg = getConfig()
+        local map = cfg.NormalizedRoles or {}
+        for token in string.gmatch(lowered, "[%w]+") do
+            local role = map[token]
+            if role then return role end
+        end
+        return nil
+    end
+
     local function isIgnoredIdentityKey(key)
         if type(key) ~= "string" then return true end
         local normalized = normalizeRoleText(key)
@@ -25540,6 +25641,27 @@ Modules.SchoolRP = (function()
 
     -- ------------------------- DÉTECTION DES RÔLES -------------------------
     -- Uniquement des données répliquées : jamais player.Name / DisplayName.
+    -- confidence = "confirmed" (correspondance exacte normalisée) ou
+    -- "uncertain" (mot-clé dans un libellé plus long, aucun marqueur visuel).
+
+    local function considerValue(raw, sourceLabel, out)
+        if type(raw) ~= "string" then return false end
+        local role = resolveCanonicalRole(raw)
+        if role then
+            out.role = role
+            out.source = sourceLabel
+            out.confidence = "confirmed"
+            return true
+        end
+        if not out.uncertainRole then
+            local uncertain = resolveUncertainRole(raw)
+            if uncertain then
+                out.uncertainRole = uncertain
+                out.uncertainSource = sourceLabel
+            end
+        end
+        return false
+    end
 
     local function scanAttributes(inst, sourceLabel, out)
         if not inst then return false end
@@ -25547,16 +25669,18 @@ Modules.SchoolRP = (function()
         if not ok or type(attrs) ~= "table" then return false end
         for key, value in pairs(attrs) do
             if type(key) == "string" and not isIgnoredIdentityKey(key) then
-                local role = nil
                 if type(value) == "string" then
-                    role = resolveCanonicalRole(value)
+                    if considerValue(value, sourceLabel .. ":" .. key, out) then
+                        return true
+                    end
                 elseif value == true then
-                    role = resolveCanonicalRole(key)
-                end
-                if role then
-                    out.role = role
-                    out.source = sourceLabel .. ":" .. key
-                    return true
+                    local role = resolveCanonicalRole(key)
+                    if role then
+                        out.role = role
+                        out.source = sourceLabel .. ":" .. key
+                        out.confidence = "confirmed"
+                        return true
+                    end
                 end
             end
         end
@@ -25572,13 +25696,7 @@ Modules.SchoolRP = (function()
         if type(name) == "string" and isIgnoredIdentityKey(name) then return false end
         local okVal, value = pcall(function() return inst.Value end)
         if not okVal then return false end
-        local role = resolveCanonicalRole(value)
-        if role then
-            out.role = role
-            out.source = sourceLabel .. ":" .. tostring(name or "?")
-            return true
-        end
-        return false
+        return considerValue(value, sourceLabel .. ":" .. tostring(name or "?"), out)
     end
 
     local function scanTeam(player, out)
@@ -25586,10 +25704,7 @@ Modules.SchoolRP = (function()
         if not okTeam or not team then return false end
         local teamName = nil
         pcall(function() teamName = team.Name end)
-        local role = resolveCanonicalRole(teamName)
-        if role then
-            out.role = role
-            out.source = "Équipe"
+        if considerValue(teamName, "Équipe", out) then
             return true
         end
         return scanAttributes(team, "Attribut équipe", out)
@@ -25624,6 +25739,15 @@ Modules.SchoolRP = (function()
         if scanAttributes(character, "Attribut personnage", out) then
             return true
         end
+        local okChildren, children = pcall(function() return character:GetChildren() end)
+        if okChildren and type(children) == "table" then
+            for _, child in ipairs(children) do
+                if scanStringValue(child, "Valeur personnage", out) then
+                    return true
+                end
+            end
+        end
+        -- Filet de sécurité borné pour les StringValue imbriquées (accessoires).
         local okDesc, descendants = pcall(function() return character:GetDescendants() end)
         if not okDesc or type(descendants) ~= "table" then return false end
         local checked = 0
@@ -25638,25 +25762,55 @@ Modules.SchoolRP = (function()
     end
 
     local function findRoleForPlayer(player)
-        if not player then return nil, nil end
+        if not player then return nil, nil, nil end
         local out = {}
-        if scanTeam(player, out) then
-            return out.role, out.source
+        local confirmed = scanTeam(player, out)
+            or scanAttributes(player, "Attribut joueur", out)
+            or scanPlayerContainers(player, out)
+        if not confirmed then
+            local okChar, character = pcall(function() return player.Character end)
+            if okChar and character then
+                confirmed = scanCharacter(character, out)
+            end
         end
-        if scanAttributes(player, "Attribut joueur", out) then
-            return out.role, out.source
+        if confirmed and out.role then
+            return out.role, out.source, out.confidence or "confirmed"
         end
-        if scanPlayerContainers(player, out) then
-            return out.role, out.source
+        if out.uncertainRole then
+            return out.uncertainRole, out.uncertainSource, "uncertain"
         end
-        local okChar, character = pcall(function() return player.Character end)
-        if okChar and character and scanCharacter(character, out) then
-            return out.role, out.source
-        end
-        return nil, nil
+        return nil, nil, nil
     end
 
-    -- ------------------------- HIGHLIGHTS ROUGES -------------------------
+    -- Cache de rôle par joueur : recalcul uniquement si marqué sale par un
+    -- événement (attribut, équipe, personnage, enfants) ou après TTL de repli.
+    local function markPlayerDirty(player)
+        if not player then return end
+        local entry = roleCache[player]
+        if entry then
+            entry.dirty = true
+        else
+            roleCache[player] = { dirty = true, checkedAt = 0 }
+        end
+    end
+
+    local function resolveRoleCached(player, now)
+        local entry = roleCache[player]
+        local ttl = tonumber(getConfig().RoleCacheTtl) or 2.5
+        if not entry or entry.dirty or (now - (entry.checkedAt or 0)) >= ttl then
+            local role, source, confidence = findRoleForPlayer(player)
+            entry = entry or {}
+            entry.role = role
+            entry.source = source
+            entry.confidence = confidence
+            entry.checkedAt = now
+            entry.dirty = false
+            roleCache[player] = entry
+        end
+        return entry.role, entry.source, entry.confidence
+    end
+
+    -- ------------------------- HIGHLIGHTS / POINT ROUGE -------------------------
 
     local function getGuiRoot()
         if UI and UI.MainMenu and type(UI.MainMenu.GetGui) == "function" then
@@ -25701,9 +25855,20 @@ Modules.SchoolRP = (function()
         end
     end
 
+    local function destroyRedDot(player)
+        local dot = redDots[player]
+        redDots[player] = nil
+        if dot and dot.billboard then
+            pcall(function() dot.billboard:Destroy() end)
+        end
+    end
+
     local function clearAllHighlights()
         for player in pairs(highlights) do
             destroyHighlight(player)
+        end
+        for player in pairs(redDots) do
+            destroyRedDot(player)
         end
         if container then
             local c = container
@@ -25711,6 +25876,7 @@ Modules.SchoolRP = (function()
             pcall(function() c:Destroy() end)
         end
         highlightedCount = 0
+        redDotCount = 0
     end
 
     local function applyHighlight(player, character, role)
@@ -25745,7 +25911,76 @@ Modules.SchoolRP = (function()
         return true
     end
 
+    -- Point lumineux rouge : uniquement pour un rôle CONFIRMÉ non rendu
+    -- (invisible ou incomplet) dont le HumanoidRootPart est fiable. Aucune
+    -- position n'est inventée : le BillboardGui est adorné sur la racine réelle.
+    local function applyRedDot(player, root, role)
+        if not root then return false end
+        local folder = ensureContainer()
+        if not folder then return false end
+        local cfg = getConfig()
+        local dotCfg = cfg.RedDot or {}
+        local dot = redDots[player]
+        if not dot or not dot.billboard or not dot.billboard.Parent then
+            local billboard = Instance.new("BillboardGui")
+            billboard.Name = "LocalSchoolRPRedDot"
+            billboard.Size = UDim2.fromOffset(tonumber(dotCfg.Size) or 18, tonumber(dotCfg.Size) or 18)
+            billboard.AlwaysOnTop = true
+            billboard.LightInfluence = 0
+            billboard.Parent = folder
+
+            local glow = Instance.new("Frame")
+            glow.Name = "LocalSchoolRPRedDotGlow"
+            glow.AnchorPoint = Vector2.new(0.5, 0.5)
+            glow.Position = UDim2.fromScale(0.5, 0.5)
+            glow.Size = UDim2.fromScale(1, 1)
+            glow.BackgroundColor3 = dotCfg.GlowColor or Color3.fromRGB(255, 64, 64)
+            glow.BackgroundTransparency = 0.68
+            glow.BorderSizePixel = 0
+            glow.ZIndex = 1
+            local glowCorner = Instance.new("UICorner")
+            glowCorner.CornerRadius = UDim.new(1, 0)
+            glowCorner.Parent = glow
+            glow.Parent = billboard
+
+            local core = Instance.new("Frame")
+            core.Name = "LocalSchoolRPRedDotCore"
+            core.AnchorPoint = Vector2.new(0.5, 0.5)
+            core.Position = UDim2.fromScale(0.5, 0.5)
+            core.Size = UDim2.fromScale(0.58, 0.58)
+            core.BackgroundColor3 = dotCfg.Color or Color3.fromRGB(255, 24, 32)
+            core.BackgroundTransparency = 0
+            core.BorderSizePixel = 0
+            core.ZIndex = 2
+            local coreCorner = Instance.new("UICorner")
+            coreCorner.CornerRadius = UDim.new(1, 0)
+            coreCorner.Parent = core
+            core.Parent = billboard
+
+            dot = { billboard = billboard }
+            redDots[player] = dot
+        end
+        if dot.billboard.Adornee ~= root then
+            dot.billboard.Adornee = root
+        end
+        if dot.billboard.Parent ~= folder then
+            dot.billboard.Parent = folder
+        end
+        if dot.billboard.Enabled ~= true then
+            dot.billboard.Enabled = true
+        end
+        pcall(function() dot.billboard:SetAttribute("SchoolRPRole", role) end)
+        return true
+    end
+
     -- ---------------------------- INTERFACE ----------------------------
+
+    local VISIBILITY_LABELS = {
+        visible = "Visible",
+        invisible = "Invisible",
+        incomplete = "Incomplet",
+        unavailable = "Indisponible",
+    }
 
     local function formatDetectedLines()
         if not ctx then return tr("Aucun rôle d'encadrement détecté pour le moment.") end
@@ -25762,10 +25997,33 @@ Modules.SchoolRP = (function()
         for _, entry in ipairs(detectedList) do
             local roleLabel = tr(entry.role)
             local sourceLabel = tr(entry.source or "Données répliquées")
-            local stateLabel = entry.highlighted and tr("Highlight actif") or tr("Non visible (pas de Highlight)")
-            table.insert(lines, string.format("%s — %s [%s] · %s", entry.name, roleLabel, sourceLabel, stateLabel))
+            local confLabel = (entry.confidence == "uncertain") and tr("Incertain") or tr("Confirmé")
+            local visLabel = tr(VISIBILITY_LABELS[entry.visibility] or "Indisponible")
+            local markerLabel
+            if entry.marker == "highlight" then
+                markerLabel = tr("Highlight actif")
+            elseif entry.marker == "red_dot" then
+                markerLabel = tr("Point rouge (position fiable)")
+            elseif entry.confidence == "uncertain" then
+                markerLabel = tr("Incertain — aucun marqueur")
+            elseif entry.visibility == "unavailable" then
+                markerLabel = tr("Position non fiable — aucun marqueur")
+            else
+                markerLabel = tr("Non visible (pas de Highlight)")
+            end
+            table.insert(lines, string.format(
+                "%s — %s [%s] · %s · %s · %s",
+                entry.name, roleLabel, sourceLabel, confLabel, visLabel, markerLabel
+            ))
         end
         return table.concat(lines, "\n")
+    end
+
+    local uiCache = {}
+    local function setLabelText(label, text)
+        if label and label.Text ~= text then
+            label.Text = text
+        end
     end
 
     local function syncUI()
@@ -25774,11 +26032,9 @@ Modules.SchoolRP = (function()
         local enabled = ctx.State.Get("schoolRpEnabled") == true
 
         if el.schoolRpEnvLabel then
-            if inTargetPlace then
-                el.schoolRpEnvLabel.Text = tr("ENVIRONNEMENT : SCHOOL RP #FR DÉTECTÉ")
-            else
-                el.schoolRpEnvLabel.Text = tr("ENVIRONNEMENT : HORS SCHOOL RP #FR")
-            end
+            setLabelText(el.schoolRpEnvLabel, inTargetPlace
+                and tr("ENVIRONNEMENT : SCHOOL RP #FR DÉTECTÉ")
+                or tr("ENVIRONNEMENT : HORS SCHOOL RP #FR"))
         end
 
         if el.schoolRpStatusLabel then
@@ -25789,28 +26045,44 @@ Modules.SchoolRP = (function()
                 statusText = "DÉTECTION : EN VEILLE (OPTION OFF)"
             elseif not inTargetPlace then
                 statusText = "DÉTECTION : HORS SCHOOL RP #FR (AUCUN HIGHLIGHT)"
-            elseif highlightedCount > 0 then
-                statusText = string.format("DÉTECTION : %d RÔLE(S) MIS EN ÉVIDENCE", highlightedCount)
+            elseif confirmedCount > 0 then
+                statusText = string.format(
+                    "DÉTECTION : %d RÔLE(S) CONFIRMÉ(S) · %d HALO(S) · %d POINT(S) ROUGE(S)",
+                    confirmedCount, highlightedCount, redDotCount
+                )
             else
-                statusText = "DÉTECTION : ACTIVE — AUCUN RÔLE VISIBLE"
+                statusText = "DÉTECTION : ACTIVE — AUCUN RÔLE CONFIRMÉ"
             end
-            el.schoolRpStatusLabel.Text = tr(statusText)
+            setLabelText(el.schoolRpStatusLabel, tr(statusText))
             local C = ctx.Config.UI.Colors
-            if enabled and running and inTargetPlace and highlightedCount > 0 then
-                el.schoolRpStatusLabel.TextColor3 = C.SUCCESS_GREEN
+            local wantColor
+            if enabled and running and inTargetPlace and (highlightedCount > 0 or redDotCount > 0) then
+                wantColor = C.SUCCESS_GREEN
             elseif enabled and running then
-                el.schoolRpStatusLabel.TextColor3 = C.WARN_AMBER
+                wantColor = C.WARN_AMBER
             else
-                el.schoolRpStatusLabel.TextColor3 = C.MUTED
+                wantColor = C.MUTED
+            end
+            if el.schoolRpStatusLabel.TextColor3 ~= wantColor then
+                el.schoolRpStatusLabel.TextColor3 = wantColor
             end
         end
 
         if el.schoolRpToggleButton then
-            el.schoolRpToggleButton.Text = tr(enabled and "ESP RÔLES SCHOOL RP : ON" or "ESP RÔLES SCHOOL RP : OFF")
+            setLabelText(el.schoolRpToggleButton, tr(enabled and "ESP RÔLES SCHOOL RP : ON" or "ESP RÔLES SCHOOL RP : OFF"))
         end
 
         if el.schoolRpDetectedLabel then
-            el.schoolRpDetectedLabel.Text = formatDetectedLines()
+            local lang = Core.Localization and Core.Localization.GetLanguage and Core.Localization.GetLanguage() or "fr"
+            if detectedDirty or lastDetectedLang ~= lang or uiCache.detected == nil then
+                local text = formatDetectedLines()
+                if uiCache.detected ~= text then
+                    uiCache.detected = text
+                    el.schoolRpDetectedLabel.Text = text
+                end
+                detectedDirty = false
+                lastDetectedLang = lang
+            end
         end
     end
 
@@ -25826,55 +26098,84 @@ Modules.SchoolRP = (function()
 
         local newDetected = {}
         local keepHighlight = {}
+        local keepDot = {}
+        local now = os.clock()
 
         if allowed and Players then
             local okPlayers, players = pcall(function() return Players:GetPlayers() end)
             if okPlayers and type(players) == "table" then
                 for _, player in ipairs(players) do
                     if player and player ~= lp then
-                        local role, source = findRoleForPlayer(player)
+                        local role, source, confidence = resolveRoleCached(player, now)
                         if role then
                             local okChar, character = pcall(function() return player.Character end)
                             if not okChar then character = nil end
-                            local visibility = "unavailable"
+                            local visibility, root, humanoid = "unavailable", nil, nil
                             if character and Core.PlayerProbe and type(Core.PlayerProbe.GetVisibilityState) == "function" then
-                                local okVis, state = pcall(Core.PlayerProbe.GetVisibilityState, character, Workspace)
-                                if okVis and type(state) == "string" then visibility = state end
+                                local okVis, state, visRoot, visHumanoid = pcall(
+                                    Core.PlayerProbe.GetVisibilityState, character, Workspace
+                                )
+                                if okVis and type(state) == "string" then
+                                    visibility = state
+                                    root = visRoot
+                                    humanoid = visHumanoid
+                                end
                             end
                             local highlighted = false
-                            if visibility == "visible" and character then
-                                highlighted = applyHighlight(player, character, role)
-                            end
-                            if highlighted then
-                                keepHighlight[player] = true
+                            local hasDot = false
+                            if confidence == "confirmed" then
+                                if visibility == "visible" and character then
+                                    highlighted = applyHighlight(player, character, role)
+                                    if highlighted then keepHighlight[player] = true end
+                                    destroyRedDot(player)
+                                elseif (visibility == "invisible" or visibility == "incomplete")
+                                    and root and humanoid then
+                                    destroyHighlight(player)
+                                    hasDot = applyRedDot(player, root, role)
+                                    if hasDot then keepDot[player] = true end
+                                else
+                                    destroyHighlight(player)
+                                    destroyRedDot(player)
+                                end
                             else
                                 destroyHighlight(player)
+                                destroyRedDot(player)
                             end
                             local displayName = "?"
                             pcall(function() displayName = tostring(player.Name) end)
                             local userId = nil
                             pcall(function() userId = player.UserId end)
+                            local marker = highlighted and "highlight" or (hasDot and "red_dot" or "none")
                             table.insert(newDetected, {
                                 player = player,
                                 name = displayName,
                                 userId = userId,
                                 role = role,
                                 source = source,
+                                confidence = confidence or "confirmed",
                                 visibility = visibility,
                                 highlighted = highlighted,
+                                redDot = hasDot,
+                                marker = marker,
                             })
                         else
                             destroyHighlight(player)
+                            destroyRedDot(player)
                         end
                     end
                 end
             end
         end
 
-        -- Purge des Highlights qui ne sont plus éligibles.
+        -- Purge des marqueurs qui ne sont plus éligibles.
         for player in pairs(highlights) do
             if not keepHighlight[player] then
                 destroyHighlight(player)
+            end
+        end
+        for player in pairs(redDots) do
+            if not keepDot[player] then
+                destroyRedDot(player)
             end
         end
 
@@ -25886,10 +26187,29 @@ Modules.SchoolRP = (function()
             return an < bn
         end)
 
+        local parts = {}
+        for _, e in ipairs(newDetected) do
+            table.insert(parts, table.concat({
+                tostring(e.name), tostring(e.role), tostring(e.source or ""),
+                tostring(e.confidence), tostring(e.visibility), tostring(e.marker),
+            }, "|"))
+        end
+        local signature = table.concat(parts, ";")
+        if signature ~= detectedSignature then
+            detectedSignature = signature
+            detectedDirty = true
+        end
         detectedList = newDetected
-        local count = 0
-        for _ in pairs(keepHighlight) do count += 1 end
-        highlightedCount = count
+
+        local hCount, dCount, cCount = 0, 0, 0
+        for _ in pairs(keepHighlight) do hCount += 1 end
+        for _ in pairs(keepDot) do dCount += 1 end
+        for _, e in ipairs(newDetected) do
+            if e.confidence == "confirmed" then cCount += 1 end
+        end
+        highlightedCount = hCount
+        redDotCount = dCount
+        confirmedCount = cCount
         scanCount += 1
         lastScanAt = os.clock()
     end
@@ -25929,13 +26249,22 @@ Modules.SchoolRP = (function()
             if not detected then
                 clearAllHighlights()
                 detectedList = {}
+                detectedSignature = ""
+                detectedDirty = true
                 highlightedCount = 0
+                redDotCount = 0
+                confirmedCount = 0
+                lastSuspensionReason = "hors_zone"
             end
             if ctx.Bus and type(ctx.Bus.Emit) == "function" then
                 ctx.Bus.Emit("SchoolRP:EnvironmentChanged", detected)
             end
         end
         return detected
+    end
+
+    local function isEnabled()
+        return ctx and ctx.State.Get("schoolRpEnabled") == true
     end
 
     local function stopScanLoop()
@@ -25947,9 +26276,8 @@ Modules.SchoolRP = (function()
 
     local function startScanLoop()
         if not ctx or destroyed then return end
-        if loopActive then return end
+        if loopActive or not running or not isEnabled() then return end
         loopActive = true
-        running = true
         boundRuntimeId = Core.Runtime and Core.Runtime.GetCurrentId() or boundRuntimeId
         local scanThread = Core.Runtime.Spawn(function()
             local cfg = getConfig()
@@ -25958,8 +26286,10 @@ Modules.SchoolRP = (function()
                 task.wait(interval)
                 if not loopActive or not running or destroyed then break end
                 if not Core.Runtime.IsCurrentAlive(boundRuntimeId) then break end
+                if ctx.State.Get("schoolRpEnabled") ~= true then break end
                 ctx.Diag.SafeCall("SchoolRP", "Scan", Mod.RefreshNow)
             end
+            loopActive = false
         end)
         ctx.Maid:GiveTask(scanThread, "SchoolRPScanLoop")
     end
@@ -25972,6 +26302,7 @@ Modules.SchoolRP = (function()
 
     local function startEnvLoop()
         if not ctx or destroyed then return end
+        if not running or not isEnabled() then return end
         if ctx.Maid and ctx.Maid:HasTask("SchoolRPEnvWatchLoop") then return end
         local runtimeToken = Core.Runtime and Core.Runtime.GetCurrentId() or nil
         local envThread = Core.Runtime.Spawn(function()
@@ -25980,7 +26311,15 @@ Modules.SchoolRP = (function()
             while not destroyed and Core.Runtime.IsCurrentAlive(runtimeToken) do
                 task.wait(interval)
                 if destroyed or not Core.Runtime.IsCurrentAlive(runtimeToken) then break end
+                if ctx.State.Get("schoolRpEnabled") ~= true then break end
+                local prev = inTargetPlace
                 ctx.Diag.SafeCall("SchoolRP", "EnvCheck", Mod.RefreshEnvironment)
+                if prev ~= inTargetPlace then
+                    -- Entrée/sortie de la zone cible : relance immédiate du scan.
+                    if ctx.State.Get("schoolRpEnabled") == true then
+                        ctx.Diag.SafeCall("SchoolRP", "ZoneScan", Mod.RefreshNow)
+                    end
+                end
             end
         end)
         ctx.Maid:GiveTask(envThread, "SchoolRPEnvWatchLoop")
@@ -25988,10 +26327,47 @@ Modules.SchoolRP = (function()
 
     local function requestRefresh()
         if not running or not ctx or destroyed then return end
+        if ctx.State.Get("schoolRpEnabled") ~= true then return end
         local now = os.clock()
         if now - lastEventRefresh < 0.05 then return end
         lastEventRefresh = now
         ctx.Diag.SafeCall("SchoolRP", "EventRefresh", Mod.RefreshNow)
+    end
+
+    local function connectBinding(signal, suffix, token, handler)
+        if not signal then return end
+        pcall(function()
+            ctx.Diag.SafeConnect(ctx.Maid, signal, "SchoolRP", "Player" .. suffix .. "_" .. token, handler)
+        end)
+    end
+
+    local function cleanCharacterBindings(player)
+        local cb = charBindings[player]
+        charBindings[player] = nil
+        if cb and cb.token and ctx and ctx.Maid then
+            for _, suffix in ipairs({ "CharAttr", "CharChildAdded", "CharChildRemoved" }) do
+                ctx.Maid:CleanTask("Signal_" .. suffix .. "_" .. cb.token)
+            end
+        end
+    end
+
+    local function bindCharacterSignals(player, character)
+        if not ctx or not player or not character then return end
+        local prev = charBindings[player]
+        if prev and prev.character == character then return end
+        cleanCharacterBindings(player)
+        charBindSeq += 1
+        local token = "C" .. tostring(charBindSeq)
+        charBindings[player] = { token = token, character = character }
+        local function onChanged()
+            markPlayerDirty(player)
+            requestRefresh()
+        end
+        pcall(function()
+            ctx.Diag.SafeConnect(ctx.Maid, character.AttributeChanged, "SchoolRP", "CharAttr_" .. token, onChanged)
+            ctx.Diag.SafeConnect(ctx.Maid, character.ChildAdded, "SchoolRP", "CharChildAdded_" .. token, onChanged)
+            ctx.Diag.SafeConnect(ctx.Maid, character.ChildRemoved, "SchoolRP", "CharChildRemoved_" .. token, onChanged)
+        end)
     end
 
     local function bindPlayer(player)
@@ -25999,33 +26375,51 @@ Modules.SchoolRP = (function()
         bindSeq += 1
         local token = "P" .. tostring(bindSeq)
         playerBindings[player] = token
-        local function connect(signal, suffix, handler)
-            if not signal then return end
-            pcall(function()
-                ctx.Diag.SafeConnect(ctx.Maid, signal, "SchoolRP", "Player" .. suffix .. "_" .. token, handler)
-            end)
+        markPlayerDirty(player)
+        local function onChanged()
+            markPlayerDirty(player)
+            requestRefresh()
         end
         pcall(function()
-            connect(player.AttributeChanged, "Attr", function() requestRefresh() end)
+            connectBinding(player.AttributeChanged, "Attr", token, onChanged)
         end)
         pcall(function()
             local sig = player:GetPropertyChangedSignal("Team")
-            connect(sig, "Team", function() requestRefresh() end)
+            connectBinding(sig, "Team", token, onChanged)
         end)
         pcall(function()
-            connect(player.CharacterAdded, "CharAdded", function() requestRefresh() end)
-            connect(player.CharacterRemoving, "CharRemoving", function() requestRefresh() end)
+            connectBinding(player.ChildAdded, "ChildAdded", token, onChanged)
+            connectBinding(player.ChildRemoved, "ChildRemoved", token, onChanged)
         end)
+        pcall(function()
+            connectBinding(player.CharacterAdded, "CharAdded", token, function(character)
+                markPlayerDirty(player)
+                if character then bindCharacterSignals(player, character) end
+                requestRefresh()
+            end)
+            connectBinding(player.CharacterRemoving, "CharRemoving", token, function()
+                markPlayerDirty(player)
+                cleanCharacterBindings(player)
+                requestRefresh()
+            end)
+        end)
+        local okChar, character = pcall(function() return player.Character end)
+        if okChar and character then
+            bindCharacterSignals(player, character)
+        end
     end
 
     local function unbindPlayer(player)
         if not player then return end
         local token = playerBindings[player]
         playerBindings[player] = nil
+        cleanCharacterBindings(player)
         destroyHighlight(player)
+        destroyRedDot(player)
+        roleCache[player] = nil
         if token and ctx and ctx.Maid then
-            for _, suffix in ipairs({ "Attr", "Team", "CharAdded", "CharRemoving" }) do
-                ctx.Maid:CleanTask("Signal_SchoolRP_Player" .. suffix .. "_" .. token)
+            for _, suffix in ipairs({ "Attr", "Team", "ChildAdded", "ChildRemoved", "CharAdded", "CharRemoving" }) do
+                ctx.Maid:CleanTask("Signal_Player" .. suffix .. "_" .. token)
             end
         end
     end
@@ -26035,6 +26429,8 @@ Modules.SchoolRP = (function()
             unbindPlayer(player)
         end
         playerBindings = {}
+        charBindings = {}
+        roleCache = {}
     end
 
     local function bindAllPlayers()
@@ -26048,6 +26444,20 @@ Modules.SchoolRP = (function()
         end
     end
 
+    local function suspendForOff(reason)
+        stopScanLoop()
+        stopEnvLoop()
+        unbindAllPlayers()
+        clearAllHighlights()
+        detectedList = {}
+        detectedSignature = ""
+        detectedDirty = true
+        highlightedCount = 0
+        redDotCount = 0
+        confirmedCount = 0
+        lastSuspensionReason = reason
+    end
+
     -- ------------------------------- API -------------------------------
 
     function Mod.SetEnabled(enabled, silent)
@@ -26056,16 +26466,17 @@ Modules.SchoolRP = (function()
         ctx.State.Set("schoolRpEnabled", nextVal)
         if nextVal then
             Mod.RefreshEnvironment()
-            startEnvLoop()
-            startScanLoop()
+            roleCache = {}
+            bindAllPlayers()
+            if running then
+                startEnvLoop()
+                startScanLoop()
+            end
             Mod.RefreshNow()
         else
-            clearAllHighlights()
-            detectedList = {}
-            highlightedCount = 0
-            Mod.RefreshNow()
+            suspendForOff("option_off")
+            syncUI()
         end
-        syncUI()
         if not silent then
             local cfg = getConfig()
             local hlCfg = cfg.Highlight or {}
@@ -26092,8 +26503,11 @@ Modules.SchoolRP = (function()
                 userId = entry.userId,
                 role = entry.role,
                 source = entry.source,
+                confidence = entry.confidence,
                 visibility = entry.visibility,
                 highlighted = entry.highlighted,
+                redDot = entry.redDot,
+                marker = entry.marker,
             })
         end
         return out
@@ -26102,20 +26516,31 @@ Modules.SchoolRP = (function()
     function Mod.Init(context)
         ctx = context
         destroyed = false
+        running = false
+        loopActive = false
         boundRuntimeId = Core.Runtime and Core.Runtime.GetCurrentId() or nil
         ctx.State.Set("schoolRpEnabled", false)
         clearAllHighlights()
         detectedList = {}
+        detectedSignature = ""
+        detectedDirty = true
+        uiCache = {}
         highlightedCount = 0
+        redDotCount = 0
+        confirmedCount = 0
         scanCount = 0
         lastScanAt = 0
         inTargetPlace = false
         envReason = "Non initialisé"
+        roleCache = {}
+        playerBindings = {}
+        charBindings = {}
 
         local el = UI.MainMenu.GetElements()
         if el.schoolRpToggleButton then
             ctx.Diag.SafeConnect(ctx.Maid, el.schoolRpToggleButton.MouseButton1Click, "SchoolRP", "ToggleButton", function()
                 if not ctx or destroyed then return end
+                if Core.AllOff and Core.AllOff.IsActive() then return end
                 Mod.Toggle()
             end)
         end
@@ -26123,35 +26548,53 @@ Modules.SchoolRP = (function()
         ctx.Maid:GiveTask(ctx.State.Subscribe("schoolRpEnabled", "SchoolRP", function()
             if not ctx or destroyed then return end
             if ctx.State.Get("schoolRpEnabled") ~= true then
-                clearAllHighlights()
-                detectedList = {}
-                highlightedCount = 0
+                suspendForOff("state_off")
             end
             syncUI()
         end), "SchoolRP_StateSub_schoolRpEnabled")
 
+        if Core.EventBus and type(Core.EventBus.On) == "function" then
+            ctx.Maid:GiveTask(Core.EventBus.On("Locale:Changed", "SchoolRP", function()
+                if not ctx or destroyed then return end
+                detectedDirty = true
+                uiCache = {}
+                syncUI()
+            end), "SchoolRP_LocaleChanged")
+        end
+
         local Players = ctx.Services.Players
         if Players then
             ctx.Diag.SafeConnect(ctx.Maid, Players.PlayerAdded, "SchoolRP", "PlayersAdded", function(player)
-                bindPlayer(player)
-                requestRefresh()
+                if isEnabled() then
+                    bindPlayer(player)
+                    requestRefresh()
+                end
             end)
             ctx.Diag.SafeConnect(ctx.Maid, Players.PlayerRemoving, "SchoolRP", "PlayersRemoving", function(player)
+                -- Nettoyage inconditionnel des références (même option OFF).
+                local existed = roleCache[player] ~= nil
+                roleCache[player] = nil
+                if existed and isEnabled() then
+                    markPlayerDirty(player)
+                end
                 unbindPlayer(player)
-                requestRefresh()
+                if isEnabled() then
+                    requestRefresh()
+                end
             end)
         end
         if ctx.Bus and type(ctx.Bus.On) == "function" then
             local unsubChar = ctx.Bus.On("Character:Added", "SchoolRP", function(player)
-                if player then bindPlayer(player) end
-                requestRefresh()
+                if isEnabled() then
+                    if player then bindPlayer(player) end
+                    requestRefresh()
+                end
             end)
             if unsubChar then
                 ctx.Maid:GiveTask(unsubChar, "SchoolRP_BusCharAdded")
             end
         end
 
-        bindAllPlayers()
         Mod.RefreshEnvironment()
         syncUI()
         return true
@@ -26162,9 +26605,14 @@ Modules.SchoolRP = (function()
         running = true
         boundRuntimeId = Core.Runtime and Core.Runtime.GetCurrentId() or boundRuntimeId
         Mod.RefreshEnvironment()
-        startEnvLoop()
-        startScanLoop()
-        Mod.RefreshNow()
+        if isEnabled() then
+            bindAllPlayers()
+            startEnvLoop()
+            startScanLoop()
+            Mod.RefreshNow()
+        else
+            syncUI()
+        end
         return true
     end
 
@@ -26175,9 +26623,7 @@ Modules.SchoolRP = (function()
         if ctx and not destroyed then
             ctx.State.Set("schoolRpEnabled", false)
         end
-        clearAllHighlights()
-        detectedList = {}
-        highlightedCount = 0
+        suspendForOff("module_stopped")
         syncUI()
     end
 
@@ -26193,7 +26639,11 @@ Modules.SchoolRP = (function()
         unbindAllPlayers()
         clearAllHighlights()
         detectedList = {}
+        detectedSignature = ""
+        detectedDirty = true
         highlightedCount = 0
+        redDotCount = 0
+        confirmedCount = 0
         scanCount = 0
         lastScanAt = 0
     end
@@ -26206,6 +26656,8 @@ Modules.SchoolRP = (function()
             envReason = envReason,
             detectedCount = #detectedList,
             highlightedCount = highlightedCount,
+            redDotCount = redDotCount,
+            confirmedCount = confirmedCount,
             scanInterval = tonumber(getConfig().ScanInterval) or 0.75,
             placeId = (function()
                 local ok, id = pcall(function() return game.PlaceId end)
@@ -26215,6 +26667,10 @@ Modules.SchoolRP = (function()
     end
 
     function Mod.GetDiagnostics()
+        local cached = 0
+        for _ in pairs(roleCache) do cached += 1 end
+        local dots = 0
+        for _ in pairs(redDots) do dots += 1 end
         return {
             running = running and not destroyed,
             loopActive = loopActive,
@@ -26225,6 +26681,10 @@ Modules.SchoolRP = (function()
             lastScanAt = lastScanAt,
             detectedCount = #detectedList,
             highlightedCount = highlightedCount,
+            redDotCount = dots,
+            confirmedCount = confirmedCount,
+            roleCacheSize = cached,
+            suspensionReason = lastSuspensionReason,
             containerPresent = container ~= nil and container.Parent ~= nil,
             boundPlayers = (function()
                 local n = 0
@@ -26238,13 +26698,14 @@ Modules.SchoolRP = (function()
             end)(),
             universeId = 7848204961,
             roleSourcePolicy = "Team/attributs/StringValue/leaderstats uniquement (jamais Name/DisplayName)",
-            limit = "Le mecanisme serveur des roles School RP #FR n'est pas verifiable hors du jeu ; aucun Highlight si le role n'est pas replique ou si le joueur n'est pas visible.",
+            limit = "Le mecanisme serveur des roles School RP #FR n'est pas verifiable hors du jeu ; correspondance exacte = confirme, mot-cle isole = incertain sans marqueur ; point rouge uniquement sur position fiable (HumanoidRootPart valide) pour un role confirme non rendu",
         }
     end
 
     -- Exposé pour les tests hors ligne (fonctions pures).
     Mod._normalizeRoleText = normalizeRoleText
     Mod._resolveCanonicalRole = resolveCanonicalRole
+    Mod._resolveUncertainRole = resolveUncertainRole
     Mod._findRoleForPlayer = findRoleForPlayer
 
     return Mod
@@ -28352,11 +28813,24 @@ Modules.Hotkeys = (function()
         F6 = "Radar Toggle",
         F7 = "Click-TP Toggle",
         F8 = "Menu Open/Close",
+        F9 = "Disable All Toggle (CAS Sink)",
         MouseButton1 = "Click-TP Hold",
         MouseButton2 = "Aimbot Hold",
     }
 
     local inputBound = false
+    local allOffBound = false
+    local lastAllOffToggleAt = 0
+
+    -- Bascule Tout desactiver / Tout reactiver (F9 ou bouton) : anti-rebond
+    -- commun aux liaisons CAS et UIS pour ne jamais executer deux fois.
+    local function triggerAllOffToggle()
+        local now = os.clock()
+        if (now - lastAllOffToggleAt) < 0.20 then return end
+        lastAllOffToggleAt = now
+        if not Core.AllOff or type(Core.AllOff.Toggle) ~= "function" then return end
+        Core.AllOff.Toggle()
+    end
 
     local function bindInput()
         if inputBound or not ctx then return end
@@ -28399,12 +28873,48 @@ Modules.Hotkeys = (function()
             end, "UnbindNoclipHotkey")
         end
 
+        -- Liaison F9 via ContextActionService : la console Roblox ne s'ouvre
+        -- plus (touche reservee) et la bascule fonctionne meme verrou actif.
+        if CAS then
+            pcall(function() CAS:UnbindAction("AllOffHotkey") end)
+            Core.Runtime.RegisterAction("AllOffHotkey")
+            CAS:BindActionAtPriority(
+                "AllOffHotkey",
+                function(_actionName, inputState, _inputObject)
+                    if not Core.Runtime.IsCurrentAlive(boundRuntimeId) then
+                        return Enum.ContextActionResult.Pass
+                    end
+                    if inputState == Enum.UserInputState.Begin then
+                        triggerAllOffToggle()
+                    end
+                    return Enum.ContextActionResult.Sink
+                end,
+                false,
+                Enum.ContextActionPriority.High.Value + 1000,
+                Enum.KeyCode.F9
+            )
+            allOffBound = true
+            ctx.Maid:GiveTask(function()
+                if allOffBound then
+                    allOffBound = false
+                    pcall(function() CAS:UnbindAction("AllOffHotkey") end)
+                end
+            end, "UnbindAllOffHotkey")
+        end
+
         if UIS then
             ctx.Diag.SafeConnect(ctx.Maid, UIS.InputBegan, "Hotkeys", "InputBegan", function(input, processed)
                 -- Verrou global « Tout désactiver » : aucun raccourci module ne doit réactiver quoi que ce soit.
                 local allOffLocked = Core.AllOff and Core.AllOff.IsActive()
                 if input.KeyCode == Enum.KeyCode.F8 then
                     UI.MainMenu.Toggle()
+                    return
+                end
+                -- F9 : repli si ContextActionService est indisponible ; reste
+                -- actif verrou actif pour permettre la reactivation. Le
+                -- declencheur est anti-rebondi avec la liaison CAS.
+                if input.KeyCode == Enum.KeyCode.F9 then
+                    triggerAllOffToggle()
                     return
                 end
                 if allOffLocked then
@@ -28550,8 +29060,9 @@ Modules.Hotkeys = (function()
             table.clear(keys)
         end
         -- Apres StopModule, le Maid aura deconnecte InputBegan/Ended et l'action
-        -- CAS F3 : autoriser bindInput() a relier au prochain Start.
+        -- CAS F3 et F9 : autoriser bindInput() a relier au prochain Start.
         inputBound = false
+        allOffBound = false
     end
 
     function Mod.Destroy()
@@ -28560,12 +29071,14 @@ Modules.Hotkeys = (function()
             ctx.Maid:DoCleaning()
         end
         noclipBound = false
+        allOffBound = false
         inputBound = false
     end
 
     function Mod.GetStatus()
         return {
             noclipActionBound = noclipBound,
+            allOffActionBound = allOffBound,
             bindings = hotkeyStatus,
         }
     end
