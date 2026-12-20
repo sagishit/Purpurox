@@ -11,9 +11,9 @@
                         RuntimeKey, handle global PURPUROXApp, PC_ScriptTag,
                         MenuName, RadarName, remotes, noms de bindings,
                         BuildSignature, logs internes)
-      Version         : 3.19.0         (SemVer : MAJOR.MINOR.PATCH)
+      Version         : 3.20.0         (SemVer : MAJOR.MINOR.PATCH)
       Canal           : surveillance
-      BuildSignature  : PURPUROX_3_19_0_SURVEILLANCE_V38
+      BuildSignature  : PURPUROX_3_20_0_SURVEILLANCE_V39
       Date de build   : 2026-12-20
       RuntimeKey      : __PURPUROX_RUNTIME_V4
 
@@ -107,9 +107,9 @@
 -- Historique complet : CHANGELOG.md (racine du depot, fichier separe).
 -- ============================================================================
 local App = {
-    Version = "3.19.0",
+    Version = "3.20.0",
     BuildChannel = "surveillance",
-    BuildSignature = "PURPUROX_3_19_0_SURVEILLANCE_V38",
+    BuildSignature = "PURPUROX_3_20_0_SURVEILLANCE_V39",
     BuildDate = "2026-12-20",
     RuntimeKey = "__PURPUROX_RUNTIME_V4",
     -- Les anciennes cles restent presentes (lecture/nettoyage seulement) : sans
@@ -824,7 +824,7 @@ Core.Config = {
         SnapAngleDeg = 0.28,
     },
     Settings = {
-        DefaultLanguage = "fr",
+        DefaultLanguage = "en",
         DefaultTheme = "dark",
         DefaultSounds = true,
         StorageFile = "purpurox_preferences.txt",
@@ -1099,7 +1099,7 @@ Core.Config = {
         cheatDetectionEnabled = false,
         jumpForceValue = 50,
         allOffActive = false,
-        uiLanguage = "fr",
+        uiLanguage = "en",
         uiTheme = "dark",
     },
     Diagnostics = {
@@ -2064,7 +2064,7 @@ Core.StateStore = (function()
         cheatDetectionEnabled = false,
         jumpForceValue = Core.Config.JumpForce.Default,
         allOffActive = false,
-        uiLanguage = "fr",
+        uiLanguage = "en",
         uiTheme = "dark",
         followTarget = nil,
         stalkTarget = nil,
@@ -2177,7 +2177,7 @@ end)()
 
 Core.Preferences = (function()
     local Pref = {}
-    local data = { language = "fr", theme = "dark", sounds = "true" }
+    local data = { language = "en", theme = "dark", sounds = "true" }
     local path = (Core.Config.Settings and Core.Config.Settings.StorageFile) or "purpurox_preferences.txt"
 
     local function storageReady()
@@ -2196,7 +2196,7 @@ Core.Preferences = (function()
         end)
         if type(data.language) == "string" then data.language = string.lower(data.language) end
         if type(data.theme) == "string" then data.theme = string.lower(data.theme) end
-        if data.language ~= "en" and data.language ~= "fr" then data.language = "fr" end
+        if data.language ~= "en" and data.language ~= "fr" then data.language = "en" end
         -- Nom de thème : identifiant simple (dark, light, futures palettes).
         -- Core.Theme vérifie ensuite qu'il existe dans Config.UI.Palettes et
         -- retombe sur le thème sombre par défaut sinon.
@@ -2397,7 +2397,7 @@ Core.Theme = (function()
 end)()
 Core.Localization = (function()
     local Loc = {}
-    local current = "fr"
+    local current = "en"
 
     -- Dictionnaire unique FR -> EN. La clé est le texte source français.
     local EN = {
@@ -2742,12 +2742,12 @@ Core.Localization = (function()
         ["Les réglages de vitesse et de force de saut, la langue, le thème et les sons sont conservés ; un réglage modifié pendant le verrou n'écrase pas l'état d'activation mémorisé. Pendant le verrou, la navigation entre sections, la Documentation, le bouton de réactivation, le déplacement et la fermeture du menu restent possibles ; la section Paramètres est consultable mais ses contrôles sont verrouillés."] = "Speed and jump power settings, language, theme and sounds are preserved; a setting changed while locked does not override the remembered activation state. While locked, switching sections, the Documentation, the re-enable button, moving and closing the menu remain possible; the Settings section can be viewed but its controls are locked.",
         ["Général > Force de saut"] = "General > Jump power",
         ["Langue de l'interface (Français / English)"] = "Interface language (Français / English)",
-        ["Sélecteur FRANÇAIS / ENGLISH placé dans la section Paramètres épinglée en bas de la barre latérale."] = "FRANÇAIS / ENGLISH selector placed in the Settings section pinned at the bottom of the sidebar.",
+        ["Sélecteur FRANÇAIS / ENGLISH placé dans la section Paramètres épinglée en bas de la barre latérale. L'anglais est la langue chargée par défaut au premier lancement."] = "FRANÇAIS / ENGLISH selector placed in the Settings section pinned at the bottom of the sidebar. English is the language loaded by default on first launch.",
         ["Basculer instantanément toute l'interface, la Documentation et les textes dynamiques entre le français et l'anglais."] = "Instantly switch the whole interface, Documentation and dynamic texts between French and English.",
         ["Paramètres > Langue"] = "Settings > Language",
-        ["Cliquer sur FRANÇAIS ou ENGLISH : tous les textes sont actualisés immédiatement, sans recharger le script."] = "Click FRANÇAIS or ENGLISH: all texts update immediately without reloading the script.",
-        ["Cliquer sur l'autre langue pour revenir ; le choix est mémorisé si l'exécuteur autorise writefile."] = "Click the other language to switch back; the choice is remembered if the executor allows writefile.",
-        ["Le changement de langue ne modifie aucun état fonctionnel des modules et ne réinitialise pas les réglages."] = "Changing language does not modify any functional module state and does not reset settings.",
+        ["Cliquer sur FRANÇAIS ou ENGLISH : tous les textes sont actualisés immédiatement, sans recharger le script. Sans préférence enregistrée, PURPUROX démarre en anglais."] = "Click FRANÇAIS or ENGLISH: all texts update immediately without reloading the script. Without a saved preference, PURPUROX starts in English.",
+        ["Cliquer sur l'autre langue pour revenir ; la langue choisie (français ou anglais) est mémorisée si l'exécuteur autorise writefile et restaurée aux lancements suivants."] = "Click the other language to switch back; the chosen language (French or English) is remembered if the executor allows writefile and restored on later launches.",
+        ["Le changement de langue ne modifie aucun état fonctionnel des modules et ne réinitialise ni la vitesse, ni la force de saut, ni le thème, ni les sons."] = "Changing language does not modify any functional module state and resets neither speed, jump power, theme nor sounds.",
         ["Thème Sombre / Clair"] = "Dark / Light Theme",
         ["Sélecteur Sombre / Clair appliquant deux palettes de couleurs réelles (aucun filtre global) à tous les panneaux, boutons, curseurs, champs, textes et au radar."] = "Dark / Light selector applying two real colour palettes (no global filter) to every panel, button, slider, field, text and to the radar.",
         ["Adapter la lisibilité du menu à son environnement de jeu tout en conservant la structure et les accents violets."] = "Adapt menu readability to your game environment while keeping the structure and violet accents.",
@@ -3307,6 +3307,19 @@ Core.Localization = (function()
         ["SCAN SERVEUR"] = "SERVER SCAN",
         ["JOUEUR"] = "PLAYER",
         ["TCHAT"] = "CHAT",
+        -- 3.20.0 : etats dynamiques, statuts MM2 et rapports de scan
+        ["SON : ON"] = "SOUND : ON",
+        ["SON : OFF"] = "SOUND : OFF",
+        ["TCHAT · MESSAGES PUBLICS"] = "CHAT · PUBLIC MESSAGES",
+        ["AIMBOT : INDISPONIBLE"] = "AIMBOT : UNAVAILABLE",
+        ["Recherche déjà en cours…"] = "Search already in progress…",
+        ["TeleportService indisponible dans cet environnement."] = "TeleportService unavailable in this environment.",
+        ["HttpService indisponible pour lire la liste des serveurs."] = "HttpService unavailable to read the server list.",
+        ["Joueur local introuvable."] = "Local player not found.",
+        ["PlaceId MM2 inconnu (config)."] = "Unknown MM2 PlaceId (config).",
+        ["Créateur du jeu (UserId)"] = "Game creator (UserId)",
+        ["Groupe officiel Roblox Staff (1200769)"] = "Official Roblox Staff Group (1200769)",
+        ["les contrôles internes du serveur restent opaques par sécurité Roblox, seuls les signaux clients vérifiables sont pris en compte."] = "internal server checks remain opaque for Roblox security; only verifiable client signals are taken into account.",
     }
 
     local TOGGLE_BASE = {
@@ -3420,7 +3433,7 @@ Core.Localization = (function()
         -- Messages dynamiques composés (interface, chat, scan, MM2, joueurs)
         local secRating = string.match(text, "^SÉCURITÉ : (.*)$")
         if secRating then return "SECURITY: " .. translateEn(secRating) end
-        local acRating = string.match(text, "^ANTI-CHEAT : (.*)$")
+        local acRating = string.match(text, "^ANTI%-CHEAT : (.*)$")
         if acRating then return "ANTI-CHEAT: " .. translateEn(acRating) end
         local envRest = string.match(text, "^ENVIRONNEMENT : (.*)$")
         if envRest then return "ENVIRONMENT: " .. translateEn(envRest) end
@@ -3531,7 +3544,7 @@ Core.Localization = (function()
         -- Diagnostics du scan serveur (valeurs formatees)
         local secGlobal = string.match(text, "^C%. ÉVALUATION GLOBALE DE SÉCURITÉ : (.*)$")
         if secGlobal then return "C. OVERALL SECURITY ASSESSMENT: " .. translateEn(secGlobal) end
-        local acAnalysis = string.match(text, "^D%. ANALYSE ANTI-CHEAT : (.*)$")
+        local acAnalysis = string.match(text, "^D%. ANALYSE ANTI%-CHEAT : (.*)$")
         if acAnalysis then return "D. ANTI-CHEAT ANALYSIS: " .. translateEn(acAnalysis) end
         local wsA, rsA, reA, rfA, modA, pgA = string.match(text, "^Workspace : (%d+) instances · ReplicatedStorage : (%d+) instances %((%d+) RemoteEvent, (%d+) RemoteFunction, (%d+) Modules%) · PlayerGui : (%d+) instances%.$")
         if wsA then
@@ -3544,7 +3557,7 @@ Core.Localization = (function()
         if tcOn then return "TextChatService active=" .. translateEn(tcOn) .. " · LegacyChat detected=" .. translateEn(legacyOn) .. "." end
         local adN, modN, frN, srcTxt = string.match(text, "^Détectés : (%d+) Admin%(s%), (%d+) Modérateur%(s%), (%d+) Ami%(s%)%. Sources : (.*)$")
         if adN then
-            return "Detected: " .. adN .. " Admin(s), " .. modN .. " Moderator(s), " .. frN .. " Friend(s). Sources: " .. srcTxt
+            return "Detected: " .. adN .. " Admin(s), " .. modN .. " Moderator(s), " .. frN .. " Friend(s). Sources: " .. translateEn(srcTxt)
         end
         local fcOn, netIn, netOut = string.match(text, "^TextChatService Floodcheck intégré=(.-) · Flux réseau Entrée=(.-) / Sortie=(.-)%.$")
         if fcOn then return "TextChatService built-in Floodcheck=" .. translateEn(fcOn) .. " · Network flow In=" .. netIn .. " / Out=" .. netOut .. "." end
@@ -3552,7 +3565,7 @@ Core.Localization = (function()
         if mm2Det then return "MM2 mode detected=" .. translateEn(mm2Det) .. " · Visible Workspace Tools=" .. toolsN .. " · Ping=" .. pingV .. "." end
         local modeN, partsN = string.match(text, "^Mode (.-) · (%d+) basePart%(s%) suivies %(mise à jour immobile incluse%)$")
         if modeN then return "Mode " .. translateEn(modeN) .. " · " .. partsN .. " tracked basePart(s) (stationary update included)" end
-        local hzV, pingV2, moveToN, autoNc = string.match(text, "^Échantillonnage (.-) Hz %(ping (.-) ms%) · MoveTo=(%d+) · Auto-Noclip=(.-)$")
+        local hzV, pingV2, moveToN, autoNc = string.match(text, "^Échantillonnage (.-) Hz %(ping (.-) ms%) · MoveTo=(%d+) · Auto%-Noclip=(.-)$")
         if hzV then return "Sampling " .. hzV .. " Hz (ping " .. pingV2 .. " ms) · MoveTo=" .. moveToN .. " · Auto-Noclip=" .. translateEn(autoNc) end
         local dReq, dAcc, dRef, dLim, dErr = string.match(text, "^Demandes=(%d+) · Acceptés=(%d+) · Refusés=(%d+) · Limites=(%d+) · Erreurs=(%d+)$")
         if dReq then return "Requests=" .. dReq .. " · Accepted=" .. dAcc .. " · Refused=" .. dRef .. " · Limits=" .. dLim .. " · Errors=" .. dErr end
@@ -3669,6 +3682,26 @@ Core.Localization = (function()
         if newVer then return "New version active: " .. newVer end
         local reloadedVer, reloadedCnt = string.match(text, "^Script rechargé proprement %((.-), (%d+) instance%(s%) nettoyée%(s%)%)$")
         if reloadedVer then return "Script reloaded cleanly (" .. reloadedVer .. ", " .. reloadedCnt .. " instance(s) cleaned)" end
+        -- 3.20.0 : statuts MM2 (rejoindre) et rapports de scan detailles
+        local joinA, joinB = string.match(text, "^Serveur trouvé : (%d+)/(%d+) joueurs — téléportation…$")
+        if joinA then return "Server found: " .. joinA .. "/" .. joinB .. " players — teleporting…" end
+        local tpFail = string.match(text, "^Échec de téléportation : (.*)$")
+        if tpFail then return "Teleport failed: " .. translateEn(tpFail) end
+        local searchErr = string.match(text, "^Erreur pendant la recherche : (.*)$")
+        if searchErr then return "Error during search: " .. translateEn(searchErr) end
+        local noSrv = string.match(text, "^Aucun serveur MM2 disponible trouvé(.*)$")
+        if noSrv then return "No MM2 server available found" .. noSrv end
+        local grpOwner = string.match(text, "^Propriétaire groupe créateur %(Rang (%d+)%)$")
+        if grpOwner then return "Game creator group owner (Rank " .. grpOwner .. ")" end
+        local grpRole, grpRoleRank = string.match(text, "^Rôle groupe %((.-) · Rang (%d+)%)$")
+        if grpRole then return "Group role (" .. grpRole .. " · Rank " .. grpRoleRank .. ")" end
+        local grpHigh = string.match(text, "^Haut rang groupe créateur %((%d+)%)$")
+        if grpHigh then return "Game creator group high rank (" .. grpHigh .. ")" end
+        local genId, genN = string.match(text, "^(.-) %(Génération (%d+)%)$")
+        if genId then return genId .. " (Generation " .. genN .. ")" end
+        if string.find(text, "[LIMITÉ]", 1, true) then
+            return (string.gsub(text, "%[LIMITÉ%]", "[LIMITED]"))
+        end
         local meta = {
             ["MESSAGE ACCEPTÉ"] = "MESSAGE ACCEPTED",
             ["ENVOI TEMPORAIREMENT LIMITÉ"] = "TEMPORARILY RATE LIMITED",
@@ -3730,6 +3763,20 @@ Core.Localization = (function()
         end
     end
 
+    -- Met a jour un texte dynamique en memorisant sa source francaise :
+    -- le selecteur de langue peut ensuite le retraduire dans les deux sens,
+    -- meme apres plusieurs changements de langue.
+    function Loc.SetText(inst, text)
+        if not isTextObject(inst) then return end
+        if type(text) ~= "string" then text = tostring(text) end
+        local target = Loc.Translate(text)
+        inst:SetAttribute("I18nSource", text)
+        inst:SetAttribute("I18nApplied", target)
+        if inst.Text ~= target then
+            inst.Text = target
+        end
+    end
+
     function Loc.LocalizeInstance(inst)
         if not isTextObject(inst) then return end
         syncSourceProp(inst, "Text", "I18nSource", "I18nApplied", function(v) inst.Text = v end)
@@ -3755,19 +3802,21 @@ Core.Localization = (function()
     end
 
     function Loc.Init()
-        local saved = (Core.Preferences and Core.Preferences.Get("language")) or Core.Config.Settings.DefaultLanguage or "fr"
-        current = (saved == "en") and "en" or "fr"
+        local saved = (Core.Preferences and Core.Preferences.Get("language")) or Core.Config.Settings.DefaultLanguage or "en"
+        current = (saved == "fr") and "fr" or "en"
         if Core.StateStore then Core.StateStore.Set("uiLanguage", current) end
         return current
     end
 
+    -- SetLanguage mémorise toujours le choix explicite de l'utilisateur
+    -- (y compris ENGLISH quand la langue par défaut est déjà l'anglais).
     function Loc.SetLanguage(language)
-        local nextLang = (language == "en") and "en" or "fr"
-        if nextLang == current then return current end
+        local nextLang = (language == "fr") and "fr" or "en"
+        local changed = nextLang ~= current
         current = nextLang
         if Core.StateStore then Core.StateStore.Set("uiLanguage", current) end
         if Core.Preferences then Core.Preferences.Set("language", current) end
-        if Core.EventBus then Core.EventBus.Emit("Locale:Changed", current) end
+        if changed and Core.EventBus then Core.EventBus.Emit("Locale:Changed", current) end
         return current
     end
 
@@ -3775,7 +3824,8 @@ Core.Localization = (function()
         return Loc.SetLanguage(current == "fr" and "en" or "fr")
     end
 
-    current = (Core.Preferences and Core.Preferences.Get("language") == "en") and "en" or "fr"
+    -- Langue de référence au chargement : preference enregistree, sinon anglais.
+    current = (Core.Preferences and Core.Preferences.Get("language") == "fr") and "fr" or "en"
     return Loc
 end)()
 
@@ -5999,14 +6049,14 @@ Core.Documentation = (function()
         id = "settings_language",
         category = "settings",
         name = "Langue de l'interface (Français / English)",
-        description = "Sélecteur FRANÇAIS / ENGLISH placé dans la section Paramètres épinglée en bas de la barre latérale.",
+        description = "Sélecteur FRANÇAIS / ENGLISH placé dans la section Paramètres épinglée en bas de la barre latérale. L'anglais est la langue chargée par défaut au premier lancement.",
         utility = "Basculer instantanément toute l'interface, la Documentation et les textes dynamiques entre le français et l'anglais.",
         location = "Paramètres > Langue",
         shortcut = "Aucun",
-        activation = "Cliquer sur FRANÇAIS ou ENGLISH : tous les textes sont actualisés immédiatement, sans recharger le script.",
-        deactivation = "Cliquer sur l'autre langue pour revenir ; le choix est mémorisé si l'exécuteur autorise writefile.",
+        activation = "Cliquer sur FRANÇAIS ou ENGLISH : tous les textes sont actualisés immédiatement, sans recharger le script. Sans préférence enregistrée, PURPUROX démarre en anglais.",
+        deactivation = "Cliquer sur l'autre langue pour revenir ; la langue choisie (français ou anglais) est mémorisée si l'exécuteur autorise writefile et restaurée aux lancements suivants.",
         dependencies = "Core.Localization, Core.Preferences",
-        notes = "Le changement de langue ne modifie aucun état fonctionnel des modules et ne réinitialise pas les réglages.",
+        notes = "Le changement de langue ne modifie aucun état fonctionnel des modules et ne réinitialise ni la vitesse, ni la force de saut, ni le thème, ni les sons.",
     })
     registerEntry({
         id = "settings_theme",
@@ -11008,7 +11058,7 @@ UI.MainMenu = (function()
                 local bg, fg, stCol = getVerdictPalette(acStatus)
                 elements.scanAntiCheatBadge.BackgroundColor3 = bg
                 elements.scanAntiCheatBadge.TextColor3 = fg
-                elements.scanAntiCheatBadge.Text = "ANTI-CHEAT : " .. string.upper(tostring(acStatus))
+                Core.Localization.SetText(elements.scanAntiCheatBadge, "ANTI-CHEAT : " .. string.upper(tostring(acStatus)))
                 if elements.scanAntiCheatStroke then
                     elements.scanAntiCheatStroke.Color = stCol
                 end
@@ -12476,6 +12526,11 @@ UI.MainMenu = (function()
         end
 
         applyFadeAlpha(0)
+        -- Localisation initiale : si la langue courante est l'anglais (defaut),
+        -- toute l'interface construite est traduite des le premier affichage.
+        if Menu.RefreshLanguage then
+            Menu.RefreshLanguage()
+        end
         return true
     end
 
@@ -13307,15 +13362,15 @@ UI.MainMenu = (function()
             if not card.Parent then return end
             if isAlive then
                 statusDot.BackgroundColor3 = C.SUCCESS_GREEN or Color3.fromRGB(68, 214, 142)
-                previewBadge.Text = "● DIRECT"
+                Core.Localization.SetText(previewBadge, "● DIRECT")
                 previewBadge.TextColor3 = C.SUCCESS_GREEN or Color3.fromRGB(68, 214, 142)
                 signalOverlay.Visible = false
             else
                 statusDot.BackgroundColor3 = C.WARN_AMBER or Color3.fromRGB(242, 188, 78)
-                previewBadge.Text = "● HORS CHAMP"
+                Core.Localization.SetText(previewBadge, "● HORS CHAMP")
                 previewBadge.TextColor3 = C.WARN_AMBER or Color3.fromRGB(242, 188, 78)
                 signalOverlay.Visible = true
-                signalLabel.Text = reasonText or "Signal indisponible\n(personnage absent/mort)"
+                Core.Localization.SetText(signalLabel, reasonText or "Signal indisponible\n(personnage absent/mort)")
                 local alpha = fadeValue and fadeValue.Value or 0
                 if alpha > 0 then
                     applyInstanceFade(signalOverlay, alpha)
@@ -13978,7 +14033,7 @@ Modules.Invisibility = (function()
         local el = UI.MainMenu.GetElements()
         local C = ctx.Config.UI.Colors
         if el.invisibilityButton then
-            el.invisibilityButton.Text = enabled and "INVISIBLE : ON" or "INVISIBLE : OFF"
+            Core.Localization.SetText(el.invisibilityButton, enabled and "INVISIBLE : ON" or "INVISIBLE : OFF")
             UI.MainMenu.SetButtonBaseColor(el.invisibilityButton, enabled and C.GREEN or C.RED)
         end
     end
@@ -14731,7 +14786,7 @@ Modules.Aimbot = (function()
             if el.aimbotButton:GetAttribute("Disabled") == true then
                 return
             end
-            el.aimbotButton.Text = enabled and "AIMBOT : ON" or "AIMBOT : OFF"
+            Core.Localization.SetText(el.aimbotButton, enabled and "AIMBOT : ON" or "AIMBOT : OFF")
             UI.MainMenu.SetButtonBaseColor(el.aimbotButton, enabled and C.GREEN or C.RED)
         end
     end
@@ -15620,7 +15675,7 @@ Modules.Noclip = (function()
         local el = UI.MainMenu.GetElements()
         local C = ctx.Config.UI.Colors
         if el.noclipButton then
-            el.noclipButton.Text = enabled and "NOCLIP : ON" or "NOCLIP : OFF"
+            Core.Localization.SetText(el.noclipButton, enabled and "NOCLIP : ON" or "NOCLIP : OFF")
             UI.MainMenu.SetButtonBaseColor(el.noclipButton, enabled and C.GREEN or C.RED)
         end
     end
@@ -16322,7 +16377,7 @@ Modules.ESP = (function()
         local el = UI.MainMenu.GetElements()
         local C = ctx.Config.UI.Colors
         if el.espButton then
-            el.espButton.Text = "ESP : ON"
+            Core.Localization.SetText(el.espButton, "ESP : ON")
             UI.MainMenu.SetButtonBaseColor(el.espButton, C.GREEN)
         end
         UI.Feedback.CyberFeedback("espOn", "SCAN VISUEL ACTIF", Color3.fromRGB(0, 220, 255))
@@ -16340,7 +16395,7 @@ Modules.ESP = (function()
         local el = UI.MainMenu.GetElements()
         local C = ctx.Config.UI.Colors
         if el.espButton then
-            el.espButton.Text = "ESP : OFF"
+            Core.Localization.SetText(el.espButton, "ESP : OFF")
             UI.MainMenu.SetButtonBaseColor(el.espButton, C.RED)
         end
         if wasActive then
@@ -16701,7 +16756,7 @@ Modules.Flight = (function()
         local el = UI.MainMenu.GetElements()
         local C = ctx.Config.UI.Colors
         if el.flyButton then
-            el.flyButton.Text = "VOL : OFF"
+            Core.Localization.SetText(el.flyButton, "VOL : OFF")
             UI.MainMenu.SetButtonBaseColor(el.flyButton, C.RED)
         end
 
@@ -17036,7 +17091,7 @@ Modules.Flight = (function()
         local el = UI.MainMenu.GetElements()
         local C = ctx.Config.UI.Colors
         if el.flyButton then
-            el.flyButton.Text = "VOL : ON"
+            Core.Localization.SetText(el.flyButton, "VOL : ON")
             UI.MainMenu.SetButtonBaseColor(el.flyButton, C.GREEN)
         end
         UI.Feedback.CyberFeedback("flightOn", "PROPULSEURS ACTIVÉS", Color3.fromRGB(100, 190, 255))
@@ -17059,7 +17114,7 @@ Modules.Flight = (function()
 
         ctx.State.Set("flying", false)
         if el.flyButton then
-            el.flyButton.Text = "VOL : OFF"
+            Core.Localization.SetText(el.flyButton, "VOL : OFF")
             UI.MainMenu.SetButtonBaseColor(el.flyButton, ctx.Config.UI.Colors.RED)
         end
         updateSpeedUI()
@@ -17537,7 +17592,7 @@ Modules.HeadTracking = (function()
         local el = UI.MainMenu.GetElements()
         local enabled = ctx.State.Get("headTrackingEnabled") == true
         if el.headTrackingButton then
-            el.headTrackingButton.Text = enabled and "HEAD TRACK : ON" or "HEAD TRACK : OFF"
+            Core.Localization.SetText(el.headTrackingButton, enabled and "HEAD TRACK : ON" or "HEAD TRACK : OFF")
             UI.MainMenu.SetButtonBaseColor(
                 el.headTrackingButton,
                 enabled and ctx.Config.UI.Colors.GREEN or ctx.Config.UI.Colors.RED
@@ -18279,7 +18334,7 @@ Modules.ClickTeleport = (function()
         local el = UI.MainMenu.GetElements()
         local C = ctx.Config.UI.Colors
         if el.clickTeleportButton then
-            el.clickTeleportButton.Text = enabled and "CLIC-TP : ON" or "CLIC-TP : OFF"
+            Core.Localization.SetText(el.clickTeleportButton, enabled and "CLIC-TP : ON" or "CLIC-TP : OFF")
             UI.MainMenu.SetButtonBaseColor(el.clickTeleportButton, enabled and C.GREEN or C.RED)
         end
 
@@ -18502,7 +18557,7 @@ Modules.ClickTeleport = (function()
         local el = UI.MainMenu.GetElements()
         local C = ctx.Config.UI.Colors
         if el.clickTeleportButton then
-            el.clickTeleportButton.Text = "CLIC-TP : OFF"
+            Core.Localization.SetText(el.clickTeleportButton, "CLIC-TP : OFF")
             UI.MainMenu.SetButtonBaseColor(el.clickTeleportButton, C.RED)
             ctx.Diag.SafeConnect(ctx.Maid, el.clickTeleportButton.MouseButton1Click, "ClickTeleport", "ButtonClick", function()
                 Mod.Toggle()
@@ -22913,9 +22968,6 @@ Modules.Radar = (function()
         infoBar.BorderSizePixel = 0
         infoBar.ZIndex = 4
         infoBar.Parent = radarGui
-        if Core.Localization and Core.Localization.LocalizeGui then
-            Core.Localization.LocalizeGui(radarGui)
-        end
         radarInfoBar = infoBar
 
         local infoCorner = Instance.new("UICorner")
@@ -23063,6 +23115,11 @@ Modules.Radar = (function()
         rangeLabel.TextXAlignment = Enum.TextXAlignment.Right
         rangeLabel.ZIndex = 5
         rangeLabel.Parent = infoBar
+
+        -- Localisation du radar une fois tous ses elements crees (defaut EN).
+        if Core.Localization and Core.Localization.LocalizeGui then
+            Core.Localization.LocalizeGui(radarGui)
+        end
 
         return {
             shell = shell,
@@ -23674,7 +23731,7 @@ Modules.Radar = (function()
         local function syncSoundToggleVisual()
             local enabled = isSoundEnabled()
             if soundBtn and soundBtn.Parent then
-                soundBtn.Text = enabled and "SON : ON" or "SON : OFF"
+                Core.Localization.SetText(soundBtn, enabled and "SON : ON" or "SON : OFF")
                 soundBtn.BackgroundColor3 = enabled and C.DEEP_VIOLET or C.BUTTON
                 soundBtn.TextColor3 = enabled and C.WHITE or C.MUTED_DIM
             end
@@ -24281,13 +24338,13 @@ Modules.MM2 = (function()
             end
         end
         if el.mm2ShowMurderButton then
-            el.mm2ShowMurderButton.Text = showMurder and "MURDERER ESP : ON" or "MURDERER ESP : OFF"
+            Core.Localization.SetText(el.mm2ShowMurderButton, showMurder and "MURDERER ESP : ON" or "MURDERER ESP : OFF")
         end
         if el.mm2ShowSheriffButton then
-            el.mm2ShowSheriffButton.Text = showSheriff and "SHERIFF ESP : ON" or "SHERIFF ESP : OFF"
+            Core.Localization.SetText(el.mm2ShowSheriffButton, showSheriff and "SHERIFF ESP : ON" or "SHERIFF ESP : OFF")
         end
         if el.mm2GunDropButton then
-            el.mm2GunDropButton.Text = showGunDrop and "GUN DROP ESP : ON" or "GUN DROP ESP : OFF"
+            Core.Localization.SetText(el.mm2GunDropButton, showGunDrop and "GUN DROP ESP : ON" or "GUN DROP ESP : OFF")
         end
         if el.mm2AutoGunButton then
             if localMurderer then
@@ -24377,7 +24434,7 @@ Modules.MM2 = (function()
     local function setJoinStatus(text, color)
         local el = UI.MainMenu.GetElements()
         if el.mm2JoinStatusLabel then
-            el.mm2JoinStatusLabel.Text = text
+            Core.Localization.SetText(el.mm2JoinStatusLabel, text)
             if color then el.mm2JoinStatusLabel.TextColor3 = color end
         end
         if ctx and ctx.Diag then
@@ -24460,7 +24517,7 @@ Modules.MM2 = (function()
         local C = ctx.Config.UI.Colors
         local elBtn = UI.MainMenu.GetElements().mm2JoinServerButton
         if elBtn then
-            elBtn.Text = "RECHERCHE…"
+            Core.Localization.SetText(elBtn, "RECHERCHE…")
             elBtn:SetAttribute("Disabled", true)
             elBtn.Active = false
         end
@@ -24563,7 +24620,7 @@ Modules.MM2 = (function()
             end
             local elBtn2 = UI.MainMenu.GetElements().mm2JoinServerButton
             if elBtn2 and elBtn2.Parent then
-                elBtn2.Text = "REJOINDRE SERVEUR PEU PEUPLÉ"
+                Core.Localization.SetText(elBtn2, "REJOINDRE SERVEUR PEU PEUPLÉ")
                 elBtn2:SetAttribute("Disabled", false)
                 elBtn2.Active = true
             end
@@ -26310,7 +26367,7 @@ Modules.SchoolRP = (function()
         end
 
         if el.schoolRpDetectedLabel then
-            local lang = Core.Localization and Core.Localization.GetLanguage and Core.Localization.GetLanguage() or "fr"
+            local lang = Core.Localization and Core.Localization.GetLanguage and Core.Localization.GetLanguage() or "en"
             if detectedDirty or lastDetectedLang ~= lang or uiCache.detected == nil then
                 local text = formatDetectedLines()
                 if uiCache.detected ~= text then
@@ -39187,6 +39244,11 @@ function App.Bootstrap()
             Core.StateStore.Set(stateKey, expectedVal)
         end
     end
+    -- La langue effective vient de la preference enregistree (ou de l'anglais) :
+    -- l'audit ci-dessus ne doit pas ecraser uiLanguage avec le defaut brut.
+    if Core.Localization and type(Core.Localization.GetLanguage) == "function" then
+        Core.StateStore.Set("uiLanguage", Core.Localization.GetLanguage())
+    end
 
     -- Garantie explicite (3.13.0) : Auto Gun Recup et Clic-TP restent OFF au chargement
     do
@@ -39202,7 +39264,7 @@ function App.Bootstrap()
         local elOff = UI.MainMenu.GetElements()
         local COff = Core.Config.UI.Colors
         if elOff.clickTeleportButton then
-            elOff.clickTeleportButton.Text = "CLIC-TP : OFF"
+            Core.Localization.SetText(elOff.clickTeleportButton, "CLIC-TP : OFF")
             UI.MainMenu.SetButtonBaseColor(elOff.clickTeleportButton, COff.RED)
         end
         if elOff.mm2AutoGunButton then
@@ -39225,7 +39287,7 @@ function App.Bootstrap()
         btn:SetAttribute("Disabled", true)
         btn:SetAttribute("IsHovered", false)
         btn:SetAttribute("BaseColor", C.DISABLED_BG)
-        btn.Text = "AIMBOT : INDISPONIBLE"
+        Core.Localization.SetText(btn, "AIMBOT : INDISPONIBLE")
         btn.BackgroundColor3 = C.DISABLED_BG
         btn.TextColor3 = C.DISABLED_TEXT
         local bar = btn:FindFirstChild("StatusIndicator")
