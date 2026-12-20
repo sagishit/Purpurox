@@ -13,6 +13,10 @@
 
 </div>
 
+<p align="center">
+  <img src="Interface%20PURPUROX%20en%20mode%20sombre.png" alt="PURPUROX interface in dark mode" width="100%">
+</p>
+
 ---
 
 <table>
