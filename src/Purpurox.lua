@@ -11,10 +11,10 @@
                         RuntimeKey, handle global PURPUROXApp, PC_ScriptTag,
                         MenuName, RadarName, remotes, noms de bindings,
                         BuildSignature, logs internes)
-      Version         : 3.18.0         (SemVer : MAJOR.MINOR.PATCH)
+      Version         : 3.19.0         (SemVer : MAJOR.MINOR.PATCH)
       Canal           : surveillance
-      BuildSignature  : PURPUROX_3_18_0_SURVEILLANCE_V37
-      Date de build   : 2026-12-16
+      BuildSignature  : PURPUROX_3_19_0_SURVEILLANCE_V38
+      Date de build   : 2026-12-20
       RuntimeKey      : __PURPUROX_RUNTIME_V4
 
     Source unique de verite : App.Version / App.BuildChannel /
@@ -107,10 +107,10 @@
 -- Historique complet : CHANGELOG.md (racine du depot, fichier separe).
 -- ============================================================================
 local App = {
-    Version = "3.18.0",
+    Version = "3.19.0",
     BuildChannel = "surveillance",
-    BuildSignature = "PURPUROX_3_18_0_SURVEILLANCE_V37",
-    BuildDate = "2026-12-16",
+    BuildSignature = "PURPUROX_3_19_0_SURVEILLANCE_V38",
+    BuildDate = "2026-12-20",
     RuntimeKey = "__PURPUROX_RUNTIME_V4",
     -- Les anciennes cles restent presentes (lecture/nettoyage seulement) : sans
     -- elles, une instance deja chargee ne serait plus retrouvee ni detruite.
@@ -2638,13 +2638,13 @@ Core.Localization = (function()
         ["Cliquer sur ESP : ON ou appuyer sur F1 pour détruire les surbrillances ; Infos OFF retire uniquement les étiquettes."] = "Click ESP : ON or press F1 to destroy the highlights; Info OFF removes only the labels.",
         ["Se synchronise avec la cible verrouillée de l'Aimbot et les couleurs configurées dans la section MM2 ; Infos est mémorisé et restauré par ESP."] = "Synchronises with the Aimbot locked target and the colours configured in the MM2 section; Info is remembered and restored by ESP.",
         ["Radar spatial tactique & Échelle dynamique"] = "Tactical spatial radar & dynamic scale",
-        ["Mini-carte circulaire 348×348 confinée strictement dans le disque (CanvasGroup + bornage radial complet des marqueurs, libellés et géométrie), sans croix parasite ni texte « st » sur les joueurs, équipée d'une mini-échelle dynamique en studs synchronisée 1:1 avec le zoom molette."] = "Circular 348×348 minimap strictly confined to the disc (CanvasGroup + full radial clamping of markers, labels and geometry), without stray cross or “st” text on players, with a dynamic scale in studs synced 1:1 with mouse-wheel zoom.",
+        ["Mini-carte circulaire 348×348 confinée strictement dans le disque (CanvasGroup + bornage radial complet des marqueurs, libellés et géométrie), sans flèche d'orientation ni croix parasite, avec pseudos affichés uniquement au survol d'un marqueur et une mini-échelle dynamique en studs synchronisée 1:1 avec le zoom molette."] = "Circular 348×348 minimap strictly confined to the disc (CanvasGroup + full radial clamping of markers, labels and geometry), with no heading arrow or stray cross, usernames shown only when hovering a marker, and a dynamic scale in studs synced 1:1 with mouse-wheel zoom.",
         ["Lire l'environnement et la hiérarchie joueurs/PNJ avec une échelle de distance lisible (studs), une boussole N/E/S/O et un bip sonore désactivable."] = "Read the environment and the player/NPC hierarchy with a readable distance scale (studs), an N/E/S/W compass and a toggleable beep.",
-        ["Overlay coin supérieur droit (hors menu)"] = "Top-right corner overlay (outside the menu)",
-        ["F6 (afficher/masquer) · Molette sur le radar (zoom)"] = "F6 (show/hide) · Wheel on the radar (zoom)",
-        ["Appuyer sur F6 pour ouvrir le radar ; utiliser la molette dessus pour ajuster la portée et la mini-échelle."] = "Press F6 to open the radar; use the mouse wheel over it to adjust range and scale.",
-        ["Appuyer sur F6 pour fermer le radar ; la portée zoomée et le réglage sonore restent mémorisés en session."] = "Press F6 to close the radar; zoomed range and sound setting stay remembered for the session.",
-        ["La mini-échelle interne et les positions des points partagent exactement le même ratio pixel/stud."] = "The internal scale and the dot positions share exactly the same pixel/stud ratio.",
+        ["Overlay déplaçable (coin supérieur droit par défaut, hors menu)"] = "Movable overlay (top-right by default, outside the menu)",
+        ["F6 (afficher/masquer) · Molette sur le radar (zoom) · Glisser la poignée du titre (déplacer)"] = "F6 (show/hide) · Wheel on the radar (zoom) · Drag the title handle (move)",
+        ["Appuyer sur F6 pour ouvrir le radar ; glisser la poignée du titre pour le déplacer, survoler un marqueur pour afficher son pseudo (ou pseudo + « +N » pour un regroupement) et utiliser la molette pour ajuster la portée et la mini-échelle."] = "Press F6 to open the radar; drag the title handle to move it, hover a marker to show its username (or username + \"+N\" for a cluster) and use the mouse wheel to adjust range and scale.",
+        ["Appuyer sur F6 pour fermer le radar ; la portée zoomée, le réglage sonore et la position du radar restent mémorisés en session."] = "Press F6 to close the radar; zoomed range, sound setting and radar position stay remembered for the session.",
+        ["La mini-échelle interne et les positions des points partagent exactement le même ratio pixel/stud. La position est re-bornée automatiquement à la taille de l'écran ; aucun pseudo n'est affiché en permanence."] = "The internal scale and the dot positions share exactly the same pixel/stud ratio. The position is automatically clamped to the screen size; no username is shown permanently.",
         ["Aimbot (Verrouillage caméra réactif & Head/UpperTorso)"] = "Aimbot (Responsive camera lock & Head/UpperTorso)",
         ["Verrouille et suit avec réactivité la tête (Head) ou le torse supérieur (UpperTorso) de la cible la plus proche du curseur lorsque le clic droit est maintenu, synchronisé via BindToRenderStep après CameraModule."] = "Locks onto and reactively follows the Head or UpperTorso of the target nearest to the cursor while right click is held, synced via BindToRenderStep after CameraModule.",
         ["Assurer un suivi caméra fluide et réactif sur cibles rapides, avec sélecteur Head / UpperTorso placé directement à côté du bouton AIMBOT."] = "Provide smooth, responsive camera tracking on fast targets, with a Head / UpperTorso selector right next to the AIMBOT button.",
@@ -2704,14 +2704,14 @@ Core.Localization = (function()
         ["Se déverrouille automatiquement dans Murder Mystery 2 en restaurant vos états précédents."] = "Unlocks automatically in Murder Mystery 2 by restoring your previous states.",
         ["Grise et désactive réellement boutons et callbacks hors Murder Mystery 2."] = "Greys out and genuinely disables buttons and callbacks outside Murder Mystery 2.",
         ["La détection repose en priorité sur GameId/PlaceId et signatures structurelles, pas uniquement sur le nom du jeu."] = "Detection relies primarily on GameId/PlaceId and structural signatures, not only on the game name.",
-        ["Raccourcis F1 à F8 et souris"] = "Shortcuts F1 to F8 and mouse",
-        ["F1 ESP · F2 Aimbot · F3 Noclip · F4 Invisibilité · F5 Vol · F6 Radar · F7 Clic-TP · F8 Menu · Clic droit = Aimbot maintenu · Clic gauche = Clic-TP maintenu."] = "F1 ESP · F2 Aimbot · F3 Noclip · F4 Invisibility · F5 Flight · F6 Radar · F7 Click-TP · F8 Menu · Right click = Aimbot held · Left click = Click-TP held.",
+        ["Raccourcis F1 à F9 et souris"] = "Shortcuts F1 to F9 and mouse",
+        ["F1 ESP · F2 Aimbot · F3 Noclip · F4 Invisibilité · F5 Vol · F6 Radar · F7 Clic-TP · F8 Menu · F9 Tout désactiver · Clic droit = Aimbot maintenu · Clic gauche = Clic-TP maintenu."] = "F1 ESP · F2 Aimbot · F3 Noclip · F4 Invisibility · F5 Flight · F6 Radar · F7 Click-TP · F8 Menu · F9 Disable all · Right click = Aimbot held · Left click = Click-TP held.",
         ["Piloter les modules critiques au clavier sans ouvrir la fenêtre principale."] = "Control critical modules from the keyboard without opening the main window.",
         ["Modules.Hotkeys (référence centralisée dans Documentation)"] = "Modules.Hotkeys (centralised reference in Documentation)",
-        ["F1 – F8, Clic droit, Clic gauche"] = "F1 – F8, Right click, Left click",
-        ["Appuyer sur la touche correspondante (F3 et F7 gèrent la priorité même en contexte traité ; F8 ouvre/ferme le menu)."] = "Press the matching key (F3 and F7 handle priority even in a processed context; F8 opens/closes the menu).",
-        ["Appuyer une seconde fois sur la même touche de bascule, ou activer Tout désactiver pour bloquer tous les raccourcis modules."] = "Press the same toggle key again, or enable Disable all to block every module shortcut.",
-        ["La touche G est dissociée de l'invisibilité. Quand Tout désactiver est actif, F1–F7 et les clics souris sont ignorés ; F8 reste actif."] = "The G key is unbound from invisibility. While Disable all is active, F1–F7 and mouse clicks are ignored; F8 stays active.",
+        ["F1 – F9, Clic droit, Clic gauche"] = "F1 – F9, Right click, Left click",
+        ["Appuyer sur la touche correspondante (F3 et F7 gèrent la priorité même en contexte traité ; F8 ouvre/ferme le menu ; F9 bascule Tout désactiver, même menu fermé)."] = "Press the matching key (F3 and F7 handle priority even in a processed context; F8 opens/closes the menu; F9 toggles Disable all even with the menu closed).",
+        ["Appuyer une seconde fois sur la même touche de bascule ; F9 restaure l'état précédent."] = "Press the same toggle key again; F9 restores the previous state.",
+        ["La touche G est dissociée de l'invisibilité. Quand Tout désactiver est actif, F1–F7 et les clics souris sont ignorés ; F8 et F9 restent actifs."] = "The G key is unbound from invisibility. While Disable all is active, F1–F7 and mouse clicks are ignored; F8 and F9 stay active.",
         ["Cycle de vie, Versions & Nettoyage"] = "Lifecycle, Versions & Cleanup",
         ["Supervise les 24 modules via Core.ModuleManager, distingue premier chargement / rechargement / nouvelle version et nettoie proprement tout runtime précédent."] = "Supervises the 24 modules through Core.ModuleManager, distinguishes first load / reload / new version and cleanly tears down any previous runtime.",
         ["Assurer la stabilité de la session, éviter toute fuite mémoire et afficher la notification de changement de version uniquement lors d'un vrai changement."] = "Keep the session stable, avoid memory leaks and show the version-changed notification only on a real version change.",
@@ -2736,10 +2736,10 @@ Core.Localization = (function()
         ["Aucune désactivation manuelle : le module reste actif. Tout désactiver le suspend et restaure JumpPower, JumpHeight et UseJumpPower d'origine ; la réactivation des modules le relance automatiquement."] = "No manual deactivation: the module stays active. Disable all suspends it and restores the original JumpPower, JumpHeight and UseJumpPower; re-enabling modules restarts it automatically.",
         ["Certains jeux imposent JumpHeight ou réécrivent la propriété côté serveur ; si UseJumpPower vaut false ou si JumpPower n'est pas numérique, la valeur normale affichée retombe sur 50. L'effet réel dépend du jeu et n'est pas garanti."] = "Some games force JumpHeight or rewrite the property server-side; if UseJumpPower is false or JumpPower is not numeric, the displayed normal value falls back to 50. The real effect depends on the game and is not guaranteed.",
         ["Valeur appliquée automatiquement. Maintenue après chaque réapparition. Suspendue par Tout désactiver."] = "Value applied automatically. Kept after each respawn. Suspended by Disable all.",
-        ["Bouton de la section Paramètres qui prend un instantané exact des modules actifs, arrête tous les modules, suspend Force de saut, grise les boutons et curseurs et bloque les raccourcis modules."] = "Settings button that captures an exact snapshot of active modules, stops every module, suspends Jump power, greys out buttons and sliders and blocks module shortcuts.",
-        ["Cliquer sur TOUT DÉSACTIVER : Aimbot, Invisibilité, Noclip, ESP, Vol, Head Tracking, Clic-TP, Radar, options MM2 et anti-cheat sont arrêtés ; Force de saut est suspendue (JumpPower d'origine restauré), ainsi que le suivi, la traque, le spectate et le Fling."] = "Click DISABLE ALL: Aimbot, Invisibility, Noclip, ESP, Flight, Head Tracking, Click-TP, Radar, MM2 options and anti-cheat are stopped; Jump power is suspended (original JumpPower restored), along with follow, stalk, spectate and Fling.",
-        ["Cliquer sur RÉACTIVER LES MODULES : les modules précédemment actifs sont relancés exactement, Force de saut est relancée automatiquement avec sa valeur mémorisée, les modules supprimés ou indisponibles sont ignorés."] = "Click RE-ENABLE MODULES: previously active modules are restarted exactly, Jump power restarts automatically with its saved value, removed or unavailable modules are ignored.",
-        ["Les réglages de vitesse et de force de saut, la langue et le thème sont conservés ; un réglage modifié pendant le verrou n'écrase pas l'état d'activation mémorisé."] = "Speed and jump power settings, language and theme are preserved; a setting changed while locked does not override the remembered activation state.",
+        ["Bouton de la section Paramètres qui prend un instantané exact des modules actifs, arrête tous les modules, suspend Force de saut, grise et verrouille tous les contrôles (boutons, curseurs, listes, champs, sélecteurs) et bloque les raccourcis modules."] = "Settings button that captures an exact snapshot of active modules, stops every module, suspends Jump power, greys out and locks every control (buttons, sliders, lists, fields, selectors) and blocks module shortcuts.",
+        ["Cliquer sur TOUT DÉSACTIVER ou appuyer sur F9 : Aimbot, Invisibilité, Noclip, ESP, Vol, Head Tracking, Clic-TP, Radar, options MM2 et anti-cheat sont arrêtés ; Force de saut est suspendue (JumpPower d'origine restauré), ainsi que le suivi, la traque, le spectate et le Fling."] = "Click DISABLE ALL or press F9: Aimbot, Invisibility, Noclip, ESP, Flight, Head Tracking, Click-TP, Radar, MM2 options and anti-cheat are stopped; Jump power is suspended (original JumpPower restored), along with follow, stalk, spectate and Fling.",
+        ["Cliquer sur RÉACTIVER LES MODULES ou appuyer à nouveau sur F9 : les modules précédemment actifs sont relancés exactement, Force de saut est relancée automatiquement avec sa valeur mémorisée, les modules supprimés ou indisponibles sont ignorés."] = "Click RE-ENABLE MODULES or press F9 again: previously active modules are restarted exactly, Jump power restarts automatically with its saved value, removed or unavailable modules are ignored.",
+        ["Les réglages de vitesse et de force de saut, la langue, le thème et les sons sont conservés ; un réglage modifié pendant le verrou n'écrase pas l'état d'activation mémorisé. Pendant le verrou, la navigation entre sections, la Documentation, le bouton de réactivation, le déplacement et la fermeture du menu restent possibles ; la section Paramètres est consultable mais ses contrôles sont verrouillés."] = "Speed and jump power settings, language, theme and sounds are preserved; a setting changed while locked does not override the remembered activation state. While locked, switching sections, the Documentation, the re-enable button, moving and closing the menu remain possible; the Settings section can be viewed but its controls are locked.",
         ["Général > Force de saut"] = "General > Jump power",
         ["Langue de l'interface (Français / English)"] = "Interface language (Français / English)",
         ["Sélecteur FRANÇAIS / ENGLISH placé dans la section Paramètres épinglée en bas de la barre latérale."] = "FRANÇAIS / ENGLISH selector placed in the Settings section pinned at the bottom of the sidebar.",
@@ -2758,7 +2758,7 @@ Core.Localization = (function()
         ["Tout désactiver (verrou global)"] = "Disable all (global lock)",
         ["Couper proprement toute l'activité du script en un clic et restaurer exactement l'état précédent à la réactivation."] = "Cleanly cut all script activity with one click and restore the exact previous state when re-enabled.",
         ["Paramètres > Verrou global > TOUT DÉSACTIVER"] = "Settings > Global lock > DISABLE ALL",
-        ["Aucun (F1–F7 et clics souris bloqués quand le verrou est actif ; F8 reste actif)"] = "None (F1–F7 and mouse clicks are blocked while locked; F8 stays active)",
+        ["F9 (bascule, menu fermé ou ouvert) · F1–F8 et clics souris bloqués quand le verrou est actif (F8 et F9 restent actifs)"] = "F9 (toggle, menu closed or open) · F1–F8 and mouse clicks blocked while locked (F8 and F9 stay active)",
         ["Sons de l'interface"] = "Interface sounds",
         ["Option des Paramètres qui active ou coupe uniquement les sons du menu Purpurox (clics, survols, notifications), sans jamais toucher aux sons du jeu."] = "Settings option that turns only Purpurox menu sounds on or off (clicks, hovers, notifications), without ever touching game sounds.",
         ["Garder le retour sonore du menu ou le désactiver complètement, selon la préférence, sans modifier l'audio de l'expérience."] = "Keep the menu sound feedback or disable it completely, depending on preference, without changing the experience audio.",
@@ -3295,14 +3295,14 @@ Core.Localization = (function()
         ["Supervise les 25 modules via Core.ModuleManager, distingue premier chargement / rechargement / nouvelle version et nettoie proprement tout runtime précédent."] = "Supervises the 25 modules via Core.ModuleManager, distinguishes first load / reload / new version and cleanly tears down any previous runtime.",
         -- Fiche documentation schoolrp_esp_roles
         ["School RP #FR — ESP des rôles d'encadrement"] = "School RP #FR — Supervisory role ESP",
-        ["Section indépendante de MM2 avec option OFF par défaut : ESP rouge (contour + remplissage) pour les rôles Surveillant, Proviseur, CPE, Secrétaire et Directeur dans School RP #FR (PlaceId 91529690383503)."] = "Section independent from MM2 with OFF by default: red ESP (outline + fill) for the Supervisor, Principal, CPE, Secretary and Director roles in School RP #FR (PlaceId 91529690383503).",
+        ["Section indépendante de MM2 avec option OFF par défaut : ESP rouge (contour + remplissage) pour les rôles Surveillant, Proviseur, CPE, Secrétaire et Directeur confirmés et visibles, et point rouge discret pour les rôles confirmés non visibles (invisibles ou état incomplet), dans School RP #FR (PlaceId 91529690383503)."] = "Section independent from MM2 with OFF by default: red ESP (outline + fill) for confirmed and visible Supervisor, Principal, CPE, Secretary and Director roles, and a discreet red dot for confirmed non-visible roles (invisible or incomplete state), in School RP #FR (PlaceId 91529690383503).",
         ["Repérer visuellement les rôles d'encadrement lorsqu'ils sont exposés au client, sans modifier l'ESP général ni les options MM2."] = "Visually spot supervisory roles when they are exposed to the client, without changing the general ESP or MM2 options.",
         ["Barre latérale > School RP #FR (sous MM2)"] = "Sidebar > School RP #FR (below MM2)",
         ["Aucun (bouton ESP RÔLES SCHOOL RP : ON/OFF)"] = "None (ESP RÔLES SCHOOL RP : ON/OFF button)",
-        ["Cliquer sur ESP RÔLES SCHOOL RP : OFF pour activer le Highlight rouge sur les joueurs dont le rôle répliqué correspond à l'un des 5 rôles."] = "Click SCHOOL RP ROLE ESP : OFF to enable the red Highlight on players whose replicated role matches one of the 5 roles.",
-        ["Cliquer à nouveau sur le bouton ou activer Tout désactiver : les Highlights sont supprimés et l'état revient à OFF."] = "Click the button again or enable Disable all: Highlights are removed and the state returns to OFF.",
+        ["Cliquer sur ESP RÔLES SCHOOL RP : OFF pour activer la détection : Highlight rouge sur les joueurs confirmés visibles, point rouge sur les joueurs confirmés invisibles ou incomplets."] = "Click SCHOOL RP ROLE ESP : OFF to enable detection: red Highlight on confirmed visible players, red dot on confirmed invisible or incomplete players.",
+        ["Cliquer à nouveau sur le bouton ou activer Tout désactiver : Highlights et points rouges sont supprimés et l'état revient à OFF."] = "Click the button again or enable Disable all: Highlights and red dots are removed and the state returns to OFF.",
         ["Modules.SchoolRP, Core.PlayerProbe, Core.StateStore, Workspace, Players"] = "Modules.SchoolRP, Core.PlayerProbe, Core.StateStore, Workspace, Players",
-        ["Détection uniquement par données répliquées côté client (Team, attributs joueur/personnage, StringValue, leaderstats) avec correspondance exacte des rôles ; le pseudo et le DisplayName ne sont jamais utilisés. Le mécanisme exact des rôles de School RP #FR n'est pas vérifiable hors du jeu : si le serveur ne réplique pas le rôle, la liste reste vide."] = "Detection only from data replicated to the client (Team, player/character attributes, StringValue, leaderstats) with exact role matching; the username and DisplayName are never used. The exact role mechanism of School RP #FR cannot be verified outside the game: if the server does not replicate the role, the list stays empty.",
+        ["Détection uniquement par données répliquées côté client (Team, attributs joueur/équipe/personnage, StringValue, leaderstats) avec correspondance exacte des rôles ; le pseudo et le DisplayName ne sont jamais utilisés. Une correspondance partielle est classée « Incertain » et n'affiche aucun marqueur. Les quatre états de visibilité (Visible, Invisible, Incomplet, Indisponible) et un cache de rôles de 2,5 s limitent les faux positifs ; le mécanisme exact des rôles de School RP #FR n'est pas vérifiable hors du jeu."] = "Detection only from data replicated to the client (Team, player/team/character attributes, StringValue, leaderstats) with exact role matching; the username and DisplayName are never used. A partial match is classified as \"Uncertain\" and shows no marker. The four visibility states (Visible, Invisible, Incomplete, Unavailable) and a 2.5 s role cache limit false positives; the exact role mechanism of School RP #FR cannot be verified outside the game.",
         ["DOCUMENTATION"] = "DOCUMENTATION",
         ["SCAN SERVEUR"] = "SERVER SCAN",
         ["JOUEUR"] = "PLAYER",
@@ -5811,14 +5811,14 @@ Core.Documentation = (function()
         id = "radar_tactical",
         category = "radar_esp",
         name = "Radar spatial tactique & Échelle dynamique",
-        description = "Mini-carte circulaire 348×348 confinée strictement dans le disque (CanvasGroup + bornage radial complet des marqueurs, libellés et géométrie), sans croix parasite ni texte « st » sur les joueurs, équipée d'une mini-échelle dynamique en studs synchronisée 1:1 avec le zoom molette.",
+        description = "Mini-carte circulaire 348×348 confinée strictement dans le disque (CanvasGroup + bornage radial complet des marqueurs, libellés et géométrie), sans flèche d'orientation ni croix parasite, avec pseudos affichés uniquement au survol d'un marqueur et une mini-échelle dynamique en studs synchronisée 1:1 avec le zoom molette.",
         utility = "Lire l'environnement et la hiérarchie joueurs/PNJ avec une échelle de distance lisible (studs), une boussole N/E/S/O et un bip sonore désactivable.",
-        location = "Overlay coin supérieur droit (hors menu)",
-        shortcut = "F6 (afficher/masquer) · Molette sur le radar (zoom)",
-        activation = "Appuyer sur F6 pour ouvrir le radar ; utiliser la molette dessus pour ajuster la portée et la mini-échelle.",
-        deactivation = "Appuyer sur F6 pour fermer le radar ; la portée zoomée et le réglage sonore restent mémorisés en session.",
+        location = "Overlay déplaçable (coin supérieur droit par défaut, hors menu)",
+        shortcut = "F6 (afficher/masquer) · Molette sur le radar (zoom) · Glisser la poignée du titre (déplacer)",
+        activation = "Appuyer sur F6 pour ouvrir le radar ; glisser la poignée du titre pour le déplacer, survoler un marqueur pour afficher son pseudo (ou pseudo + « +N » pour un regroupement) et utiliser la molette pour ajuster la portée et la mini-échelle.",
+        deactivation = "Appuyer sur F6 pour fermer le radar ; la portée zoomée, le réglage sonore et la position du radar restent mémorisés en session.",
         dependencies = "Modules.Radar, RunService, Players, Workspace, SoundService, UserInputService",
-        notes = "La mini-échelle interne et les positions des points partagent exactement le même ratio pixel/stud.",
+        notes = "La mini-échelle interne et les positions des points partagent exactement le même ratio pixel/stud. La position est re-bornée automatiquement à la taille de l'écran ; aucun pseudo n'est affiché en permanence.",
     })
     registerEntry({
         id = "aimbot_lock",
@@ -5930,28 +5930,28 @@ Core.Documentation = (function()
         id = "schoolrp_esp_roles",
         category = "schoolrp",
         name = "School RP #FR — ESP des rôles d'encadrement",
-        description = "Section indépendante de MM2 avec option OFF par défaut : ESP rouge (contour + remplissage) pour les rôles Surveillant, Proviseur, CPE, Secrétaire et Directeur dans School RP #FR (PlaceId 91529690383503).",
+        description = "Section indépendante de MM2 avec option OFF par défaut : ESP rouge (contour + remplissage) pour les rôles Surveillant, Proviseur, CPE, Secrétaire et Directeur confirmés et visibles, et point rouge discret pour les rôles confirmés non visibles (invisibles ou état incomplet), dans School RP #FR (PlaceId 91529690383503).",
         utility = "Repérer visuellement les rôles d'encadrement lorsqu'ils sont exposés au client, sans modifier l'ESP général ni les options MM2.",
         location = "Barre latérale > School RP #FR (sous MM2)",
         shortcut = "Aucun (bouton ESP RÔLES SCHOOL RP : ON/OFF)",
-        activation = "Cliquer sur ESP RÔLES SCHOOL RP : OFF pour activer le Highlight rouge sur les joueurs dont le rôle répliqué correspond à l'un des 5 rôles.",
-        deactivation = "Cliquer à nouveau sur le bouton ou activer Tout désactiver : les Highlights sont supprimés et l'état revient à OFF.",
+        activation = "Cliquer sur ESP RÔLES SCHOOL RP : OFF pour activer la détection : Highlight rouge sur les joueurs confirmés visibles, point rouge sur les joueurs confirmés invisibles ou incomplets.",
+        deactivation = "Cliquer à nouveau sur le bouton ou activer Tout désactiver : Highlights et points rouges sont supprimés et l'état revient à OFF.",
         dependencies = "Modules.SchoolRP, Core.PlayerProbe, Core.StateStore, Workspace, Players",
-        notes = "Détection uniquement par données répliquées côté client (Team, attributs joueur/personnage, StringValue, leaderstats) avec correspondance exacte des rôles ; le pseudo et le DisplayName ne sont jamais utilisés. Le mécanisme exact des rôles de School RP #FR n'est pas vérifiable hors du jeu : si le serveur ne réplique pas le rôle, la liste reste vide.",
+        notes = "Détection uniquement par données répliquées côté client (Team, attributs joueur/équipe/personnage, StringValue, leaderstats) avec correspondance exacte des rôles ; le pseudo et le DisplayName ne sont jamais utilisés. Une correspondance partielle est classée « Incertain » et n'affiche aucun marqueur. Les quatre états de visibilité (Visible, Invisible, Incomplet, Indisponible) et un cache de rôles de 2,5 s limitent les faux positifs ; le mécanisme exact des rôles de School RP #FR n'est pas vérifiable hors du jeu.",
     })
     -- 26 : Raccourcis clavier
     registerEntry({
         id = "hotkeys_matrix",
         category = "hotkeys",
-        name = "Raccourcis F1 à F8 et souris",
-        description = "F1 ESP · F2 Aimbot · F3 Noclip · F4 Invisibilité · F5 Vol · F6 Radar · F7 Clic-TP · F8 Menu · Clic droit = Aimbot maintenu · Clic gauche = Clic-TP maintenu.",
+        name = "Raccourcis F1 à F9 et souris",
+        description = "F1 ESP · F2 Aimbot · F3 Noclip · F4 Invisibilité · F5 Vol · F6 Radar · F7 Clic-TP · F8 Menu · F9 Tout désactiver · Clic droit = Aimbot maintenu · Clic gauche = Clic-TP maintenu.",
         utility = "Piloter les modules critiques au clavier sans ouvrir la fenêtre principale.",
         location = "Modules.Hotkeys (référence centralisée dans Documentation)",
-        shortcut = "F1 – F8, Clic droit, Clic gauche",
-        activation = "Appuyer sur la touche correspondante (F3 et F7 gèrent la priorité même en contexte traité ; F8 ouvre/ferme le menu).",
-        deactivation = "Appuyer une seconde fois sur la même touche de bascule, ou activer Tout désactiver pour bloquer tous les raccourcis modules.",
+        shortcut = "F1 – F9, Clic droit, Clic gauche",
+        activation = "Appuyer sur la touche correspondante (F3 et F7 gèrent la priorité même en contexte traité ; F8 ouvre/ferme le menu ; F9 bascule Tout désactiver, même menu fermé).",
+        deactivation = "Appuyer une seconde fois sur la même touche de bascule ; F9 restaure l'état précédent.",
         dependencies = "Modules.Hotkeys, UserInputService, ContextActionService",
-        notes = "La touche G est dissociée de l'invisibilité. Quand Tout désactiver est actif, F1–F7 et les clics souris sont ignorés ; F8 reste actif.",
+        notes = "La touche G est dissociée de l'invisibilité. Quand Tout désactiver est actif, F1–F7 et les clics souris sont ignorés ; F8 et F9 restent actifs.",
     })
     -- 26 : Paramètres et configuration
     registerEntry({
@@ -6025,14 +6025,14 @@ Core.Documentation = (function()
         id = "settings_alloff",
         category = "settings",
         name = "Tout désactiver (verrou global)",
-        description = "Bouton de la section Paramètres qui prend un instantané exact des modules actifs, arrête tous les modules, suspend Force de saut, grise les boutons et curseurs et bloque les raccourcis modules.",
+        description = "Bouton de la section Paramètres qui prend un instantané exact des modules actifs, arrête tous les modules, suspend Force de saut, grise et verrouille tous les contrôles (boutons, curseurs, listes, champs, sélecteurs) et bloque les raccourcis modules.",
         utility = "Couper proprement toute l'activité du script en un clic et restaurer exactement l'état précédent à la réactivation.",
         location = "Paramètres > Verrou global > TOUT DÉSACTIVER",
-        shortcut = "Aucun (F1–F7 et clics souris bloqués quand le verrou est actif ; F8 reste actif)",
-        activation = "Cliquer sur TOUT DÉSACTIVER : Aimbot, Invisibilité, Noclip, ESP, Vol, Head Tracking, Clic-TP, Radar, options MM2 et anti-cheat sont arrêtés ; Force de saut est suspendue (JumpPower d'origine restauré), ainsi que le suivi, la traque, le spectate et le Fling.",
-        deactivation = "Cliquer sur RÉACTIVER LES MODULES : les modules précédemment actifs sont relancés exactement, Force de saut est relancée automatiquement avec sa valeur mémorisée, les modules supprimés ou indisponibles sont ignorés.",
+        shortcut = "F9 (bascule, menu fermé ou ouvert) · F1–F8 et clics souris bloqués quand le verrou est actif (F8 et F9 restent actifs)",
+        activation = "Cliquer sur TOUT DÉSACTIVER ou appuyer sur F9 : Aimbot, Invisibilité, Noclip, ESP, Vol, Head Tracking, Clic-TP, Radar, options MM2 et anti-cheat sont arrêtés ; Force de saut est suspendue (JumpPower d'origine restauré), ainsi que le suivi, la traque, le spectate et le Fling.",
+        deactivation = "Cliquer sur RÉACTIVER LES MODULES ou appuyer à nouveau sur F9 : les modules précédemment actifs sont relancés exactement, Force de saut est relancée automatiquement avec sa valeur mémorisée, les modules supprimés ou indisponibles sont ignorés.",
         dependencies = "Core.AllOff, Core.StateStore, Modules.Hotkeys, UI.MainMenu",
-        notes = "Les réglages de vitesse et de force de saut, la langue et le thème sont conservés ; un réglage modifié pendant le verrou n'écrase pas l'état d'activation mémorisé.",
+        notes = "Les réglages de vitesse et de force de saut, la langue, le thème et les sons sont conservés ; un réglage modifié pendant le verrou n'écrase pas l'état d'activation mémorisé. Pendant le verrou, la navigation entre sections, la Documentation, le bouton de réactivation, le déplacement et la fermeture du menu restent possibles ; la section Paramètres est consultable mais ses contrôles sont verrouillés.",
     })
     registerEntry({
         id = "settings_sounds",
@@ -6535,6 +6535,23 @@ UI.MainMenu = (function()
     -- masquees). Nil = documentation complete.
     local docSoloEntryId = nil
     local docBindSeq = 0
+    -- Documentation par double-clic droit : un simple clic droit n'ouvre rien,
+    -- deux clics droits rapproches sur le meme element ouvrent la fiche.
+    -- Un glisser d'orbite (clic droit deplace sur un apercu) neutralise
+    -- temporairement l'ouverture via Menu.SuppressDocRightClick.
+    local DOC_RIGHT_DOUBLE_WINDOW = 0.40
+    local DOC_RIGHT_ANTI_BOUNCE = 0.20
+    local docRightLastElement = nil
+    local docRightLastAt = 0
+    local docRightLastTriggerAt = 0
+    local docRightSuppressUntil = 0
+
+    function Menu.SuppressDocRightClick(duration)
+        local d = tonumber(duration) or 0.45
+        docRightSuppressUntil = math.max(docRightSuppressUntil, os.clock() + d)
+        docRightLastElement = nil
+        docRightLastAt = 0
+    end
 
     -- Ordre de priorite des roles pour la table de correspondance RGB. Il ne
     -- fixe PAS la liste des roles : buildThemeMap ajoute ensuite, par ordre
@@ -6789,9 +6806,10 @@ UI.MainMenu = (function()
         -- COLLECTE EXHAUSTIVE : tout element interactif present dans la barre
         -- laterale et dans les sections (boutons, toggles, champs, cartes
         -- dynamiques, curseurs) est verrouille, sans liste manuelle.
-        -- Exemptions : navigation (tous les onglets), section Parametres,
-        -- Documentation (consultation), bouton REACTIVER. Les ScrollingFrame ne
-        -- sont jamais verrouilles : le defilement reste possible partout.
+        -- Exemptions : navigation (tous les onglets), Documentation
+        -- (consultation), bouton REACTIVER. La section Parametres reste
+        -- consultable mais ses controles sont verrouilles comme les autres.
+        -- Les ScrollingFrame ne sont jamais verrouilles : le defilement reste possible partout.
         local roots = { sidebar, contentArea }
         for _, root in ipairs(roots) do
             if root and root.Parent then
@@ -7252,10 +7270,11 @@ UI.MainMenu = (function()
             end
         end
         container:SetAttribute("PC_RefreshCanvas", true)
-        -- Parametres (langue, theme, sons, verrou) et Documentation
-        -- (consultation/recherche) restent entierement accessibles pendant
-        -- le verrou global ; seules les commandes de modules sont bloquees.
-        if id == "settings" or id == "commands" then
+        -- Documentation (consultation/recherche) reste accessible pendant le
+        -- verrou global. La section Parametres reste consultable (navigation
+        -- autorisee) mais ses controles (langue, theme, sons) sont verrouilles
+        -- comme les autres : seul le bouton REACTIVER LES MODULES reste actif.
+        if id == "commands" then
             container:SetAttribute("AllOffExempt", true)
         end
 
@@ -7291,30 +7310,35 @@ UI.MainMenu = (function()
         activeBar.Parent = navButton
         addCorner(activeBar, 2)
 
-        -- Icone homogene par section (meme police, taille, alignement, couleur
-        -- pilotee par le theme via refreshSidebarVisuals).
+        -- Icone de navigation : seul l'onglet Parametres en porte une (les
+        -- autres onglets affichent uniquement leur libelle, plus lisible).
+        -- Meme police, taille, alignement, couleur pilotee par le theme via
+        -- refreshSidebarVisuals (iconLabel nil ignore proprement).
         local SECTION_ICONS = {
-            general = "◈", players = "☰", chat = "✉", server_scan = "◎",
-            commands = "▤", mm2 = "❖", settings = "⚙",
+            settings = "⚙",
         }
-        local navIcon = Instance.new("TextLabel")
-        navIcon.Name = "Icon"
-        navIcon.Position = UDim2.fromOffset(15, 0)
-        navIcon.Size = UDim2.fromOffset(24, 46)
-        navIcon.BackgroundTransparency = 1
-        navIcon.Text = sectionDef.icon or SECTION_ICONS[id] or "•"
-        navIcon.TextColor3 = C.MUTED_DIM
-        navIcon.Font = Enum.Font.GothamBold
-        navIcon.TextSize = 16
-        navIcon.TextXAlignment = Enum.TextXAlignment.Center
-        navIcon.TextYAlignment = Enum.TextYAlignment.Center
-        navIcon.ZIndex = 9
-        navIcon.Parent = navButton
+        local navIconText = sectionDef.icon or SECTION_ICONS[id]
+        local navIcon = nil
+        if navIconText then
+            navIcon = Instance.new("TextLabel")
+            navIcon.Name = "Icon"
+            navIcon.Position = UDim2.fromOffset(15, 0)
+            navIcon.Size = UDim2.fromOffset(24, 46)
+            navIcon.BackgroundTransparency = 1
+            navIcon.Text = navIconText
+            navIcon.TextColor3 = C.MUTED_DIM
+            navIcon.Font = Enum.Font.GothamBold
+            navIcon.TextSize = 16
+            navIcon.TextXAlignment = Enum.TextXAlignment.Center
+            navIcon.TextYAlignment = Enum.TextYAlignment.Center
+            navIcon.ZIndex = 9
+            navIcon.Parent = navButton
+        end
 
         local navLabel = Instance.new("TextLabel")
         navLabel.Name = "Label"
-        navLabel.Position = UDim2.fromOffset(44, 0)
-        navLabel.Size = UDim2.new(1, sectionDef.hasBadge and -88 or -54, 1, 0)
+        navLabel.Position = UDim2.fromOffset(navIcon and 44 or 16, 0)
+        navLabel.Size = UDim2.new(1, sectionDef.hasBadge and (navIcon and -88 or -60) or (navIcon and -54 or -26), 1, 0)
         navLabel.BackgroundTransparency = 1
         navLabel.Text = sectionDef.label or id
         navLabel.TextColor3 = C.MUTED
@@ -7656,10 +7680,27 @@ UI.MainMenu = (function()
             "DocRightClick_" .. tostring(docBindSeq),
             function(input)
                 if not input or input.UserInputType ~= Enum.UserInputType.MouseButton2 then return end
-                if allOffLocked then return end
-                local id = resolveElementDocId(element) or entryId
-                if not id or not isDocEntryId(id) then return end
-                Menu.OpenDocumentation(id, { fromSection = activeSectionId })
+                local now = os.clock()
+                if now < docRightSuppressUntil then
+                    docRightLastElement = nil
+                    docRightLastAt = 0
+                    return
+                end
+                local sameElement = (docRightLastElement == element) and docRightLastAt > 0
+                if sameElement and (now - docRightLastAt) <= DOC_RIGHT_DOUBLE_WINDOW then
+                    docRightLastElement = nil
+                    docRightLastAt = 0
+                    if (now - docRightLastTriggerAt) < DOC_RIGHT_ANTI_BOUNCE then return end
+                    docRightLastTriggerAt = now
+                    local id = resolveElementDocId(element) or entryId
+                    if not id or not isDocEntryId(id) then return end
+                    Menu.OpenDocumentation(id, { fromSection = activeSectionId })
+                else
+                    -- Premier clic droit (ou clic sur un autre element) : arme le
+                    -- double-clic, aucun effet visible.
+                    docRightLastElement = element
+                    docRightLastAt = now
+                end
             end
         )
     end
@@ -9631,22 +9672,27 @@ UI.MainMenu = (function()
         syncSettingsVisuals()
 
         Core.Diagnostics.SafeConnect(maid, langFrButton.MouseButton1Click, "UI.MainMenu", "SettingsLangFr", function()
+            if Core.AllOff and Core.AllOff.IsActive() then return end
             Core.Localization.SetLanguage("fr")
             syncSettingsVisuals()
         end)
         Core.Diagnostics.SafeConnect(maid, langEnButton.MouseButton1Click, "UI.MainMenu", "SettingsLangEn", function()
+            if Core.AllOff and Core.AllOff.IsActive() then return end
             Core.Localization.SetLanguage("en")
             syncSettingsVisuals()
         end)
         Core.Diagnostics.SafeConnect(maid, themeDarkButton.MouseButton1Click, "UI.MainMenu", "SettingsThemeDark", function()
+            if Core.AllOff and Core.AllOff.IsActive() then return end
             Core.Theme.Apply("dark")
             syncSettingsVisuals()
         end)
         Core.Diagnostics.SafeConnect(maid, themeLightButton.MouseButton1Click, "UI.MainMenu", "SettingsThemeLight", function()
+            if Core.AllOff and Core.AllOff.IsActive() then return end
             Core.Theme.Apply("light")
             syncSettingsVisuals()
         end)
         Core.Diagnostics.SafeConnect(maid, soundsButton.MouseButton1Click, "UI.MainMenu", "SettingsSounds", function()
+            if Core.AllOff and Core.AllOff.IsActive() then return end
             local nextOn = not soundsEnabled()
             if Core.Preferences then Core.Preferences.Set("sounds", nextOn) end
             syncSettingsVisuals()
@@ -10141,6 +10187,10 @@ UI.MainMenu = (function()
         if state.button then
             pcall(function() state.button:SetAttribute("OrbitDragging", false) end)
         end
+        if state.moved == true and Menu.SuppressDocRightClick then
+            -- Le clic droit a servi a orienter l'apercu : pas d'ouverture de fiche.
+            Menu.SuppressDocRightClick(0.45)
+        end
         if notify ~= false and state.onEnd then
             pcall(state.onEnd, state.moved == true)
         end
@@ -10479,6 +10529,8 @@ UI.MainMenu = (function()
         end
 
         local function dispatchChatMessage(tag)
+            -- Verrou global : aucun envoi (bouton, Entree, boucle ou message rapide).
+            if Core.AllOff and Core.AllOff.IsActive() then return false end
             local msg = getChatMessage()
             if msg == "" then
                 chatToolsStatus.Text = Core.Localization.Translate("Message vide : écris quelque chose d'abord.")
@@ -10512,12 +10564,14 @@ UI.MainMenu = (function()
         end)
 
         Core.Diagnostics.SafeConnect(maid, chatToolsInput.FocusLost, "UI.MainMenu", "ChatToolsFocusLost", function(enterPressed)
+            if Core.AllOff and Core.AllOff.IsActive() then return end
             if enterPressed then
                 dispatchChatMessage("ENTREE")
             end
         end)
 
         Core.Diagnostics.SafeConnect(maid, intervalInput:GetPropertyChangedSignal("Text"), "UI.MainMenu", "ChatToolsIntervalChanged", function()
+            if Core.AllOff and Core.AllOff.IsActive() then return end
             parseAndApplyInterval(false)
             if state.looping then
                 refreshChatToolsUI()
@@ -10525,6 +10579,7 @@ UI.MainMenu = (function()
         end)
 
         Core.Diagnostics.SafeConnect(maid, intervalInput.FocusLost, "UI.MainMenu", "ChatToolsIntervalFocusLost", function()
+            if Core.AllOff and Core.AllOff.IsActive() then return end
             local val = parseAndApplyInterval(true)
             Core.Diagnostics.Info("UI.MainMenu", "CHAT_TOOLS_INTERVAL", "[TCHAT] intervalle boucle = " .. tostring(val) .. " s")
             if state.looping then
@@ -10533,10 +10588,12 @@ UI.MainMenu = (function()
         end)
 
         Core.Diagnostics.SafeConnect(maid, sendOnceBtn.MouseButton1Click, "UI.MainMenu", "ChatToolsSendOnce", function()
+            if Core.AllOff and Core.AllOff.IsActive() then return end
             dispatchChatMessage("UNIQUE")
         end)
 
         Core.Diagnostics.SafeConnect(maid, loopBtn.MouseButton1Click, "UI.MainMenu", "ChatToolsLoopToggle", function()
+            if Core.AllOff and Core.AllOff.IsActive() then return end
             if state.looping then
                 state.looping = false
                 refreshChatToolsUI()
@@ -10553,6 +10610,7 @@ UI.MainMenu = (function()
             Core.Diagnostics.Info("UI.MainMenu", "CHAT_TOOLS_LOOP_START", "[TCHAT] boucle démarrée (intervalle " .. tostring(state.interval) .. " s)")
             task.spawn(function()
                 while state.looping and loopBtn.Parent and Core.Runtime.IsCurrentAlive() do
+                    if Core.AllOff and Core.AllOff.IsActive() then break end
                     dispatchChatMessage("BOUCLE")
                     task.wait(state.interval)
                 end
@@ -10607,6 +10665,7 @@ UI.MainMenu = (function()
             b.TextSize = 12
             local captured = q.text
             Core.Diagnostics.SafeConnect(maid, b.MouseButton1Click, "UI.MainMenu", "ChatToolsQuick" .. tostring(i) .. "Click", function()
+                if Core.AllOff and Core.AllOff.IsActive() then return end
                 chatToolsInput.Text = captured
                 chatToolsLimit.Text = Core.Localization.Translate(tostring(#captured) .. " / " .. tostring(maxLen) .. " CAR.")
                 chatToolsStatus.Text = Core.Localization.Translate("Message rapide chargé : \"" .. captured .. "\" — à toi d'envoyer.")
@@ -12681,6 +12740,9 @@ UI.MainMenu = (function()
         previewBtn.Text = ""
         previewBtn.AutoButtonColor = false
         previewBtn.Selectable = false
+        -- Actif : l'apercu consomme le clic gauche, il ne traverse plus vers la
+        -- zone de selection sous-jacente (fin du contour violet au simple clic).
+        previewBtn.Active = true
         previewBtn.ClipsDescendants = true
         previewBtn.ZIndex = 11
         previewBtn.Parent = card
@@ -12986,7 +13048,12 @@ UI.MainMenu = (function()
         end
 
         -- 1er clic = sélection exclusive / désélection ; double-clic = bascule ou changement Spy sans corrompre la sélection
+        -- Verrou anti-contour violet : un clic gauche recu par l'apercu ne doit
+        -- jamais traverser jusqu'a la zone de selection (cardSelectBtn).
+        local previewLeftGuardUntil = 0
         local function handleSelectClick()
+            if Core.AllOff and Core.AllOff.IsActive() then return end
+            if os.clock() <= previewLeftGuardUntil then return end
             local now = os.clock()
             lastPlayerCardActionAt = now
             Core.Diagnostics.Info("UI.MainMenu", "CARD_BUTTON_CLICK", string.format(
@@ -13058,6 +13125,12 @@ UI.MainMenu = (function()
 
         Core.Diagnostics.SafeConnect(cardMaid, previewBtn.InputBegan, "UI.MainMenu", "PreviewOrbitBegan", function(input)
             local it = input.UserInputType
+            -- Clic gauche sur l'apercu : on neutralise toute traversee residuelle
+            -- vers la selection de carte (aucun contour violet, aucun etat change).
+            if it == Enum.UserInputType.MouseButton1 then
+                previewLeftGuardUntil = os.clock() + 0.25
+                return
+            end
             -- Clic droit maintenu (souris) ou appui maintenu (tactile) : seul le
             -- clic droit pilote l'orbite, le clic gauche reste reserve a la carte.
             if it ~= Enum.UserInputType.MouseButton2 and it ~= Enum.UserInputType.Touch then return end
@@ -13091,6 +13164,7 @@ UI.MainMenu = (function()
         end)
 
         Core.Diagnostics.SafeConnect(cardMaid, previewBtn.MouseButton1Click, "UI.MainMenu", "CardSelectPreview", function()
+            if Core.AllOff and Core.AllOff.IsActive() then return end
             local now = os.clock()
             lastPlayerCardActionAt = now
             if previewOrbitActive or previewOrbitDrag ~= nil then return end
@@ -13111,6 +13185,7 @@ UI.MainMenu = (function()
         end)
 
         local function resetDoubleClick()
+            previewLeftGuardUntil = 0
             lastCardSelectPlayer = nil
             lastCardSelectUserId = nil
             lastCardSelectAt = 0
@@ -13122,14 +13197,17 @@ UI.MainMenu = (function()
         end
 
         Core.Diagnostics.SafeConnect(cardMaid, tpBtn.MouseButton1Click, "UI.MainMenu", "CardTP", function()
+            if Core.AllOff and Core.AllOff.IsActive() then return end
             resetDoubleClick()
             logCardAction(tpBtn, "onTeleport", callbacks and callbacks.onTeleport)
         end)
         Core.Diagnostics.SafeConnect(cardMaid, followBtn.MouseButton1Click, "UI.MainMenu", "CardFollow", function()
+            if Core.AllOff and Core.AllOff.IsActive() then return end
             resetDoubleClick()
             logCardAction(followBtn, "onFollow", callbacks and callbacks.onFollow)
         end)
         Core.Diagnostics.SafeConnect(cardMaid, stalkBtn.MouseButton1Click, "UI.MainMenu", "CardStalk", function()
+            if Core.AllOff and Core.AllOff.IsActive() then return end
             resetDoubleClick()
             logCardAction(stalkBtn, "onStalk", callbacks and callbacks.onStalk)
         end)
@@ -13137,6 +13215,7 @@ UI.MainMenu = (function()
         -- Le callback (PlayerList.onFling -> Fling.Toggle) ré-évalue l'autorisation
         -- et affiche la raison via CyberFeedback/Warn si la cible est réellement bloquée.
         Core.Diagnostics.SafeConnect(cardMaid, killBtn.MouseButton1Click, "UI.MainMenu", "CardFling", function()
+            if Core.AllOff and Core.AllOff.IsActive() then return end
             resetDoubleClick()
             logCardAction(killBtn, "onFling", callbacks and callbacks.onFling)
         end)
@@ -13596,6 +13675,7 @@ Modules.CameraFOV = (function()
 
         if el.fovResetButton then
             ctx.Diag.SafeConnect(ctx.Maid, el.fovResetButton.MouseButton1Click, "CameraFOV", "ResetClick", function()
+                if Core.AllOff and Core.AllOff.IsActive() then return end
                 ctx.State.Set("cameraFOV", cfg.Default)
                 applyFOV(cfg.Default)
                 syncUI(cfg.Default)
@@ -13603,6 +13683,7 @@ Modules.CameraFOV = (function()
         end
 
         local function beginDrag(input)
+            if Core.AllOff and Core.AllOff.IsActive() then return end
             if input.UserInputType == Enum.UserInputType.MouseButton1
                 or input.UserInputType == Enum.UserInputType.Touch then
                 dragging = true
@@ -15109,6 +15190,7 @@ Modules.Aimbot = (function()
             el.aimbotButton.Active = true
             el.aimbotButton:SetAttribute("Disabled", false)
             ctx.Diag.SafeConnect(ctx.Maid, el.aimbotButton.MouseButton1Click, "Aimbot", "ButtonClick", function()
+                if Core.AllOff and Core.AllOff.IsActive() then return end
                 Mod.Toggle()
             end)
         end
@@ -15116,6 +15198,7 @@ Modules.Aimbot = (function()
             el.aimHeadButton.Active = true
             el.aimHeadButton:SetAttribute("Disabled", false)
             ctx.Diag.SafeConnect(ctx.Maid, el.aimHeadButton.MouseButton1Click, "Aimbot", "TargetHeadClick", function()
+                if Core.AllOff and Core.AllOff.IsActive() then return end
                 Mod.SetTargetPart("Head", false)
             end)
         end
@@ -15123,6 +15206,7 @@ Modules.Aimbot = (function()
             el.aimTorsoButton.Active = true
             el.aimTorsoButton:SetAttribute("Disabled", false)
             ctx.Diag.SafeConnect(ctx.Maid, el.aimTorsoButton.MouseButton1Click, "Aimbot", "TargetTorsoClick", function()
+                if Core.AllOff and Core.AllOff.IsActive() then return end
                 Mod.SetTargetPart("UpperTorso", false)
             end)
         end
@@ -15351,6 +15435,7 @@ Modules.WalkSpeed = (function()
 
         for _, preset in ipairs(el.presetButtons or {}) do
             ctx.Diag.SafeConnect(ctx.Maid, preset.button.MouseButton1Click, "WalkSpeed", "Preset_" .. preset.value, function()
+                if Core.AllOff and Core.AllOff.IsActive() then return end
                 Mod.UpdateSpeed(preset.value)
                 UI.Feedback.CyberFeedback("speed", "VITESSE : " .. tostring(preset.value), Color3.fromRGB(70, 235, 190), 0.16)
             end)
@@ -15361,6 +15446,10 @@ Modules.WalkSpeed = (function()
                 UI.Feedback.PlayCyberSound("uiFocus", 0.07)
             end)
             ctx.Diag.SafeConnect(ctx.Maid, el.walkSpeedInput.FocusLost, "WalkSpeed", "InputSubmit", function(enterPressed)
+                if Core.AllOff and Core.AllOff.IsActive() then
+                    el.walkSpeedInput.Text = tostring(ctx.State.Get("walkSpeed"))
+                    return
+                end
                 if not enterPressed then return end
                 local val = tonumber(el.walkSpeedInput.Text)
                 if not val then
@@ -15373,6 +15462,7 @@ Modules.WalkSpeed = (function()
         end
 
         local function beginDrag(input)
+            if Core.AllOff and Core.AllOff.IsActive() then return end
             if input.UserInputType == Enum.UserInputType.MouseButton1
                 or input.UserInputType == Enum.UserInputType.Touch then
                 dragging = true
@@ -15699,6 +15789,7 @@ Modules.Noclip = (function()
 
         if el.noclipButton then
             ctx.Diag.SafeConnect(ctx.Maid, el.noclipButton.MouseButton1Click, "Noclip", "ButtonClick", function()
+                if Core.AllOff and Core.AllOff.IsActive() then return end
                 Mod.Toggle()
             end)
         end
@@ -16981,6 +17072,7 @@ Modules.Flight = (function()
         end)
 
         local function beginDrag(input)
+            if Core.AllOff and Core.AllOff.IsActive() then return end
             if input.UserInputType == Enum.UserInputType.MouseButton1
                 or input.UserInputType == Enum.UserInputType.Touch then
                 draggingSlider = true
@@ -17015,6 +17107,7 @@ Modules.Flight = (function()
 
         if el.flyButton then
             ctx.Diag.SafeConnect(ctx.Maid, el.flyButton.MouseButton1Click, "Flight", "ButtonClick", function()
+                if Core.AllOff and Core.AllOff.IsActive() then return end
                 Mod.Toggle()
             end)
         end
@@ -22288,6 +22381,12 @@ Modules.Radar = (function()
     local lastFlatRight = nil
     local lastActiveTargets = {}
     local lastEnvCount = 0
+    -- Radar deplacable : position choisie par l'utilisateur (coin haut-gauche
+    -- du shell en pixels). Conservee entre fermeture/reouverture et re-bornee
+    -- a chaque changement de taille de viewport (compatibilite resolution).
+    local savedRadarPos = nil
+    local radarLayout = nil
+    local radarDrag = nil
 
     local function getRadarMetrics()
         local cfg = ctx and ctx.Config.Radar or {}
@@ -22368,6 +22467,68 @@ Modules.Radar = (function()
         return bestStuds, barWidthPx
     end
 
+    local function getRadarViewport()
+        local Workspace = ctx and ctx.Services and ctx.Services.Workspace
+        local camera = Workspace and Workspace.CurrentCamera
+        local vs = camera and camera.ViewportSize
+        if vs and (vs.X or 0) > 0 and (vs.Y or 0) > 0 then
+            return vs.X, vs.Y
+        end
+        return nil
+    end
+
+    -- Re-applique la position du radar (shell + barre d'infos) en la bornant au
+    -- viewport courant. Sans position memorisee : ancrage par defaut en haut a
+    -- droite (equivalent de l'ancien UDim2.new(1, -22, 0, 22)).
+    local function applyRadarLayout()
+        if not radarLayout then return end
+        local L = radarLayout
+        if not L.shell or not L.shell.Parent then return end
+        local viewW, viewH = getRadarViewport()
+        if not viewW then
+            viewW, viewH = 1280, 720
+        end
+        local margin = 22
+        local totalH = L.mapSize + 8 + L.barH
+        local maxX = math.max(0, viewW - L.mapSize)
+        local maxY = math.max(0, viewH - totalH)
+        local x, y
+        if savedRadarPos then
+            x = math.clamp(savedRadarPos.x, 0, maxX)
+            y = math.clamp(savedRadarPos.y, 0, maxY)
+            -- memorise la position re-bornee (ecran redimensionne)
+            savedRadarPos.x = x
+            savedRadarPos.y = y
+        else
+            x = math.max(0, viewW - margin - L.mapSize)
+            y = math.clamp(margin, 0, maxY)
+        end
+        L.shell.Position = UDim2.fromOffset(math.round(x), math.round(y))
+        if L.infoBar and L.infoBar.Parent then
+            local barX = math.clamp(x + math.floor((L.mapSize - L.barW) / 2), 0, math.max(0, viewW - L.barW))
+            local barY = math.clamp(y + L.mapSize + 8, 0, math.max(0, viewH - L.barH))
+            L.infoBar.Position = UDim2.fromOffset(math.round(barX), math.round(barY))
+        end
+        L.x = x
+        L.y = y
+        L.viewW = viewW
+        L.viewH = viewH
+    end
+
+    local function updateRadarDrag(inputPosition)
+        if not radarDrag or not savedRadarPos or not radarLayout then return end
+        local viewW, viewH = getRadarViewport()
+        if not viewW then return end
+        local totalH = radarLayout.mapSize + 8 + radarLayout.barH
+        local maxX = math.max(0, viewW - radarLayout.mapSize)
+        local maxY = math.max(0, viewH - totalH)
+        local nx = savedRadarPos.x + (inputPosition.X - radarDrag.startMouseX)
+        local ny = savedRadarPos.y + (inputPosition.Y - radarDrag.startMouseY)
+        savedRadarPos.x = math.clamp(nx, 0, maxX)
+        savedRadarPos.y = math.clamp(ny, 0, maxY)
+        applyRadarLayout()
+    end
+
     local function createRadarUI()
         local pg = ctx.Env.PlayerGui
         if not pg then return nil end
@@ -22392,8 +22553,8 @@ Modules.Radar = (function()
         local shell = Instance.new("Frame")
         shell.Name = "RadarShell"
         shell.Size = UDim2.fromOffset(mapSize, mapSize)
-        shell.Position = UDim2.new(1, -22, 0, 22)
-        shell.AnchorPoint = Vector2.new(1, 0)
+        shell.Position = UDim2.fromOffset(0, 0)
+        shell.AnchorPoint = Vector2.new(0, 0)
         shell.BackgroundColor3 = Color3.fromRGB(10, 11, 17)
         shell.BackgroundTransparency = 0.06
         shell.BorderSizePixel = 0
@@ -22644,7 +22805,8 @@ Modules.Radar = (function()
             table.insert(compassLabels, { label = cLbl, worldDir = cDef.dir })
         end
 
-        -- Position & orientation du personnage local au centre exact du radar (hiérarchie distincte)
+        -- Position du personnage local au centre exact du radar (sans fleche
+        -- d'orientation : le radar est simplifie et le cap reste dans la barre).
         local centerRing = Instance.new("Frame")
         centerRing.Name = "PlayerCenterRing"
         centerRing.Size = UDim2.fromOffset(18, 18)
@@ -22662,19 +22824,6 @@ Modules.Radar = (function()
         crStroke.Thickness = 1.6
         crStroke.Transparency = 0.12
         crStroke.Parent = centerRing
-
-        local playerHeadingArrow = Instance.new("TextLabel")
-        playerHeadingArrow.Name = "PlayerHeadingArrow"
-        playerHeadingArrow.AnchorPoint = Vector2.new(0.5, 0.5)
-        playerHeadingArrow.Position = UDim2.fromScale(0.5, 0.5)
-        playerHeadingArrow.Size = UDim2.fromOffset(16, 16)
-        playerHeadingArrow.BackgroundTransparency = 1
-        playerHeadingArrow.Text = "▲"
-        playerHeadingArrow.TextColor3 = C.WHITE
-        playerHeadingArrow.Font = Enum.Font.GothamBlack
-        playerHeadingArrow.TextSize = 11
-        playerHeadingArrow.ZIndex = 9
-        playerHeadingArrow.Parent = radar
 
         -- Mini-échelle dynamique liée à Range (unité studs, ratio exact 1:1, confinée dans le cercle)
         local initScaleStuds, initBarPx = computeScaleBarSpec(activeRange, displayRadius)
@@ -22757,8 +22906,8 @@ Modules.Radar = (function()
         local infoBar = Instance.new("Frame")
         infoBar.Name = "RadarInfoBar"
         infoBar.Size = UDim2.fromOffset(barW, barH)
-        infoBar.Position = UDim2.new(1, -22 - math.floor((mapSize - barW) / 2), 0, 22 + mapSize + 8)
-        infoBar.AnchorPoint = Vector2.new(1, 0)
+        infoBar.Position = UDim2.fromOffset(0, 0)
+        infoBar.AnchorPoint = Vector2.new(0, 0)
         infoBar.BackgroundColor3 = Color3.fromRGB(12, 13, 20)
         infoBar.BackgroundTransparency = 0.08
         infoBar.BorderSizePixel = 0
@@ -22798,6 +22947,20 @@ Modules.Radar = (function()
         headerLabel.TextXAlignment = Enum.TextXAlignment.Left
         headerLabel.ZIndex = 5
         headerLabel.Parent = infoBar
+
+        -- Poignee de deplacement discrete : la zone du titre "RADAR" (a gauche
+        -- du bouton SON) sert de prise pour deplacer tout le radar a la souris.
+        local dragHandle = Instance.new("TextButton")
+        dragHandle.Name = "RadarDragHandle"
+        dragHandle.Position = UDim2.fromOffset(4, 1)
+        dragHandle.Size = UDim2.fromOffset(60, 21)
+        dragHandle.BackgroundTransparency = 1
+        dragHandle.Text = ""
+        dragHandle.AutoButtonColor = false
+        dragHandle.Selectable = false
+        dragHandle.Active = true
+        dragHandle.ZIndex = 8
+        dragHandle.Parent = infoBar
 
         local soundBtn = Instance.new("TextButton")
         soundBtn.Name = "RadarSoundToggle"
@@ -22878,6 +23041,16 @@ Modules.Radar = (function()
         coordsLabel.ZIndex = 5
         coordsLabel.Parent = infoBar
 
+        radarLayout = {
+            gui = radarGui,
+            shell = shell,
+            infoBar = infoBar,
+            mapSize = mapSize,
+            barW = barW,
+            barH = barH,
+        }
+        applyRadarLayout()
+
         local rangeLabel = Instance.new("TextLabel")
         rangeLabel.Name = "RadarRange"
         rangeLabel.Position = UDim2.fromOffset(barW - 116, 24)
@@ -22906,7 +23079,8 @@ Modules.Radar = (function()
             scaleLabel = scaleLabel,
             scaleBarFrame = scaleBarFrame,
             geoStatusLabel = geoStatusLabel,
-            headingArrow = playerHeadingArrow,
+            dragHandle = dragHandle,
+            infoBar = infoBar,
             compassLabels = compassLabels,
         }
     end
@@ -23068,6 +23242,8 @@ Modules.Radar = (function()
         frame.BackgroundTransparency = isPlayer and 0 or 0.22
         frame.BorderSizePixel = 0
         frame.ZIndex = isPlayer and 12 or 8
+        -- Actif : indispensable pour recevoir MouseEnter / MouseLeave (survol).
+        frame.Active = true
         frame.Parent = radar
 
         local dotCorner = Instance.new("UICorner")
@@ -23097,6 +23273,10 @@ Modules.Radar = (function()
         label.TextXAlignment = Enum.TextXAlignment.Center
         label.TextTruncate = Enum.TextTruncate.AtEnd
         label.ZIndex = isPlayer and 13 or 9
+        -- Infobulle non interactive, masquee tant que la souris ne survole pas
+        -- le marqueur : aucun pseudo affiche en permanence.
+        label.Active = false
+        label.Visible = false
         label.Parent = radar
 
         local lblCorner = Instance.new("UICorner")
@@ -23117,8 +23297,23 @@ Modules.Radar = (function()
             clusterY = 0,
             elevBand = 0,
             elevSign = 0,
+            hovered = false,
+            hoverable = false,
         }
         radarDots[root] = marker
+
+        -- Survol : affiche l'infobulle (pseudo, ou pseudo + « +N » pour un
+        -- regroupement). Les joueurs invisibles ne sont jamais survoles.
+        frame.MouseEnter:Connect(function()
+            marker.hovered = true
+            if marker.hoverable and marker.label then
+                marker.label.Visible = true
+            end
+        end)
+        frame.MouseLeave:Connect(function()
+            marker.hovered = false
+            if marker.label then marker.label.Visible = false end
+        end)
         return marker
     end
 
@@ -23162,7 +23357,6 @@ Modules.Radar = (function()
         local center = Vector2.new(half, half)
         local pxPerStud = displayRadius / math.max(activeRange, 1)
         local clusterRadius = math.max(8, tonumber(cfg.ClusterRadiusPx) or 20)
-        local maxLabels = math.max(0, math.floor(tonumber(cfg.MaxLabels) or 8))
 
         -- 1) Projection de tous les joueurs (aucun n'est supprime ici).
         local projected = {}
@@ -23274,13 +23468,13 @@ Modules.Radar = (function()
                             "marqueur masque (membre de cluster) : " .. tostring(p.target.name or "?"))
                     end
                     m.frame.Visible = false
+                    m.hovered = false
                     if m.label then m.label.Visible = false end
                     if m.countLabel then m.countLabel.Visible = false end
                     m.rendered = false
                 end
             end
         end
-        local labelBudget = maxLabels
         for _, cl in ipairs(clusters) do
             local rep = cl.rep
             local target = rep.target
@@ -23349,10 +23543,10 @@ Modules.Radar = (function()
                 marker.label.TextColor3 = rep.clamped and C.MUTED or Color3.fromRGB(224, 198, 142)
             end
 
-            local elev = cl.sign > 0 and " ▲" or (cl.sign < 0 and " ▼" or "")
             local shortName = tostring(target.name or "CIBLE")
             if #shortName > 14 then shortName = string.sub(shortName, 1, 13) .. "…" end
-            local labelText = shortName .. elev
+            -- Infobulle : pseudo seul, ou pseudo + « +N » (autres membres du cluster).
+            local labelText = count > 1 and (shortName .. "  +" .. tostring(count - 1)) or shortName
 
             -- Pastille de comptage du cluster (cree une fois, reutilisee).
             if count > 1 then
@@ -23382,8 +23576,8 @@ Modules.Radar = (function()
             end
 
             marker.label.Text = labelText
-            local showLabel = (not isInvisible) and labelBudget > 0 and (target.isPlayer or count > 1)
-            if showLabel then labelBudget -= 1 end
+            marker.hoverable = (not isInvisible) and (target.isPlayer or count > 1)
+            local showLabel = marker.hoverable and marker.hovered == true
             if showLabel then
                 placeLabelInsideCircle(marker.label, marker.position, center, displayRadius, dotSize, labelText)
             end
@@ -23460,7 +23654,7 @@ Modules.Radar = (function()
         local scaleLabel = ui.scaleLabel
         local scaleBarFrame = ui.scaleBarFrame
         local geoStatusLabel = ui.geoStatusLabel
-        local headingArrow = ui.headingArrow
+        local dragHandle = ui.dragHandle
         local compassLabels = ui.compassLabels
         local C = ctx.Config.UI.Colors
         local cfg = ctx.Config.Radar
@@ -23522,8 +23716,39 @@ Modules.Radar = (function()
             end)
         end
 
+        if dragHandle then
+            ctx.Diag.SafeConnect(ctx.Maid, dragHandle.InputBegan, "Radar", "RadarDragBegan", function(input)
+                if input.UserInputType ~= Enum.UserInputType.MouseButton1
+                    and input.UserInputType ~= Enum.UserInputType.Touch then
+                    return
+                end
+                if not radarLayout then return end
+                -- Point de depart = position courante reelle (meme si l'ancrage
+                -- par defaut n'a jamais ete memorise).
+                savedRadarPos = { x = radarLayout.x or 0, y = radarLayout.y or 0 }
+                radarDrag = {
+                    startMouseX = input.Position.X,
+                    startMouseY = input.Position.Y,
+                }
+            end)
+        end
+
         local UIS = ctx.Services.UserInputService
         if UIS then
+            ctx.Diag.SafeConnect(ctx.Maid, UIS.InputChanged, "Radar", "RadarDragMove", function(input)
+                if not radarDrag then return end
+                if input.UserInputType == Enum.UserInputType.MouseMovement
+                    or input.UserInputType == Enum.UserInputType.Touch then
+                    updateRadarDrag(input.Position)
+                end
+            end)
+            ctx.Diag.SafeConnect(ctx.Maid, UIS.InputEnded, "Radar", "RadarDragEnd", function(input)
+                if not radarDrag then return end
+                if input.UserInputType == Enum.UserInputType.MouseButton1
+                    or input.UserInputType == Enum.UserInputType.Touch then
+                    radarDrag = nil
+                end
+            end)
             ctx.Diag.SafeConnect(ctx.Maid, UIS.InputChanged, "Radar", "RadarWheelZoom", function(input)
                 if not ctx.State.Get("radarEnabled") or not radarShell or not radarShell.Parent then
                     return
@@ -23592,6 +23817,15 @@ Modules.Radar = (function()
                 end
                 if not ctx.State.Get("radarEnabled") or not radarGui or not radarGui.Parent then return end
 
+                -- Compatibilite resolution : re-borne le radar si le viewport change.
+                do
+                    local camNow = ctx.Services.Workspace and ctx.Services.Workspace.CurrentCamera
+                    local vsNow = camNow and camNow.ViewportSize
+                    if vsNow and radarLayout and (radarLayout.viewW ~= vsNow.X or radarLayout.viewH ~= vsNow.Y) then
+                        applyRadarLayout()
+                    end
+                end
+
                 local activeRange = getActiveRange()
                 local previousSweepAngleDeg = sweepAngleDeg
                 sweepAngleDeg = (sweepAngleDeg + deltaTime * (tonumber(cfg.SweepSpeedDeg) or 85)) % 360
@@ -23633,13 +23867,6 @@ Modules.Radar = (function()
                 lastRenderOrigin = localRoot.Position
                 lastFlatForward = flatForward
                 lastFlatRight = flatRight
-
-                local charLook = localRoot.CFrame.LookVector
-                local flatCharLook = Vector3.new(charLook.X, 0, charLook.Z)
-                if flatCharLook.Magnitude > 0.001 then
-                    flatCharLook = flatCharLook.Unit
-                    headingArrow.Rotation = math.deg(math.atan2(flatCharLook:Dot(flatRight), flatCharLook:Dot(flatForward)))
-                end
 
                 local _, half, _, compassRadius = getRadarMetrics()
                 for _, item in ipairs(compassLabels) do
@@ -23790,6 +24017,9 @@ Modules.Radar = (function()
         ctx.Maid:CleanTask("Signal_RadarRenderStepped")
         ctx.Maid:CleanTask("Signal_RadarWheelZoom")
         ctx.Maid:CleanTask("Signal_RadarSoundToggle")
+        ctx.Maid:CleanTask("Signal_RadarDragBegan")
+        ctx.Maid:CleanTask("Signal_RadarDragMove")
+        ctx.Maid:CleanTask("Signal_RadarDragEnd")
         UI.Feedback.StopTeleportChargeSound()
 
         if radarSound then
@@ -23806,6 +24036,8 @@ Modules.Radar = (function()
         end
         radarShell = nil
         radarInfoBar = nil
+        radarDrag = nil
+        radarLayout = nil
         usingCanvasMask = false
         lastRenderOrigin = nil
         lastFlatForward = nil
@@ -25241,6 +25473,7 @@ Modules.MM2 = (function()
 
         if el.mm2ShowMurderButton then
             ctx.Diag.SafeConnect(ctx.Maid, el.mm2ShowMurderButton.MouseButton1Click, "MM2", "ToggleShowMurder", function()
+                if Core.AllOff and Core.AllOff.IsActive() then return end
                 if not ctx or ctx.State.Get("onMM2") ~= true then return end
                 local nextVal = not (ctx.State.Get("mm2ShowMurderer") ~= false)
                 ctx.State.Set("mm2ShowMurderer", nextVal)
@@ -25255,6 +25488,7 @@ Modules.MM2 = (function()
 
         if el.mm2ShowSheriffButton then
             ctx.Diag.SafeConnect(ctx.Maid, el.mm2ShowSheriffButton.MouseButton1Click, "MM2", "ToggleShowSheriff", function()
+                if Core.AllOff and Core.AllOff.IsActive() then return end
                 if not ctx or ctx.State.Get("onMM2") ~= true then return end
                 local nextVal = not (ctx.State.Get("mm2ShowSheriff") ~= false)
                 ctx.State.Set("mm2ShowSheriff", nextVal)
@@ -25269,6 +25503,7 @@ Modules.MM2 = (function()
 
         if el.mm2GunDropButton then
             ctx.Diag.SafeConnect(ctx.Maid, el.mm2GunDropButton.MouseButton1Click, "MM2", "ToggleGunDropESP", function()
+                if Core.AllOff and Core.AllOff.IsActive() then return end
                 if not ctx or ctx.State.Get("onMM2") ~= true then return end
                 local nextVal = not (ctx.State.Get("mm2GunDropESPEnabled") ~= false)
                 ctx.State.Set("mm2GunDropESPEnabled", nextVal)
@@ -25287,6 +25522,7 @@ Modules.MM2 = (function()
             -- volontairement sans garde onMM2 pour pouvoir rejoindre MM2
             -- depuis un autre jeu).
             ctx.Diag.SafeConnect(ctx.Maid, el.mm2JoinServerButton.MouseButton1Click, "MM2", "JoinLeastPopulated", function()
+                if Core.AllOff and Core.AllOff.IsActive() then return end
                 if not ctx then return end
                 Mod.JoinLeastPopulatedServer()
             end)
@@ -25294,6 +25530,7 @@ Modules.MM2 = (function()
 
         if el.mm2AutoGunButton then
             ctx.Diag.SafeConnect(ctx.Maid, el.mm2AutoGunButton.MouseButton1Click, "MM2", "ToggleAutoGunPickup", function()
+                if Core.AllOff and Core.AllOff.IsActive() then return end
                 if not ctx or ctx.State.Get("onMM2") ~= true then return end
                 -- Garde Murderer (3.13.0) : clic ignore et etat resynchronise.
                 if ctx.State.Get("mm2LocalIsMurderer") == true or hasLocalMurdererRole() then
@@ -27244,6 +27481,7 @@ Modules.ServerScan = (function()
 
         if el.scanRefreshButton then
             ctx.Diag.SafeConnect(ctx.Maid, el.scanRefreshButton.MouseButton1Click, "ServerScan", "RefreshClick", function()
+                if Core.AllOff and Core.AllOff.IsActive() then return end
                 Mod.RunScan(activeTab)
             end)
         end
@@ -27269,6 +27507,7 @@ Modules.ServerScan = (function()
 
         if el.scanCheatToggleBtn then
             ctx.Diag.SafeConnect(ctx.Maid, el.scanCheatToggleBtn.MouseButton1Click, "ServerScan", "CheatDetectToggle", function()
+                if Core.AllOff and Core.AllOff.IsActive() then return end
                 local cd = ctx.GetModule("CheatDetector") or Modules.CheatDetector
                 if not cd or not cd.Toggle then return end
                 local isNowRunning = cd.Toggle()
