@@ -5,9 +5,9 @@
 **Application LuaU monofichier pour Roblox — architecture modulaire, thèmes centralisés, documentation intégrée.**
 
 <img src="https://img.shields.io/badge/LANGAGE-LuaU-8B5CF6?style=flat-square&logo=lua&logoColor=white" alt="LuaU">
-<img src="https://img.shields.io/badge/VERSION-3.18.0-5141A8?style=flat-square" alt="Version 3.18.0">
-<img src="https://img.shields.io/badge/BUILD-PURPUROX__3__18__0__SURVEILLANCE__V37-5141A8?style=flat-square" alt="Build PURPUROX_3_18_0_SURVEILLANCE_V37">
-<img src="https://img.shields.io/badge/MODULES-24-6D4AE0?style=flat-square" alt="24 modules">
+<img src="https://img.shields.io/badge/VERSION-3.22.0-5141A8?style=flat-square" alt="Version 3.22.0">
+<img src="https://img.shields.io/badge/BUILD-PURPUROX__3__22__0__SURVEILLANCE__V41-5141A8?style=flat-square" alt="Build PURPUROX_3_22_0_SURVEILLANCE_V41">
+<img src="https://img.shields.io/badge/MODULES-25-6D4AE0?style=flat-square" alt="25 modules">
 
 [Français](#fr) · [English](#en)
 
@@ -66,20 +66,19 @@
 
 ### Présentation
 
-Purpurox est une application LuaU monofichier pour Roblox : un panneau de contrôle unique (1080 × 720) qui réunit 24 modules autonomes, un centre de documentation bilingue intégré et deux thèmes complets. La modularité est portée par des services et des registres internes, de sorte que l'ensemble se charge en un seul fichier, [`src/PURPUROX.lua`](src/PURPUROX.lua), sans aucune dépendance externe.
+Purpurox est une application LuaU monofichier pour Roblox : un panneau de contrôle unique (1080 × 720) qui réunit 25 modules autonomes, un centre de documentation bilingue intégré et deux thèmes complets. La modularité est portée par des services et des registres internes, de sorte que l'ensemble se charge en un seul fichier, [`src/Purpurox.lua`](src/Purpurox.lua), sans aucune dépendance externe.
 
 | Métadonnée | Valeur |
 | --- | --- |
 | Nom | Purpurox |
-| Source principale | [`src/PURPUROX.lua`](src/PURPUROX.lua) (~36 000 lignes) |
-| Version | `3.18.0` |
-| Signature de build | `PURPUROX_3_18_0_SURVEILLANCE_V37` |
-| Date de build | 2026-12-16 |
+| Source principale | [`src/Purpurox.lua`](src/Purpurox.lua) (~40 000 lignes) |
+| Version | `3.22.0` |
+| Signature de build | `PURPUROX_3_22_0_SURVEILLANCE_V41` |
+| Date de build | 2026-12-21 |
 | Langage | LuaU (Roblox) |
-| Modules enregistrés | 24 |
-| Sections du menu | 7 + séparateur visuel (Paramètres épinglé en bas) |
-| Documentation intégrée | 33 fiches FR/EN, 7 catégories |
-| Atelier compagnon | [`src/FlingPhysicsLab.lua`](src/FlingPhysicsLab.lua) |
+| Modules enregistrés | 25 |
+| Sections du menu | 8 + séparateur visuel (Paramètres épinglé en bas) |
+| Documentation intégrée | 34 fiches FR/EN, 8 catégories |
 
 <a id="fr-objectif"></a>
 
@@ -100,21 +99,21 @@ Purpurox ne suppose aucun protocole serveur : les actions restent locales ou str
 
 | Domaine | Ce que propose Purpurox |
 | --- | --- |
-| Modules | 24 modules enregistrés, répartis en 7 sections de navigation ; activation indépendante, dépendances déclarées, récupération possible d'un module en échec. |
-| Documentation | Centre de documentation intégré : 33 fiches en 7 catégories, recherche FR/EN, champs détaillés (utilité, emplacement, conditions, paramètres clés, limites), reconstruction à chaud au changement de langue ou de thème ; clic droit sur un élément documenté (carte, bouton, champ, y compris MM2) → fiche correspondante affichée seule avec retour vers la section d'origine. |
+| Modules | 25 modules enregistrés, 8 sections de navigation ; activation indépendante, dépendances déclarées, récupération possible d'un module en échec. |
+| Documentation | Centre de documentation intégré : 34 fiches en 8 catégories, recherche FR/EN, champs détaillés (utilité, emplacement, conditions, paramètres clés, limites), reconstruction à chaud au changement de langue ou de thème ; double-clic droit sur un élément documenté (deux clics droits sur le même élément dans 0,40 s ; carte, bouton, champ, y compris MM2 et School RP) → fiche correspondante affichée seule avec retour vers la section d'origine. |
 | Thèmes | Palettes sombre (défaut) et claire définies dans `Core.Config.UI.Palettes` (49 rôles chacune), copiées dans la table partagée `UI.Colors` ; bascule à chaud et préférence persistée. |
 | ESP | Palette dédiée et fixe — blanc pour le contour et le texte, rose-rouge pour le remplissage — hors des palettes de thème : une bascule sombre ↔ clair ne la retinte jamais. |
-| Langues | Interface FR/EN complète (839 entrées et des règles de substitution pour les textes formatés) ; changement immédiat, sans rechargement. |
-| Tout désactiver | Verrou global : instantané de l'état actif, arrêt de tous les modules, blocage des contrôles et des raccourcis, restauration exacte à la réactivation (`F8` reste disponible). |
+| Langues | Interface FR/EN complète (913 entrées et des règles de substitution pour les textes formatés) ; changement immédiat, sans rechargement. |
+| Tout désactiver | Verrou global : instantané de l'état actif, arrêt de tous les modules, blocage de tous les contrôles — y compris dans Paramètres (langue, thème, sons) — et des raccourcis `F1`–`F7` et maintiens souris, restauration exacte à la réactivation (`F8` et `F9` restent disponibles). |
 | Préférences | Langue et thème enregistrés dans `purpurox_preferences.txt` lorsque l'executor autorise l'écriture de fichiers ; sinon conservés pour la session. |
 | Diagnostics | Journaux bornés, `App.GetDiagnostics()`, handle global `PURPUROXApp`, isolation des modules en échec. |
-| Vérification | 11 bancs hors ligne (810 vérifications) exécutés avec Luau CLI, en complément de la compilation du source. |
+| Vérification | Compilation Luau du source et harnais comportementaux hors ligne de la passe 3.22.0 (contrôleur de curseur 47/47, mini-POV 40/40, contrôles statiques 12/12), exécutés hors du dépôt ; aucun runtime Roblox. |
 
 <a id="fr-modules"></a>
 
 ### Organisation des modules
 
-Les 24 modules sont enregistrés auprès de `Core.ModuleManager` avec leurs services requis, leurs dépendances et leur état initial. Chaque fiche du centre de documentation intégré (section Documentation) précise l'utilité, l'emplacement, l'activation, les conditions et les limites ; les éléments ci-dessous en donnent l'essentiel.
+Les 25 modules sont enregistrés auprès de `Core.ModuleManager` avec leurs services requis, leurs dépendances et leur état initial. Chaque fiche du centre de documentation intégré (section Documentation) précise l'utilité, l'emplacement, l'activation, les conditions et les limites ; les éléments ci-dessous en donnent l'essentiel.
 
 **Caméra & visée**
 
@@ -134,11 +133,11 @@ Les 24 modules sont enregistrés auprès de `Core.ModuleManager` avec leurs serv
 **Perception**
 
 - **`ESP`** — `Highlight` AlwaysOnTop sur chaque joueur ; le bouton **Infos** placé juste à droite d'ESP ajoute ou retire indépendamment un `BillboardGui` (pseudonyme, distance en studs, points de vie actuels / maximum) sans jamais toucher au Highlight, et mémorise sa préférence. Palette fixe blanc + rose-rouge ; les rôles MM2, Admin/Mod, les amis et la cible verrouillée ont leurs propres couleurs.
-- **`Radar`** — mini-carte circulaire 348 × 348, portée 30 à 350 studs (défaut 130), marqueurs bornés au disque, regroupement visuel, alertes de proximité ; les couleurs suivent le thème actif.
+- **`Radar`** — mini-carte circulaire 348 × 348 déplaçable (poignée discrète sur la barre d'infos, position mémorisée et bornée au viewport), portée 30 à 350 studs (défaut 130), marqueurs bornés au disque et regroupés visuellement, alertes de proximité, zoom molette avec échelle en studs ; chaque marqueur est actif et n'affiche son infobulle (pseudo, ou pseudo + « +N » pour un regroupement) qu'au survol, jamais pour les joueurs invisibles ; plus de flèche d'orientation ni de pseudo permanent ; les couleurs suivent le thème actif.
 
 **Joueurs**
 
-- **`PlayerList`** — recherche instantanée, aperçus POV en direct pilotés par le mode de caméra Spy (1re personne à hauteur de tête ou 3e personne cadrant le personnage entier, orientation propre à chaque aperçu par clic gauche maintenu + glisser), priorité aux rôles vérifiés et aux amis ; une seule sélection active à la fois ; simple clic sur un aperçu sans effet, seul le double-clic ouvre le Spy.
+- **`PlayerList`** — recherche instantanée, aperçus POV en direct pilotés par le mode de caméra Spy (1re personne à hauteur de tête ou 3e personne cadrant le personnage entier, orientation propre à chaque aperçu par clic gauche maintenu + glisser), priorité aux rôles vérifiés et aux amis ; une seule sélection active à la fois ; simple clic sur un aperçu sans effet, seul le double-clic ouvre le Spy. Les scènes POV sont incrémentales (budget temps par frame, relevé statique partagé par cellule, terrain 3×3 continu) et réellement libérées hors écran, section masquée ou menu fermé.
 - **`Spectate`** — active le véritable mode Spy sur le joueur ciblé (double-clic sur un aperçu POV), indépendamment des autres modules ; ses boutons `1RE PERS.` / `3E PERS.` pilotent aussi tous les aperçus de la liste des joueurs.
 - **`Follow`** — maintient le personnage local derrière le joueur sélectionné à chaque image (`RenderStepped`).
 - **`Invisibility`** — applique la transparence des pièces et décals avec une impulsion initiale non bloquante et un décalage vertical contrôlé.
@@ -147,6 +146,10 @@ Les 24 modules sont enregistrés auprès de `Core.ModuleManager` avec leurs serv
 
 - **`MM2`** — détecte le jeu (GameId, PlaceId, structure), colore Murderer, Sheriff et GunDrop dans l'ESP et verrouille la section hors MM2. Auto Gun Récup suspend l'invisibilité, récupère l'arme puis restaure la position.
 - **`Fling`** — corps local non ancré téléporté au contact de la cible (toute distance) avec rotation extrême du `HumanoidRootPart` local (contrainte `AngularVelocity`) pour envoyer la cible dans le vide, puis retour à l'origine maintenu **sans ancrage** (le HRP local reste non ancré ; il est ré-épinglé à l'origine, vitesses annulées, toutes les 20 ms pendant 0,4 à 1,25 s après la séquence).
+
+**School RP #FR**
+
+- **`SchoolRP`** — section indépendante de MM2, désactivée par défaut, active dans School RP #FR (PlaceId 91529690383503) : ESP rouge (contour + remplissage) pour les rôles d'encadrement confirmés et visibles (Surveillant, Proviseur, CPE, Secrétaire, Directeur), point rouge discret pour les rôles confirmés non visibles (invisibles ou état incomplet), aucun marqueur pour les correspondances incertaines. Détection uniquement par données répliquées côté client (Team, attributs joueur/équipe/personnage, StringValue, leaderstats), jamais par le pseudo ni le DisplayName ; visibilité évaluée par `Core.PlayerProbe` (quatre états : Visible, Invisible, Incomplet, Indisponible) et cache de rôles de 2,5 s invalidé par événements.
 
 **Diagnostic & session**
 
@@ -157,7 +160,7 @@ Les 24 modules sont enregistrés auprès de `Core.ModuleManager` avec leurs serv
 
 **Interaction**
 
-- **`Hotkeys`** — raccourcis F1–F8 et maintien souris ; F3 passe par `ContextActionService` ; F8 reste actif sous Tout désactiver.
+- **`Hotkeys`** — raccourcis F1–F9 et maintien souris ; F3 passe par `ContextActionService` ; F9 bascule Tout désactiver (via `ContextActionService`, prioritaire, menu fermé ou ouvert) ; F8 et F9 restent actifs sous Tout désactiver ; la touche G est dissociée de l'invisibilité.
 - **`ChatSender`** — message libre, envoi unique ou en boucle, messages rapides ; 200 caractères maximum ; s'appuie sur le chat officiel de l'expérience.
 - **`EmotesSystem`** — moteur silencieux pilotant la roue Roblox (`EmotesWheel`) : catalogue paginé, favoris, recherche, thèmes de roue, éditeur de HUD ; exposé par une API publique (`PlayEmoteById`, `ToggleFavoriteItem`, `GetCurrentPageItems`, `GetThemeNames`, `GetState`, …).
 
@@ -180,15 +183,16 @@ Le code est organisé en trois couches — `Core` (services), `UI` (interface) e
 | `Core.EventBus` | événements, anti-doublon, désabonnement par module |
 | `Core.StateStore` | état réactif partagé |
 | `Core.RoleInspector` | inspection des rôles MM2 |
+| `Core.PlayerProbe` | sondage de visibilité côté client (racine fiable, transparence des pièces, effets) |
 | `Core.ModuleManager` | enregistrement, ordre des dépendances, cycle de vie, récupération |
 | `Core.Preferences` | préférences persistées (`purpurox_preferences.txt`) |
 | `Core.Theme` | palettes centralisées, application à chaud, événement `Theme:Changed` |
 | `Core.Localization` | dictionnaire FR→EN, `T`/`Translate`/`TranslateTo`/`SetLanguage`/`RefreshGui`, événement `Locale:Changed` |
-| `Core.AllOff` | verrou global Tout désactiver : instantané, activation, restauration |
-| `Core.Documentation` | registre des 33 fiches bilingues |
-| `UI.Feedback` / `UI.MainMenu` | sons, notifications, construction du menu, rafraîchissement thème/langue |
+| `Core.AllOff` | verrou global Tout désactiver : instantané, activation, verrouillage de tous les contrôles, restauration |
+| `Core.Documentation` | registre des 34 fiches bilingues |
+| `UI.Feedback` / `UI.MainMenu` | sons, notifications, construction du menu, rafraîchissement thème/langue, contrôleur de curseur du menu |
 
-`App.Bootstrap()` enchaîne : Runtime → Environnement → validation de la configuration → services → interface → enregistrement des 24 modules → `InitAll`.
+`App.Bootstrap()` enchaîne : Runtime → Environnement → validation de la configuration → services → interface → enregistrement des 25 modules → `InitAll`.
 
 #### Contrat d'un module
 
@@ -236,7 +240,21 @@ Le dictionnaire de `Core.Localization` associe à chaque texte source français 
 
 #### Tout désactiver
 
-`Core.AllOff` capture un instantané exact des modules et options actifs, arrête les modules, grise les contrôles et bloque les raccourcis. `F8` est traité avant le verrouillage et reste donc toujours disponible ; `F1`–`F7` et les maintiens souris sont ignorés. À la réactivation, l'instantané est restauré ; vitesse et langue sont conservées.
+`Core.AllOff` capture un instantané exact des modules et options actifs, arrête les modules, grise et verrouille tous les contrôles — y compris dans la section Paramètres (langue, thème, sons), dont les handlers sont gardés par `Core.AllOff.IsActive()` — et bloque les raccourcis. `F8` et `F9` sont traités avant le verrouillage et restent donc toujours disponibles (`F9` bascule le verrou via `ContextActionService`, menu fermé ou ouvert) ; `F1`–`F7` et les maintiens souris sont ignorés. Restent possibles la navigation entre sections, la Documentation, le bouton de réactivation, le déplacement et la fermeture du menu, et le défilement. À la réactivation, l'instantané est restauré ; vitesse et langue sont conservées.
+
+#### Contrôleur de curseur (menu F8)
+
+`UI.MainMenu` pilote `UserInputService.MouseBehavior` et `MouseIconEnabled` à l'ouverture et à la fermeture du menu. À l'ouverture (`Menu.Open`), l'état réel est capturé **une seule fois** puis la souris est libérée immédiatement (`MouseBehavior.Default`, icône visible), même si le jeu impose un Mouse Lock ; tant que le menu est ouvert, cet état libre est réaffirmé à chaque frame par `RunService:BindToRenderStep("PC_MenuCursorHold", Enum.RenderPriority.Last.Value, …)` (repli `RenderStepped`) et par les signaux `GetPropertyChangedSignal` des deux propriétés. À la fermeture (`Menu.Close`) ou à la destruction du menu, la capture d'origine (`LockCenter`, `Default`, `LockCurrentPosition` et état de l'icône) est restaurée telle quelle, uniquement si la valeur courante diffère. `Menu.GetCursorState()` expose l'état pour le diagnostic.
+
+#### Mini-POV (aperçus de la liste des joueurs)
+
+`Modules.PlayerList` met à jour les `ViewportFrame` des aperçus avec un planificateur à budget temps : `1,8 ms` de travail Lua par frame (`0,8 ms` lorsque l'hôte passe sous ~29 FPS), échéances adaptatives par aperçu (30 ms à 1–2 cartes, jusqu'à 125 ms au-delà de 14, allongées sous charge), carte sélectionnée et créations en attente prioritaires, échéance maximale `1,9 ×` l'intervalle pour éviter l'affamement.
+
+- **Scènes incrémentales** : le décor statique et la liste des personnages ne sont rescannés qu'aux échéances (déplacement ≥ 8 studs, changement de cible ou de perspective, rafraîchissement périodique) ; entre-temps, seuls les `CFrame` des proxys dynamiques sont comparés puis écrits.
+- **Cache statique partagé** : un relevé `GetPartBoundsInRadius` par cellule de 24 studs (marge 36 studs, TTL 2,5 s, 24 entrées) est réutilisé par tous les aperçus proches ; les personnages en sont exclus.
+- **Terrain** : grille continue 3×3 de tuiles de 16 studs, même nombre de raycasts qu'auparavant, sans trou entre les tuiles.
+- **Cycle de vie** : proxys, tuiles et files sont libérés à la fermeture du menu, quand la section Joueurs est masquée, après 3 s hors écran ou filtre, ou dès que le personnage cible est absent ; la scène se reconstruit au retour.
+- **Diagnostics** : `Mod.GetDiagnostics()` expose `spyPoolSize`, `releasedPreviews`, `pendingProxies`, `staticScanCacheEntries` et `povScheduler`. Les « FPS » affichés par aperçu mesurent la cadence de rafraîchissement Lua de la scène, pas le rendu GPU.
 
 #### Cycle de vie et diagnostics
 
@@ -244,25 +262,18 @@ Le dictionnaire de `Core.Localization` associe à chaque texte source français 
 
 Tous les identifiants écrits portent le nom Purpurox : clé runtime `__PURPUROX_RUNTIME_V4`, handle global `PURPUROXApp`, attribut `PC_ScriptTag="PURPUROX"`, noms d'instances et de remotes, noms de RenderStep, journaux `[PURPUROX]`. Les marqueurs des versions antérieures sont acceptés en lecture seule le temps du nettoyage, puis remplacés par les nouveaux.
 
-#### Outils de vérification
+#### Vérification
 
-Chaque banc est un script autonome (`tools/test-*.sh`) qui charge le source réel, l'exécute avec des API Roblox simulées et vérifie des comportements précis.
+Le dépôt ne contient pas de bancs ni de journaux de test (`tools/` et `test-results/` ne font pas partie de cette archive). La passe 3.22.0 a été vérifiée hors ligne, sans runtime Roblox :
 
-| Banc | Objet | Vérifications |
+| Vérification | Objet | Résultat |
 | --- | --- | --- |
-| `test-theme` | palettes, repli sombre, ajout de palette, ESP fixe | 133 |
-| `test-walkspeed-flight` | interaction Vol / Vitesse de marche : vitesse au sol, cycles vol on/off, modification en vol, Tout désactiver, respawn, source de vérité, filet de sécurité | 37 |
-| `test-purpurox` | documentation, localisation, identité, version, séparation Vol / WalkSpeed | 219 |
-| `test-flinglab-static` | atelier Fling : noyau, gardes, bornes | 112 |
-| `test-fling3` | Fling ciblé (contact en rotation, non ancré, toute distance, maintien sans ancrage à l'origine après la séquence) et interface associée | 86 |
-| `test-fling-contact` | Fling comportemental : cible à 39,2 puis 200 studs, contrainte `AngularVelocity`, non-ancrage, origine restaurée, maintien à l'origine sans ancrage et impulsion résiduelle absorbée, arrêt, nouvelle séquence pendant le maintien, aucune écriture cible | 53 |
-| `test-mm2autoaim` | MM2 et Aimbot | 58 |
-| `test-hover` | surbrillance unifiée sans changement de taille | 53 |
-| `test-emotes` | API du moteur d'emotes | 30 |
-| `test-radar` | structure et logique du radar | 24 |
-| `test-refonte` | services Core et interface | 18 |
+| Compilation | `luau-compile --binary src/Purpurox.lua` | OK |
+| Harnais contrôleur de curseur | libération et restauration du curseur F8 sur API simulées (hors dépôt, non distribué) | 47 / 47 |
+| Harnais mini-POV | planificateur, synchro incrémentale, cache partagé, terrain et libération des scènes sur moteur simulé (hors dépôt, non distribué) | 40 / 40 |
+| Contrôles statiques | version, budget par frame, cache statique, terrain 3×3, diagnostics, documentation | 12 / 12 |
 
-La compilation des sources s'ajoute à ces bancs (`luau-compile src/PURPUROX.lua`, `luau-compile src/FlingPhysicsLab.lua`). Aucun banc ne remplace une vérification en jeu.
+Ces harnais ne remplacent pas une vérification en jeu.
 
 <a id="fr-compatibilite"></a>
 
@@ -278,19 +289,17 @@ La compilation des sources s'ajoute à ces bancs (`luau-compile src/PURPUROX.lua
 
 ### Installation et utilisation
 
-La source principale est [`src/PURPUROX.lua`](src/PURPUROX.lua). La récupérer depuis la branche `main` suppose `game:HttpGet` et `loadstring` :
+La source principale est [`src/Purpurox.lua`](src/Purpurox.lua) ; c'est le seul fichier à charger. La récupérer depuis la branche `main` suppose `game:HttpGet` et `loadstring` :
 
 ```lua
 loadstring(game:HttpGet("https://raw.githubusercontent.com/sagishit/Purpurox/refs/heads/main/src/Purpurox.lua"))()
 ```
 
-L'atelier [`src/FlingPhysicsLab.lua`](src/FlingPhysicsLab.lua) est autonome et se charge séparément ; il ne fait pas partie du menu principal.
-
 N'utilisez Purpurox que dans une expérience que vous possédez ou pour laquelle vous disposez d'une autorisation explicite.
 
 #### Interface
 
-Le menu enregistre sept sections de navigation plus un séparateur visuel ; **Paramètres est épinglé en bas**.
+Le menu enregistre huit sections de navigation plus un séparateur visuel ; **Paramètres est épinglé en bas**. Seule la section Paramètres conserve une icône (⚙) ; les autres onglets affichent uniquement leur libellé.
 
 | ID interne | Libellé (FR / EN) | Rôle |
 | --- | --- | --- |
@@ -298,11 +307,12 @@ Le menu enregistre sept sections de navigation plus un séparateur visuel ; **Pa
 | `players` | Joueur / Player | Liste, aperçus POV en direct, mode Spy, action KILL |
 | `chat` | Tchat / Chat | Message libre, envoi unique ou en boucle, messages rapides |
 | `server_scan` | Scan serveur / Server scan | Diagnostics observables côté client et détection défensive |
-| `commands` | Documentation / Documentation | Centre de documentation bilingue (33 fiches, recherche) |
+| `commands` | Documentation / Documentation | Centre de documentation bilingue (34 fiches, recherche) |
 | `mm2` | MM2 / MM2 | ESP des rôles MM2, Gun Drop, Auto Gun Récup |
+| `schoolrp` | School RP #FR / School RP #FR | ESP des rôles d'encadrement (surveillants, direction), indépendant de MM2 |
 | `settings` | Paramètres / Settings *(épinglé)* | Langue, thème, Tout désactiver, sons de l'interface, préférences enregistrées |
 
-La section `commands` héberge le centre de documentation : 33 fiches dans 7 catégories (general 3, movement 5, players 7, radar_esp 5, mm2 5, hotkeys 1, settings 7), recherche bilingue FR/EN et reconstruction à chaud au changement de langue ou de thème.
+La section `commands` héberge le centre de documentation : 34 fiches dans 8 catégories (general 3, movement 5, players 7, radar_esp 5, mm2 5, schoolrp 1, hotkeys 1, settings 7), recherche bilingue FR/EN et reconstruction à chaud au changement de langue ou de thème. Un double-clic droit sur un élément documenté ouvre directement la fiche correspondante.
 
 #### Raccourcis clavier
 
@@ -315,7 +325,10 @@ La section `commands` héberge le centre de documentation : 33 fiches dans 7 cat
 | `F5` | Basculer le Vol |
 | `F6` | Basculer le Radar |
 | `F7` | Basculer le Clic-TP |
-| `F8` | Ouvrir ou fermer le menu (toujours disponible, même sous Tout désactiver) |
+| `F8` | Ouvrir ou fermer le menu (toujours disponible, même sous Tout désactiver) ; libère immédiatement le curseur et restaure l'état Mouse Lock à la fermeture |
+| `F9` | Basculer Tout désactiver (menu fermé ou ouvert, via `ContextActionService`, reste actif sous verrou) |
+| Glisser la poignée du radar | Déplacer le radar (position mémorisée) |
+| Molette sur le radar | Zoomer / dézoomer |
 | Clic droit maintenu | Maintien de l'Aimbot |
 | Clic gauche maintenu | Maintien du Clic-TP |
 
@@ -378,21 +391,24 @@ Ces valeurs vivent dans `Core.Config.ESP.Colors` et restent fixes quel que soit 
 | Vol | 10–1000, défaut 50 |
 | Force de saut | 50–500, repli 50 ; module toujours actif, préréglages numériques : valeur normale détectée sur le Humanoid (`JumpPower` au chargement) puis 75, 100, 150, 250 |
 | Champ de vision | 40–120, défaut 70 |
-| Radar | portée 30–350, défaut 130 ; diamètre 348 ; 24 cibles suivies au maximum |
+| Radar | portée 30–350, défaut 130 ; diamètre 348 ; 24 cibles suivies au maximum ; déplaçable, position mémorisée ; zoom molette par pas de 15 |
 | Tchat | 200 caractères par message |
 | MM2 | Murderer, Sheriff et GunDrop ESP activés ; Auto Gun Récup et Clic-TP désactivés au chargement ; Auto Gun Récup verrouillé pour le Murderer local, Aimbot verrouillé sans Gun |
+| School RP #FR | ESP des rôles d'encadrement désactivé au chargement (PlaceId 91529690383503) |
 
 <a id="fr-limites"></a>
 
 ### Sécurité et limitations
 
 - **Usage autorisé uniquement** — Purpurox est un projet indépendant, sans lien avec Roblox Corporation. Utilisez-le exclusivement dans une expérience que vous possédez ou pour laquelle vous êtes autorisé, et à vos propres risques.
-- **Vérification hors jeu** — cette version est vérifiée par compilation Luau et bancs hors ligne ; le rendu réel des thèmes, les entrées clavier/souris, la persistance des fichiers et le comportement serveur restent à confirmer dans Roblox.
+- **Vérification hors jeu** — cette version est vérifiée par compilation Luau et harnais hors ligne ; le rendu réel des thèmes, les entrées clavier/souris (dont F9 face à la console Roblox), le Mouse Lock, la fluidité GPU des aperçus POV, la persistance des fichiers et le comportement serveur restent à confirmer dans Roblox.
 - **Scan serveur** — le scan n'affiche que ce qui est observable côté client ; il ne peut pas établir l'implémentation privée d'un serveur.
 - **Synchronisation distante** — un `RemoteEvent` au nom attendu peut ne correspondre à aucun gestionnaire serveur compatible.
 - **Préférences** — la persistance fichier dépend des capacités de l'executor ; à défaut, les choix restent propres à la session.
 - **Force de saut** — dépend de `Humanoid.JumpPower` face à `JumpHeight` et aux réécritures éventuelles côté serveur ; si `UseJumpPower` vaut `false` ou si `JumpPower` n'est pas numérique, la valeur normale affichée retombe sur 50.
-- **Monofichier** — aucun chargement paresseux possible ; l'autonomie a pour prix la taille du fichier (~36 000 lignes).
+- **Monofichier** — aucun chargement paresseux possible ; l'autonomie a pour prix la taille du fichier (~40 000 lignes).
+- **Aperçus POV** — le budget de 1,8 ms borne le temps CPU Lua par frame, pas le coût GPU du rendu des `ViewportFrame` (proportionnel au nombre d'aperçus visibles et de proxys par scène) ; les FPS affichés par aperçu mesurent la cadence de rafraîchissement Lua de la scène.
+- **School RP #FR** — la détection dépend uniquement des données répliquées côté client ; le mécanisme exact des rôles de School RP #FR n'est pas vérifiable hors du jeu et une correspondance partielle n'affiche aucun marqueur.
 - **Journaux internes** — certains messages de diagnostic restent en français ; ils ne sont pas affichés dans l'interface.
 
 <a id="fr-versions"></a>
@@ -403,10 +419,10 @@ La version suit SemVer (`MAJOR.MINOR.PATCH`) et un canal de build. `Version`, `B
 
 | Champ | Valeur actuelle |
 | --- | --- |
-| Version | `3.18.0` |
+| Version | `3.22.0` |
 | Canal | `surveillance` |
-| Signature | `PURPUROX_3_18_0_SURVEILLANCE_V37` |
-| Date de build | 2026-12-16 |
+| Signature | `PURPUROX_3_22_0_SURVEILLANCE_V41` |
+| Date de build | 2026-12-21 |
 | Clé runtime | `__PURPUROX_RUNTIME_V4` |
 
 Tous les identifiants écrits par le script portent le nom Purpurox. Les marqueurs laissés par les versions antérieures (clé runtime, handle global, tag d'instance, noms de RenderStep, de notification et de remotes) sont reconnus en lecture seule, puis nettoyés au démarrage ou remplacés par les noms actuels.
@@ -419,10 +435,12 @@ Le détail version par version est consigné dans [`CHANGELOG.md`](CHANGELOG.md)
 
 | Version | Apport principal |
 | --- | --- |
-| `3.18.0` | Palettes centralisées sombre + claire, ESP à palette fixe, identité Purpurox sur tous les identifiants écrits |
+| `3.22.0` | Mini-POV : planificateur à budget temps par frame, scènes incrémentales, cache statique partagé, terrain 3×3, libération des scènes hors écran ou menu fermé |
+| `3.21.0` | Menu F8 : libération immédiate du curseur même sous Mouse Lock et restauration fidèle à la fermeture |
+| `3.19.0` | Verrou global réel (tous contrôles, y compris Paramètres), F9, radar simplifié déplaçable, documentation par double-clic droit, module School RP #FR |
+| `3.18.0` | Palettes centralisées sombre + claire, ESP à palette fixe, identité Purpurox sur tous les identifiants écrits, bouton Infos dans l'ESP, aperçus POV 1re/3e personne |
+| `3.17.0` | Refonte des thèmes (palettes centralisées sombre + claire), ESP à palette fixe |
 | `3.16.0` | Documentation intégrée bilingue, localisation complète, thèmes, Tout désactiver, Force de saut bêta |
-| `3.15.0` | Fling ciblé : la cible part, jamais le joueur local |
-| `3.14.0` | Bancs radar et MM2/Aimbot étendus |
 
 <a id="fr-infos"></a>
 
@@ -430,12 +448,9 @@ Le détail version par version est consigné dans [`CHANGELOG.md`](CHANGELOG.md)
 
 | Chemin | Contenu |
 | --- | --- |
-| [`src/PURPUROX.lua`](src/PURPUROX.lua) | application complète : Core, interface, 24 modules, documentation intégrée |
-| [`src/FlingPhysicsLab.lua`](src/FlingPhysicsLab.lua) | atelier autonome d'étude de la physique du Fling |
-| [`docs/architecture.md`](docs/architecture.md) | cartographie des services, contrat de module, guide d'extension |
+| [`src/Purpurox.lua`](src/Purpurox.lua) | application complète : Core, interface, 25 modules, documentation intégrée (34 fiches) |
+| [`docs/architecture.md`](docs/architecture.md) | cartographie des services, contrat de module, guide d'extension, contrôleur de curseur F8, mini-POV |
 | [`CHANGELOG.md`](CHANGELOG.md) | historique versionné |
-| [`tools/`](tools) | 11 bancs de vérification hors ligne et leurs lanceurs `.sh` |
-| [`test-results/`](test-results) | journaux des derniers passages |
 
 - **Étendre le projet** — l'ajout d'un module, d'une fiche de documentation ou d'un texte traduit suit une procédure décrite dans `docs/architecture.md`.
 - **Licence** — aucune licence explicite n'est fournie dans ce dépôt.
@@ -451,20 +466,19 @@ Le détail version par version est consigné dans [`CHANGELOG.md`](CHANGELOG.md)
 
 ### Overview
 
-Purpurox is a single-file LuaU application for Roblox: one control panel (1080 × 720) that brings together 24 self-contained modules, an integrated bilingual documentation centre and two complete themes. Modularity is carried by internal services and registries, so the whole project loads from a single file, [`src/PURPUROX.lua`](src/PURPUROX.lua), with no external dependency.
+Purpurox is a single-file LuaU application for Roblox: one control panel (1080 × 720) that brings together 25 self-contained modules, an integrated bilingual documentation centre and two complete themes. Modularity is carried by internal services and registries, so the whole project loads from a single file, [`src/Purpurox.lua`](src/Purpurox.lua), with no external dependency.
 
 | Metadata | Value |
 | --- | --- |
 | Name | Purpurox |
-| Main source | [`src/PURPUROX.lua`](src/PURPUROX.lua) (~36,000 lines) |
-| Version | `3.18.0` |
-| Build signature | `PURPUROX_3_18_0_SURVEILLANCE_V37` |
-| Build date | 2026-12-16 |
+| Main source | [`src/Purpurox.lua`](src/Purpurox.lua) (~40,000 lines) |
+| Version | `3.22.0` |
+| Build signature | `PURPUROX_3_22_0_SURVEILLANCE_V41` |
+| Build date | 2026-12-21 |
 | Language | LuaU (Roblox) |
-| Registered modules | 24 |
-| Menu sections | 7 + visual separator (Settings pinned at the bottom) |
-| Built-in documentation | 33 sheets FR/EN, 7 categories |
-| Companion lab | [`src/FlingPhysicsLab.lua`](src/FlingPhysicsLab.lua) |
+| Registered modules | 25 |
+| Menu sections | 8 + visual separator (Settings pinned at the bottom) |
+| Built-in documentation | 34 sheets FR/EN, 8 categories |
 
 <a id="en-purpose"></a>
 
@@ -485,21 +499,21 @@ Purpurox assumes no server protocol: actions stay local or strictly declared.
 
 | Area | What Purpurox provides |
 | --- | --- |
-| Modules | 24 registered modules across 7 navigation sections; independent activation, declared dependencies, recovery of a failed module. |
-| Documentation | Built-in documentation centre: 33 sheets in 7 categories, FR/EN search, detailed fields (utility, location, conditions, key parameters, limits), rebuilt live on language or theme change; right-click on a documented element (card, button, field, including MM2) → that single sheet with a back button to the original section. |
+| Modules | 25 registered modules across 8 navigation sections; independent activation, declared dependencies, recovery of a failed module. |
+| Documentation | Built-in documentation centre: 34 sheets in 8 categories, FR/EN search, detailed fields (utility, location, conditions, key parameters, limits), rebuilt live on language or theme change; double right-click on a documented element (two right-clicks on the same element within 0.40 s; card, button, field, including MM2 and School RP) → that single sheet with a back button to the original section. |
 | Themes | Dark (default) and light palettes defined in `Core.Config.UI.Palettes` (49 roles each) and copied into the shared `UI.Colors` table; live switch and persisted preference. |
 | ESP | Dedicated fixed palette — white for outline and text, rose-red for fill — kept outside theme palettes: switching dark ↔ light never retints it. |
-| Languages | Complete FR/EN interface (839 entries plus substitution rules for formatted texts); immediate switch, no reload. |
-| Disable all | Global lock: snapshot of the active state, all modules stopped, controls and shortcuts blocked, exact restore on release (`F8` stays available). |
+| Languages | Complete FR/EN interface (913 entries plus substitution rules for formatted texts); immediate switch, no reload. |
+| Disable all | Global lock: snapshot of the active state, all modules stopped, every control blocked — including in Settings (language, theme, sounds) — along with `F1`–`F7` and mouse holds, exact restore on release (`F8` and `F9` stay available). |
 | Preferences | Language and theme saved to `purpurox_preferences.txt` when the executor allows file writes; otherwise kept for the session. |
 | Diagnostics | Bounded logs, `App.GetDiagnostics()`, global `PURPUROXApp` handle, isolation of failed modules. |
-| Verification | 11 offline benches (810 checks) run with the Luau CLI, in addition to source compilation. |
+| Verification | Luau compilation of the source and the 3.22.0 offline behaviour harnesses (cursor controller 47/47, mini-POV 40/40, static checks 12/12), run outside the repository; no Roblox runtime. |
 
 <a id="en-modules"></a>
 
 ### Module organisation
 
-All 24 modules are registered with `Core.ModuleManager` along with their required services, dependencies and initial state. Each sheet in the built-in documentation centre (Documentation section) details utility, location, activation, conditions and limits; the summary below covers the essentials.
+All 25 modules are registered with `Core.ModuleManager` along with their required services, dependencies and initial state. Each sheet in the built-in documentation centre (Documentation section) details utility, location, activation, conditions and limits; the summary below covers the essentials.
 
 **Camera & aiming**
 
@@ -519,11 +533,11 @@ All 24 modules are registered with `Core.ModuleManager` along with their require
 **Perception**
 
 - **`ESP`** — AlwaysOnTop `Highlight` on each player; the **Info** button placed right of ESP independently adds or removes a `BillboardGui` (nickname, distance in studs, current / maximum health) without ever touching the Highlight, and remembers its preference. Fixed white + rose-red palette; MM2 roles, Admin/Mod, friends and the locked target each have their own colours.
-- **`Radar`** — circular 348 × 348 mini-map, range 30 to 350 studs (default 130), markers clamped to the disc, visual clustering, proximity alerts; colours follow the active theme.
+- **`Radar`** — movable circular 348 × 348 mini-map (discreet handle on the info bar, position remembered and clamped to the viewport), range 30 to 350 studs (default 130), markers clamped to the disc and visually clustered, proximity alerts, mouse-wheel zoom with a scale in studs; each marker is active and only shows its tooltip (nickname, or nickname + "+N" for a cluster) on hover, never for invisible players; no orientation arrow or permanent nicknames any more; colours follow the active theme.
 
 **Players**
 
-- **`PlayerList`** — instant search, live POV previews driven by the Spy camera mode (1st person at head height or 3rd person framing the whole character, each preview keeping its own orientation via held left-click + drag), verified roles and friends placed first; a single active selection at a time; a single click on a preview does nothing, only a double-click opens Spy.
+- **`PlayerList`** — instant search, live POV previews driven by the Spy camera mode (1st person at head height or 3rd person framing the whole character, each preview keeping its own orientation via held left-click + drag), verified roles and friends placed first; a single active selection at a time; a single click on a preview does nothing, only a double-click opens Spy. POV scenes are incremental (per-frame time budget, static scan shared per cell, continuous 3×3 terrain) and are actually released when off-screen, when the section is hidden or when the menu is closed.
 - **`Spectate`** — enables the real Spy mode on the targeted player (double-click on a POV preview), independently of other modules; its `1ST PERS.` / `3RD PERS.` buttons also drive every preview in the player list.
 - **`Follow`** — keeps the local character behind the selected player every frame (`RenderStepped`).
 - **`Invisibility`** — applies part and decal transparency with a non-blocking initial pulse and a controlled vertical offset.
@@ -532,6 +546,10 @@ All 24 modules are registered with `Core.ModuleManager` along with their require
 
 - **`MM2`** — detects the game (GameId, PlaceId, structure), colours Murderer, Sheriff and GunDrop in the ESP and locks the section outside MM2. Auto Gun Pickup suspends invisibility, collects the weapon and restores the position.
 - **`Fling`** — unanchored local body teleported into contact with the target (any distance) with extreme rotation of the local `HumanoidRootPart` (`AngularVelocity` constraint) to send the target flying, then returns to origin, where the local `HumanoidRootPart` is kept **unanchored** and re-pinned to its origin with zeroed velocities every 20 ms for 0.4 to 1.25 s after the sequence.
+
+**School RP #FR**
+
+- **`SchoolRP`** — section independent from MM2, off by default, active in School RP #FR (PlaceId 91529690383503): red ESP (outline + fill) for confirmed and visible supervisory roles (Supervisor, Principal, CPE, Secretary, Director), discreet red dot for confirmed but non-visible roles (invisible or incomplete state), no marker for uncertain matches. Detection relies only on client-replicated data (Team, player/team/character attributes, StringValue, leaderstats), never on nickname or DisplayName; visibility is evaluated by `Core.PlayerProbe` (four states: Visible, Invisible, Incomplete, Unavailable) with a 2.5 s role cache invalidated by events.
 
 **Diagnostics & session**
 
@@ -542,7 +560,7 @@ All 24 modules are registered with `Core.ModuleManager` along with their require
 
 **Interaction**
 
-- **`Hotkeys`** — F1–F8 and mouse holds; F3 goes through `ContextActionService`; F8 stays active under Disable all.
+- **`Hotkeys`** — F1–F9 and mouse holds; F3 goes through `ContextActionService`; F9 toggles Disable all (through `ContextActionService`, priority binding, menu open or closed); F8 and F9 stay active under Disable all; the G key is no longer tied to invisibility.
 - **`ChatSender`** — free message, single send or loop, quick messages; 200 characters maximum; uses the experience's official chat.
 - **`EmotesSystem`** — silent engine driving the Roblox wheel (`EmotesWheel`): paginated catalogue, favourites, search, wheel themes, HUD editor; exposed through a public API (`PlayEmoteById`, `ToggleFavoriteItem`, `GetCurrentPageItems`, `GetThemeNames`, `GetState`, …).
 
@@ -565,15 +583,16 @@ The code is organised into three layers — `Core` (services), `UI` (interface) 
 | `Core.EventBus` | events, duplicate guard, per-module unsubscribe |
 | `Core.StateStore` | shared reactive state |
 | `Core.RoleInspector` | MM2 role inspection |
+| `Core.PlayerProbe` | client-side visibility probing (reliable root, part transparency, effects) |
 | `Core.ModuleManager` | registration, dependency order, lifecycle, recovery |
 | `Core.Preferences` | persisted preferences (`purpurox_preferences.txt`) |
 | `Core.Theme` | centralised palettes, live application, `Theme:Changed` event |
 | `Core.Localization` | FR→EN dictionary, `T`/`Translate`/`TranslateTo`/`SetLanguage`/`RefreshGui`, `Locale:Changed` event |
-| `Core.AllOff` | global Disable-all lock: snapshot, activation, restore |
-| `Core.Documentation` | registry of the 33 bilingual sheets |
-| `UI.Feedback` / `UI.MainMenu` | sounds, notifications, menu construction, theme/language refresh |
+| `Core.AllOff` | global Disable-all lock: snapshot, activation, locking of every control, restore |
+| `Core.Documentation` | registry of the 34 bilingual sheets |
+| `UI.Feedback` / `UI.MainMenu` | sounds, notifications, menu construction, theme/language refresh, menu cursor controller |
 
-`App.Bootstrap()` runs: Runtime → Environment → config validation → services → UI → registration of the 24 modules → `InitAll`.
+`App.Bootstrap()` runs: Runtime → Environment → config validation → services → UI → registration of the 25 modules → `InitAll`.
 
 #### Module contract
 
@@ -621,7 +640,21 @@ The `Core.Localization` dictionary maps each French source text to its English t
 
 #### Disable all
 
-`Core.AllOff` captures an exact snapshot of active modules and options, stops the modules, greys out controls and blocks shortcuts. `F8` is processed before the lock and therefore always stays available; `F1`–`F7` and mouse holds are ignored. On release, the snapshot is restored; speed and language are preserved.
+`Core.AllOff` captures an exact snapshot of active modules and options, stops the modules, greys out and locks every control — including in the Settings section (language, theme, sounds), whose handlers are guarded by `Core.AllOff.IsActive()` — and blocks shortcuts. `F8` and `F9` are processed before the lock and therefore always stay available (`F9` toggles the lock through `ContextActionService`, menu open or closed); `F1`–`F7` and mouse holds are ignored. Section navigation, Documentation, the reactivation button, moving and closing the menu, and scrolling remain possible. On release, the snapshot is restored; speed and language are preserved.
+
+#### Cursor controller (F8 menu)
+
+`UI.MainMenu` drives `UserInputService.MouseBehavior` and `MouseIconEnabled` when the menu opens and closes. On open (`Menu.Open`), the real state is captured **once** and the mouse is released immediately (`MouseBehavior.Default`, visible icon), even when the game enforces Mouse Lock; while the menu stays open, that free state is reasserted every frame through `RunService:BindToRenderStep("PC_MenuCursorHold", Enum.RenderPriority.Last.Value, …)` (with a `RenderStepped` fallback) and through the `GetPropertyChangedSignal` signals of both properties. On close (`Menu.Close`) or menu destruction, the original capture (`LockCenter`, `Default`, `LockCurrentPosition` and icon state) is restored as-is, only when the current value differs. `Menu.GetCursorState()` exposes the state for diagnostics.
+
+#### Mini-POV (player list previews)
+
+`Modules.PlayerList` updates the preview `ViewportFrame`s with a time-budgeted scheduler: `1.8 ms` of Lua work per frame (`0.8 ms` when the host drops below ~29 FPS), adaptive deadlines per preview (30 ms for 1–2 cards, up to 125 ms beyond 14, lengthened under load), selected card and pending creations first, maximum deadline `1.9 ×` the interval to avoid starvation.
+
+- **Incremental scenes**: static scenery and the character list are rescanned only when due (movement ≥ 8 studs, target or perspective change, periodic refresh); in between, only the `CFrame`s of dynamic proxies are compared and written.
+- **Shared static cache**: one `GetPartBoundsInRadius` query per 24-stud cell (36-stud margin, 2.5 s TTL, 24 entries) is reused by all nearby previews; characters are excluded.
+- **Terrain**: continuous 3×3 grid of 16-stud tiles, same number of raycasts as before, no gap between tiles.
+- **Lifecycle**: proxies, tiles and queues are released when the menu closes, when the Players section is hidden, after 3 s off-screen or filtered, or as soon as the target character is missing; the scene rebuilds when it returns.
+- **Diagnostics**: `Mod.GetDiagnostics()` exposes `spyPoolSize`, `releasedPreviews`, `pendingProxies`, `staticScanCacheEntries` and `povScheduler`. The "FPS" shown per preview measures the Lua refresh rate of the scene, not GPU rendering.
 
 #### Lifecycle and diagnostics
 
@@ -629,25 +662,18 @@ The `Core.Localization` dictionary maps each French source text to its English t
 
 Every written identifier carries the Purpurox name: runtime key `__PURPUROX_RUNTIME_V4`, global handle `PURPUROXApp`, attribute `PC_ScriptTag="PURPUROX"`, instance and remote names, RenderStep names, `[PURPUROX]` logs. Markers left by earlier versions are accepted for reading only during cleanup, then replaced by the current names.
 
-#### Verification tools
+#### Verification
 
-Each bench is a standalone script (`tools/test-*.sh`) that loads the real source, runs it against simulated Roblox APIs and checks precise behaviour.
+The repository ships no test benches or logs (`tools/` and `test-results/` are not part of this archive). The 3.22.0 pass was verified offline, without a Roblox runtime:
 
-| Bench | Scope | Checks |
+| Check | Scope | Result |
 | --- | --- | --- |
-| `test-theme` | palettes, dark fallback, adding a palette, fixed ESP | 133 |
-| `test-walkspeed-flight` | Flight / WalkSpeed interaction: ground speed, on/off flight cycles, mid-flight change, Disable all, respawn, single source of truth, safety net | 37 |
-| `test-purpurox` | documentation, localisation, identity, version, Flight / WalkSpeed separation | 219 |
-| `test-flinglab-static` | Fling lab: core, guards, bounds | 112 |
-| `test-fling3` | targeted Fling (rotating contact, unanchored, any distance, unanchored hold at origin after the sequence) and related UI | 86 |
-| `test-fling-contact` | Fling behaviour: target at 39.2 then 200 studs, `AngularVelocity` constraint, unanchored, origin restored, unanchored hold at origin absorbing residual impulses, stop, new sequence during the hold, no target writes | 53 |
-| `test-mm2autoaim` | MM2 and Aimbot | 58 |
-| `test-hover` | unified hover without size changes | 53 |
-| `test-emotes` | emotes engine API | 30 |
-| `test-radar` | radar structure and logic | 24 |
-| `test-refonte` | Core services and UI | 18 |
+| Compilation | `luau-compile --binary src/Purpurox.lua` | OK |
+| Cursor controller harness | F8 cursor release and restore against simulated APIs (outside the repository, not distributed) | 47 / 47 |
+| Mini-POV harness | scheduler, incremental sync, shared cache, terrain and scene release on a simulated engine (outside the repository, not distributed) | 40 / 40 |
+| Static checks | version, per-frame budget, static cache, 3×3 terrain, diagnostics, documentation | 12 / 12 |
 
-Source compilation comes on top of these benches (`luau-compile src/PURPUROX.lua`, `luau-compile src/FlingPhysicsLab.lua`). No bench replaces an in-game check.
+These harnesses do not replace an in-game check.
 
 <a id="en-compatibility"></a>
 
@@ -663,19 +689,17 @@ Source compilation comes on top of these benches (`luau-compile src/PURPUROX.lua
 
 ### Installation and usage
 
-The main source is [`src/PURPUROX.lua`](src/PURPUROX.lua). Fetching it from the `main` branch requires `game:HttpGet` and `loadstring`:
+The main source is [`src/Purpurox.lua`](src/Purpurox.lua); it is the only file to load. Fetching it from the `main` branch requires `game:HttpGet` and `loadstring`:
 
 ```lua
 loadstring(game:HttpGet("https://raw.githubusercontent.com/sagishit/Purpurox/refs/heads/main/src/Purpurox.lua"))()
 ```
 
-The [`src/FlingPhysicsLab.lua`](src/FlingPhysicsLab.lua) lab is standalone and loaded separately; it is not part of the main menu.
-
 Use Purpurox only in an experience you own or have explicit permission to use it in.
 
 #### Interface
 
-The menu registers seven navigation sections plus a visual separator; **Settings is pinned at the bottom**.
+The menu registers eight navigation sections plus a visual separator; **Settings is pinned at the bottom**. Only the Settings section keeps an icon (⚙); the other tabs show their label only.
 
 | Internal ID | Label (FR / EN) | Role |
 | --- | --- | --- |
@@ -683,11 +707,12 @@ The menu registers seven navigation sections plus a visual separator; **Settings
 | `players` | Joueur / Player | Player list, live POV previews, Spy mode, KILL action |
 | `chat` | Tchat / Chat | Free message, single send or loop, quick messages |
 | `server_scan` | Scan serveur / Server scan | Client-observable diagnostics and defensive detection |
-| `commands` | Documentation / Documentation | Bilingual documentation centre (33 sheets, search) |
+| `commands` | Documentation / Documentation | Bilingual documentation centre (34 sheets, search) |
 | `mm2` | MM2 / MM2 | MM2 role ESP, Gun Drop, Auto Gun Pickup |
+| `schoolrp` | School RP #FR / School RP #FR | Supervisory role ESP (supervisors, management), independent from MM2 |
 | `settings` | Paramètres / Settings *(pinned)* | Language, theme, Disable all, interface sounds, saved preferences |
 
-The `commands` section hosts the documentation centre: 33 sheets across 7 categories (general 3, movement 5, players 7, radar_esp 5, mm2 5, hotkeys 1, settings 7), with FR/EN search and live rebuilding on language or theme change.
+The `commands` section hosts the documentation centre: 34 sheets across 8 categories (general 3, movement 5, players 7, radar_esp 5, mm2 5, schoolrp 1, hotkeys 1, settings 7), with FR/EN search and live rebuilding on language or theme change. A double right-click on a documented element opens the matching sheet directly.
 
 #### Keyboard shortcuts
 
@@ -700,7 +725,10 @@ The `commands` section hosts the documentation centre: 33 sheets across 7 catego
 | `F5` | Toggle Flight |
 | `F6` | Toggle Radar |
 | `F7` | Toggle Click-TP |
-| `F8` | Open or close the menu (always available, even under Disable all) |
+| `F8` | Open or close the menu (always available, even under Disable all); releases the cursor immediately and restores the Mouse Lock state on close |
+| `F9` | Toggle Disable all (menu open or closed, through `ContextActionService`, stays active while locked) |
+| Drag the radar handle | Move the radar (position remembered) |
+| Mouse wheel on the radar | Zoom in / out |
 | Right mouse hold | Aimbot hold state |
 | Left mouse hold | Click-TP hold |
 
@@ -763,21 +791,24 @@ These values live in `Core.Config.ESP.Colors` and stay fixed regardless of the t
 | Flight | 10–1000, default 50 |
 | Jump power | 50–500, fallback 50; always-active module, numeric presets: normal value detected on the Humanoid (`JumpPower` on load) then 75, 100, 150, 250 |
 | Field of view | 40–120, default 70 |
-| Radar | range 30–350, default 130; diameter 348; up to 24 tracked targets |
+| Radar | range 30–350, default 130; diameter 348; up to 24 tracked targets; movable, position remembered; mouse-wheel zoom in steps of 15 |
 | Chat | 200 characters per message |
 | MM2 | Murderer, Sheriff and GunDrop ESP enabled; Auto Gun Pickup and Click-TP off at load; Auto Gun Pickup locked for the local Murderer, Aimbot locked without the Gun |
+| School RP #FR | Supervisory role ESP off at load (PlaceId 91529690383503) |
 
 <a id="en-limitations"></a>
 
 ### Security and limitations
 
 - **Authorised use only** — Purpurox is an independent project, not affiliated with Roblox Corporation. Use it only in an experience you own or are authorised to use it in, and at your own risk.
-- **Off-game verification** — this release is verified through Luau compilation and offline benches; actual theme rendering, keyboard/mouse input, file persistence and server behaviour remain to be confirmed in Roblox.
+- **Off-game verification** — this release is verified through Luau compilation and offline harnesses; actual theme rendering, keyboard/mouse input (including F9 versus the Roblox console), Mouse Lock, GPU smoothness of the POV previews, file persistence and server behaviour remain to be confirmed in Roblox.
 - **Server scan** — the scan only shows what the client can observe; it cannot establish a server's private implementation.
 - **Remote synchronisation** — a `RemoteEvent` with an expected name may not match any compatible server handler.
 - **Preferences** — file persistence depends on the executor's capabilities; otherwise choices stay session-only.
 - **Jump power** — relies on `Humanoid.JumpPower` versus `JumpHeight` and on possible server-side rewrites; if `UseJumpPower` is `false` or `JumpPower` is not numeric, the displayed normal value falls back to 50.
-- **Single file** — no lazy loading is possible; self-containment has the cost of file size (~36,000 lines).
+- **Single file** — no lazy loading is possible; self-containment has the cost of file size (~40,000 lines).
+- **POV previews** — the 1.8 ms budget bounds Lua CPU time per frame, not the GPU cost of rendering the `ViewportFrame`s (proportional to the number of visible previews and proxies per scene); the FPS shown per preview measures the Lua refresh rate of the scene.
+- **School RP #FR** — detection relies only on client-replicated data; the exact role mechanism of School RP #FR cannot be verified outside the game, and partial matches show no marker.
 - **Internal logs** — some diagnostic messages remain in French; they are not shown in the UI.
 
 <a id="en-versions"></a>
@@ -788,10 +819,10 @@ Versioning follows SemVer (`MAJOR.MINOR.PATCH`) plus a build channel. `Version`,
 
 | Field | Current value |
 | --- | --- |
-| Version | `3.18.0` |
+| Version | `3.22.0` |
 | Channel | `surveillance` |
-| Signature | `PURPUROX_3_18_0_SURVEILLANCE_V37` |
-| Build date | 2026-12-16 |
+| Signature | `PURPUROX_3_22_0_SURVEILLANCE_V41` |
+| Build date | 2026-12-21 |
 | Runtime key | `__PURPUROX_RUNTIME_V4` |
 
 Every identifier written by the script carries the Purpurox name. Markers left by earlier versions (runtime key, global handle, instance tag, RenderStep, notification and remote names) are recognised for reading only, then cleaned up at startup or replaced by the current names.
@@ -804,10 +835,12 @@ Version-by-version details are recorded in [`CHANGELOG.md`](CHANGELOG.md). Recen
 
 | Version | Main contribution |
 | --- | --- |
-| `3.18.0` | Centralised dark + light palettes, fixed ESP palette, Purpurox identity on every written identifier |
+| `3.22.0` | Mini-POV: per-frame time-budgeted scheduler, incremental scenes, shared static cache, 3×3 terrain, release of scenes when off-screen or when the menu is closed |
+| `3.21.0` | F8 menu: immediate cursor release even under Mouse Lock and faithful restore on close |
+| `3.19.0` | Real global lock (every control, including Settings), F9, simplified movable radar, double right-click documentation, School RP #FR module |
+| `3.18.0` | Centralised dark + light palettes, fixed ESP palette, Purpurox identity on every written identifier, Info button in ESP, 1st/3rd-person POV previews |
+| `3.17.0` | Theme overhaul (centralised dark + light palettes), fixed ESP palette |
 | `3.16.0` | Bilingual built-in documentation, full localisation, themes, Disable all, beta Jump power |
-| `3.15.0` | Targeted Fling: the target flies, never the local player |
-| `3.14.0` | Extended radar and MM2/Aimbot benches |
 
 <a id="en-more"></a>
 
@@ -815,12 +848,9 @@ Version-by-version details are recorded in [`CHANGELOG.md`](CHANGELOG.md). Recen
 
 | Path | Content |
 | --- | --- |
-| [`src/PURPUROX.lua`](src/PURPUROX.lua) | full application: Core, UI, 24 modules, built-in documentation |
-| [`src/FlingPhysicsLab.lua`](src/FlingPhysicsLab.lua) | standalone lab for the physics of Fling |
-| [`docs/architecture.md`](docs/architecture.md) | service map, module contract, extension guide |
+| [`src/Purpurox.lua`](src/Purpurox.lua) | full application: Core, UI, 25 modules, built-in documentation (34 sheets) |
+| [`docs/architecture.md`](docs/architecture.md) | service map, module contract, extension guide, F8 cursor controller, mini-POV |
 | [`CHANGELOG.md`](CHANGELOG.md) | versioned history |
-| [`tools/`](tools) | 10 offline verification benches and their `.sh` launchers |
-| [`test-results/`](test-results) | logs from the latest runs |
 
 - **Extending the project** — adding a module, a documentation sheet or a translated string follows a procedure described in `docs/architecture.md`.
 - **Licence** — no explicit licence is provided in this repository.
@@ -828,4 +858,4 @@ Version-by-version details are recorded in [`CHANGELOG.md`](CHANGELOG.md). Recen
 
 ---
 
-**Purpurox** · LuaU · 3.18.0 · `PURPUROX_3_18_0_SURVEILLANCE_V37`
+**Purpurox** · LuaU · 3.22.0 · `PURPUROX_3_22_0_SURVEILLANCE_V41`
