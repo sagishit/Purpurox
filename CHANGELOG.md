@@ -2,6 +2,20 @@
 
 All notable project changes are recorded here.
 
+## 2026-12-21 — Menu F8 : libération immédiate du curseur et restauration fidèle du Mouse Lock (3.21.0 / V40)
+
+- **Version** : `3.21.0` / `PURPUROX_3_21_0_SURVEILLANCE_V40` / BuildDate 2026-12-21 (en-tête du source et `App`).
+- **Problème** : aucune gestion de `UserInputService.MouseBehavior` / `MouseIconEnabled` n'existait ; si le jeu imposait un Mouse Lock (shift lock, caméra, scripts tiers), la souris restait capturée à l'ouverture du menu et le curseur ne pouvait pas cliquer les éléments.
+- **Contrôleur de curseur (`UI.MainMenu`)** : état `cursorLock` (`active`, `restoring`, `captured`, `bound`, `fallbackConn`, `reassertCount`) et helpers `readCursorSnapshot`, `enforceCursorFree`, `onCursorPropertyChanged`, `bindCursorGuards`, `startCursorRelease`, `stopCursorRelease`.
+  - **Ouverture (`Menu.Open`)** : `startCursorRelease()` est appelé juste après le garde d'entrée, avant `StateStore.Set("menuOpen", true)` et l'affichage du panneau. L'état réel (`MouseBehavior` + `MouseIconEnabled`) est capturé **une seule fois** (tant que `captured` est renseigné, aucune nouvelle capture), puis `MouseBehavior.Default` et `MouseIconEnabled = true` sont appliqués immédiatement (aucune écriture si l'état est déjà libre).
+  - **Maintien** : tant que le menu est ouvert, l'état libre est réaffirmé à chaque frame via `RunService:BindToRenderStep("PC_MenuCursorHold", Enum.RenderPriority.Last.Value (2000), …)` (après la caméra), avec repli `RenderStepped:Connect` si le bind échoue, et réaction immédiate aux réécritures par `GetPropertyChangedSignal("MouseBehavior")` / `("MouseIconEnabled")` (connexions via `Core.Diagnostics.SafeConnect` attachées au Maid du menu dans `Menu.Init`). Un drapeau `restoring` neutralise les signaux provoqués par nos propres écritures.
+  - **Fermeture (`Menu.Close`)** : `stopCursorRelease(true)` après `releasePreviewOrbit(true)` et avant `StateStore.Set("menuOpen", false)` : retrait du binding et du repli, effacement de la capture, puis réapplication de la capture d'origine uniquement si la valeur courante diffère (LockCenter → LockCenter, Default → Default, LockCurrentPosition → LockCurrentPosition, icône identique). `Menu.Destroy` restaure de la même façon si le menu était encore ouvert. Un cycle fermé → ouvert → fermé répété recapte proprement à chaque ouverture.
+  - **Diagnostic** : `Menu.GetCursorState()` (sans exposer les références internes).
+- **Documentation** : fiche F8 (FR) et deux entrées du dictionnaire EN mises à jour (libération de la souris à l'ouverture, restauration à la fermeture) ; `docs/architecture.md` complété.
+- **Inchangé** : `F8` et les autres raccourcis (`F8` reste traité avant le verrou `allOffLocked`), thèmes, mode Tout désactiver, modules caméra/déplacement menu fermé.
+- **Vérifications** (hors ligne, Luau CLI, aucun runtime Roblox) : compilation `src/Purpurox.lua` OK ; harnais comportemental du contrôleur 47/47 (libération immédiate, garde contre re-verrouillage par signal et par frame, restauration `LockCenter`, `Default` sans écriture inutile, `LockCurrentPosition`, 5 cycles + double ouverture, `start` idempotent, repli `RenderStepped`, UIS absent) ; 31 contrôles statiques d'intégration (ordre des appels dans `Menu.Open`/`Close`/`Init`/`Destroy`, priorité, binding, `F8` avant `allOffLocked`, version, fiches FR/EN). Un bug a été corrigé pendant les tests : la capture de `MouseIconEnabled = false` était transformée en `nil` par `and icon or nil`.
+- **Limites** : pas de runtime Roblox ici — le comportement réel du Mouse Lock en jeu (shift lock, scripts tiers qui réécrivent en boucle ou hors `UserInputService.MouseBehavior`, caméra, focus fenêtre, clics GUI réels) reste à confirmer en jeu.
+
 ## 2026-12-20 — Verrou global réel, F9, radar simplifié déplaçable, aperçus sans contour violet, documentation par double-clic droit (3.19.0 / V38)
 
 - **Version** : `3.19.0` / `PURPUROX_3_19_0_SURVEILLANCE_V38` / BuildDate 2026-12-20.
