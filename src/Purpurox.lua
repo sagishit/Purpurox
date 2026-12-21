@@ -11,9 +11,9 @@
                         RuntimeKey, handle global PURPUROXApp, PC_ScriptTag,
                         MenuName, RadarName, remotes, noms de bindings,
                         BuildSignature, logs internes)
-      Version         : 3.21.0         (SemVer : MAJOR.MINOR.PATCH)
+      Version         : 3.22.0         (SemVer : MAJOR.MINOR.PATCH)
       Canal           : surveillance
-      BuildSignature  : PURPUROX_3_21_0_SURVEILLANCE_V40
+      BuildSignature  : PURPUROX_3_22_0_SURVEILLANCE_V41
       Date de build   : 2026-12-20
       RuntimeKey      : __PURPUROX_RUNTIME_V4
 
@@ -107,9 +107,9 @@
 -- Historique complet : CHANGELOG.md (racine du depot, fichier separe).
 -- ============================================================================
 local App = {
-    Version = "3.21.0",
+    Version = "3.22.0",
     BuildChannel = "surveillance",
-    BuildSignature = "PURPUROX_3_21_0_SURVEILLANCE_V40",
+    BuildSignature = "PURPUROX_3_22_0_SURVEILLANCE_V41",
     BuildDate = "2026-12-21",
     RuntimeKey = "__PURPUROX_RUNTIME_V4",
     -- Les anciennes cles restent presentes (lecture/nettoyage seulement) : sans
@@ -2607,6 +2607,7 @@ Core.Localization = (function()
         ["Double-clic sur l'aperçu POV (re-double-clic ou « QUITTER SPY » pour sortir) · glisser 3e pers. pour orienter la caméra"] = "Double-click the POV preview (double-click again or “QUIT SPY” to exit) · drag in 3rd person to rotate the camera",
         ["1 clic sur la carte pour sélectionner/désélectionner exclusivement ; double-clic sur l'aperçu pour lancer ou basculer le mode Spy."] = "Single click on the card to exclusively select/deselect; double-click the preview to start or toggle Spy mode.",
         ["Double-cliquer sur le joueur déjà espionné ou cliquer sur « QUITTER SPY » dans l'en-tête."] = "Double-click the already spied player or click “QUIT SPY” in the header.",
+        ["Chaque aperçu conserve sa propre orientation 3e personne ; l'état de sélection et l'état Spy restent visuellement et logiquement distincts même pour les joueurs locaux de test (UserId <= 0). Rendu optimisé : budget temps par frame, relevé statique partagé par cellule, listes incrémentales et libération réelle des scènes hors écran ou menu fermé."] = "Each preview keeps its own 3rd-person orientation; selection state and Spy state stay visually and logically distinct even for local test players (UserId <= 0). Optimized rendering: per-frame time budget, static scan shared per cell, incremental lists and real release of scenes when off-screen or when the menu is closed.",
         ["Chaque aperçu conserve sa propre orientation 3e personne ; l'état de sélection et l'état Spy restent visuellement et logiquement distincts même pour les joueurs locaux de test (UserId <= 0)."] = "Each preview keeps its own 3rd-person orientation; selection state and Spy state remain visually and logically distinct even for local test players (UserId <= 0).",
         ["Barre de recherche des joueurs"] = "Player search bar",
         ["Filtre dynamiquement et sans latence la liste des joueurs par pseudonyme (nom et nom d'affichage), sans détruire ni reconstruire les cartes."] = "Dynamically filters the player list by nickname (name and display name) with no latency and without destroying or rebuilding cards.",
@@ -5804,7 +5805,7 @@ Core.Documentation = (function()
         activation = "1 clic sur la carte pour sélectionner/désélectionner exclusivement ; double-clic sur l'aperçu pour lancer ou basculer le mode Spy.",
         deactivation = "Double-cliquer sur le joueur déjà espionné ou cliquer sur « QUITTER SPY » dans l'en-tête.",
         dependencies = "Modules.Spectate, Modules.PlayerList, Workspace.CurrentCamera, SoundService",
-        notes = "Chaque aperçu conserve sa propre orientation 3e personne ; l'état de sélection et l'état Spy restent visuellement et logiquement distincts même pour les joueurs locaux de test (UserId <= 0).",
+        notes = "Chaque aperçu conserve sa propre orientation 3e personne ; l'état de sélection et l'état Spy restent visuellement et logiquement distincts même pour les joueurs locaux de test (UserId <= 0). Rendu optimisé : budget temps par frame, relevé statique partagé par cellule, listes incrémentales et libération réelle des scènes hors écran ou menu fermé.",
     })
     registerEntry({
         id = "player_search",
@@ -21199,9 +21200,29 @@ Modules.PlayerList = (function()
             -- Orientation propre de l'aperçu en 3e personne (orbite autour du personnage)
             camYawOffset = 0,
             camPitchOffset = 0,
+            -- Listes de travail incrémentales (évitent les parcours/allocations par frame)
+            dynamicSources = {},
+            staticSources = {},
+            desiredSet = {},
+            pendingQueue = {},
+            pendingHead = 1,
+            pendingCount = 0,
+            lastTargetChar = nil,
+            lastPerspective = nil,
+            overlapParams = nil,
+            rayParams = nil,
+            rayFilter = nil,
+            -- Cycle de vie et planification
+            released = true,
+            workMs = 0,
+            offScreenSince = 0,
+            dueAt = 0,
         }
     end
 
+    -- Libère toutes les ressources du rendu POV (proxies, tuiles de terrain,
+    -- files et listes) et remet les mesures à zéro. Idempotent : peut être
+    -- appelé à chaque fermeture de menu, sortie d'écran ou destruction de carte.
     local function cleanupPovState(povState)
         if not povState then return end
         if povState.proxyBySource then
@@ -21220,17 +21241,30 @@ Modules.PlayerList = (function()
             end
             table.clear(povState.terrainTiles)
         end
-        if povState.cachedStaticSet then
-            table.clear(povState.cachedStaticSet)
-        end
+        if povState.cachedStaticSet then table.clear(povState.cachedStaticSet) end
+        if povState.dynamicSources then table.clear(povState.dynamicSources) end
+        if povState.staticSources then table.clear(povState.staticSources) end
+        if povState.desiredSet then table.clear(povState.desiredSet) end
+        if povState.pendingQueue then table.clear(povState.pendingQueue) end
+        povState.pendingHead = 1
+        povState.pendingCount = 0
         povState.lastSpatialScanAt = 0
         povState.lastTerrainScanAt = 0
         povState.lastTerrainOrigin = nil
         povState.lastLightingSyncAt = 0
         povState.lastOrigin = nil
         povState.lastTargetHeadCF = nil
+        povState.lastHeadMovedAt = 0
+        povState.lastTargetChar = nil
+        povState.lastPerspective = nil
+        povState.lastRenderAt = 0
+        povState.emaRenderInterval = nil
+        povState.emaSourceInterval = nil
         povState.renderFps = 0
         povState.sourceRateHz = 0
+        povState.released = true
+        povState.offScreenSince = 0
+        povState.dueAt = 0
     end
 
     local function findConnectedPlayerByUserId(userId)
@@ -21388,9 +21422,13 @@ Modules.PlayerList = (function()
                 return src:Clone()
             end)
             if okClone and cloned and cloned:IsA("BasePart") then
-                for _, desc in ipairs(cloned:GetDescendants()) do
-                    if not isAllowedVisualDescendant(desc) then
-                        pcall(function() desc:Destroy() end)
+                -- Parcours uniquement s'il existe des descendants (cas courant :
+                -- aucun, on évite alors l'allocation de GetDescendants).
+                if #cloned:GetChildren() > 0 then
+                    for _, desc in ipairs(cloned:GetDescendants()) do
+                        if not isAllowedVisualDescendant(desc) then
+                            pcall(function() desc:Destroy() end)
+                        end
                     end
                 end
                 proxy = cloned
@@ -21435,16 +21473,188 @@ Modules.PlayerList = (function()
     end
 
     local TERRAIN_SAMPLE_OFFSETS = {
+        Vector3.new(-14, 0, -14),
+        Vector3.new(0, 0, -14),
+        Vector3.new(14, 0, -14),
+        Vector3.new(-14, 0, 0),
         Vector3.new(0, 0, 0),
-        Vector3.new(12, 0, 0),
-        Vector3.new(-12, 0, 0),
-        Vector3.new(0, 0, 12),
-        Vector3.new(0, 0, -12),
-        Vector3.new(16, 0, 16),
-        Vector3.new(-16, 0, 16),
-        Vector3.new(16, 0, -16),
-        Vector3.new(-16, 0, -16),
+        Vector3.new(14, 0, 0),
+        Vector3.new(-14, 0, 14),
+        Vector3.new(0, 0, 14),
+        Vector3.new(14, 0, 14),
     }
+    local TERRAIN_TILE_SIZE = Vector3.new(16, 1.4, 16)
+    local TERRAIN_RAY_DOWN = Vector3.new(0, -48, 0)
+    local TERRAIN_DEFAULT_COLOR = Color3.fromRGB(92, 128, 86)
+    local TERRAIN_WATER_COLOR = Color3.fromRGB(62, 142, 205)
+    local terrainColorCache = {}
+
+    -- ========================================================================
+    -- Cache partagé des relevés statiques + tampons de travail réutilisés.
+    -- Plusieurs aperçus proches réutilisent le même relevé Workspace (cellule
+    -- de 24 studs, marge 36 studs, TTL 2,5 s) au lieu de refaire chacun leur
+    -- requête spatiale et leur tri. Les tampons évitent les allocations par frame.
+    -- ========================================================================
+    local STATIC_SCAN_CELL = 24
+    local STATIC_SCAN_MARGIN = 36
+    local STATIC_SCAN_TTL = 2.5
+    local STATIC_SCAN_CACHE_MAX = 24
+    local staticScanCache = {}
+    local staticScanCacheCount = 0
+    local allCharactersFilter = {}
+    local allCharactersFilterAt = -1
+    local topPartsScratch = {}
+    local topScoresScratch = {}
+    local nearCharsScratch = {}
+    local nearPlayersScratch = {}
+    local nearDistsScratch = {}
+
+    local function getAllCharactersFilter(now)
+        if (now - allCharactersFilterAt) < 0.5 then
+            return allCharactersFilter
+        end
+        allCharactersFilterAt = now
+        table.clear(allCharactersFilter)
+        local Players = ctx and ctx.Services.Players
+        if Players then
+            for _, p in ipairs(Players:GetPlayers()) do
+                local ch = p.Character
+                if ch and ch.Parent then
+                    allCharactersFilter[#allCharactersFilter + 1] = ch
+                end
+            end
+        end
+        return allCharactersFilter
+    end
+
+    local function getStaticScanBucket(origin, scanRadius, now)
+        local key = math.floor(origin.X / STATIC_SCAN_CELL) * 4096 + math.floor(origin.Z / STATIC_SCAN_CELL)
+        local bucket = staticScanCache[key]
+        if bucket and ((now - bucket.at) > STATIC_SCAN_TTL or bucket.radius < scanRadius) then
+            staticScanCache[key] = nil
+            staticScanCacheCount -= 1
+            bucket = nil
+        end
+        if bucket then return bucket end
+
+        local Workspace = ctx and ctx.Services.Workspace
+        if not Workspace then return nil end
+
+        local queryRadius = scanRadius + STATIC_SCAN_MARGIN
+        local params = OverlapParams.new()
+        params.FilterType = Enum.RaycastFilterType.Exclude
+        local chars = getAllCharactersFilter(now)
+        local exclude = table.create(#chars)
+        for i = 1, #chars do exclude[i] = chars[i] end
+        params.FilterDescendantsInstances = exclude
+        local okOverlap, candidates = pcall(Workspace.GetPartBoundsInRadius, Workspace, origin, queryRadius, params)
+        if not okOverlap or type(candidates) ~= "table" then return nil end
+
+        local parts, vols, count = {}, {}, 0
+        for i = 1, #candidates do
+            local part = candidates[i]
+            if part and part:IsA("BasePart") and part.Transparency < 0.96 then
+                local sz = part.Size
+                local vol = sz.X * sz.Y * sz.Z
+                if vol > 5000 then vol = 5000 end
+                count += 1
+                parts[count] = part
+                vols[count] = vol
+            end
+        end
+
+        if staticScanCacheCount >= STATIC_SCAN_CACHE_MAX then
+            table.clear(staticScanCache)
+            staticScanCacheCount = 0
+        end
+        bucket = { at = now, radius = scanRadius, parts = parts, vols = vols, count = count }
+        staticScanCache[key] = bucket
+        staticScanCacheCount += 1
+        return bucket
+    end
+
+    -- Échantillonnage du terrain : grille 3x3 de tuiles de 16 studs (continuité
+    -- visuelle sans trou entre les tuiles), paramètres de raycast réutilisés.
+    local function syncTerrainSamples(worldModel, povState, origin, now, terrainInterval)
+        local Workspace = ctx and ctx.Services.Workspace
+        local terrain = Workspace and Workspace.Terrain
+        if not terrain or not povState.terrainTiles then return end
+
+        local needTerrain = (povState.lastTerrainScanAt == 0)
+            or not povState.lastTerrainOrigin
+            or (origin - povState.lastTerrainOrigin).Magnitude >= 14
+            or (now - povState.lastTerrainScanAt) >= (terrainInterval or 1.1)
+        if not needTerrain then return end
+
+        povState.lastTerrainScanAt = now
+        povState.lastTerrainOrigin = origin
+
+        local params = povState.rayParams
+        if not params then
+            params = RaycastParams.new()
+            params.FilterType = Enum.RaycastFilterType.Include
+            povState.rayParams = params
+        end
+        if not povState.rayFilter then
+            povState.rayFilter = { terrain }
+        end
+        params.FilterDescendantsInstances = povState.rayFilter
+
+        local activeCount = 0
+        local oy = origin.Y
+        for idx = 1, #TERRAIN_SAMPLE_OFFSETS do
+            local offset = TERRAIN_SAMPLE_OFFSETS[idx]
+            local rayStart = Vector3.new(origin.X + offset.X, oy + 14, origin.Z + offset.Z)
+            local okRay, res = pcall(Workspace.Raycast, Workspace, rayStart, TERRAIN_RAY_DOWN, params)
+            if okRay and res and res.Instance == terrain then
+                activeCount += 1
+                local tile = povState.terrainTiles[activeCount]
+                if not tile or tile.Parent ~= worldModel then
+                    tile = Instance.new("Part")
+                    tile.Name = "TerrainTile_" .. tostring(activeCount)
+                    tile.Anchored = true
+                    tile.CanCollide = false
+                    tile.CanTouch = false
+                    tile.CanQuery = false
+                    tile.CastShadow = false
+                    tile.Size = TERRAIN_TILE_SIZE
+                    tile.TopSurface = Enum.SurfaceType.Smooth
+                    tile.BottomSurface = Enum.SurfaceType.Smooth
+                    tile.Parent = worldModel
+                    povState.terrainTiles[activeCount] = tile
+                end
+                local nrm = res.Normal or Vector3.new(0, 1, 0)
+                local up = (nrm.Magnitude > 0.01) and nrm.Unit or Vector3.new(0, 1, 0)
+                local refRight = math.abs(up:Dot(Vector3.new(1, 0, 0))) > 0.9 and Vector3.new(0, 0, 1) or Vector3.new(1, 0, 0)
+                local fwd = refRight:Cross(up).Unit
+                local right = up:Cross(fwd).Unit
+                tile.CFrame = CFrame.fromMatrix(res.Position - up * 0.7, right, up, -fwd)
+                local mat = res.Material
+                if tile.Material ~= mat then tile.Material = mat end
+                if mat == Enum.Material.Water then
+                    tile.Color = TERRAIN_WATER_COLOR
+                    tile.Transparency = 0.28
+                else
+                    tile.Transparency = 0
+                    local col = terrainColorCache[mat]
+                    if not col then
+                        local okCol, matCol = pcall(terrain.GetMaterialColor, terrain, mat)
+                        col = (okCol and matCol) or TERRAIN_DEFAULT_COLOR
+                        terrainColorCache[mat] = col
+                    end
+                    tile.Color = col
+                end
+            end
+        end
+
+        for i = #povState.terrainTiles, activeCount + 1, -1 do
+            local staleTile = povState.terrainTiles[i]
+            if staleTile and staleTile.Parent then
+                pcall(function() staleTile:Destroy() end)
+            end
+            povState.terrainTiles[i] = nil
+        end
+    end
 
     local function syncViewportLightingFromScene(worldModel, povState, now)
         local vp = worldModel and worldModel.Parent
@@ -21551,7 +21761,13 @@ Modules.PlayerList = (function()
         end
     end
 
-    -- Reconstruction POV haute fidélité par cache indexé + séparation personnages dynamiques / décor statique
+    -- Reconstruction POV par listes incrémentales :
+    --  - le décor statique et la liste des personnages ne sont réévalués qu'aux
+    --    échéances (déplacement >= 8 studs, changement de cible/perspective, délai) ;
+    --  - entre deux reconstructions, seuls les CFrames des personnages dynamiques
+    --    sont comparés/écrits (aucun GetDescendants, aucune requête spatiale) ;
+    --  - les nouveaux proxies sont créés par une file bornée (pas de pic par frame) ;
+    --  - si rien n'a changé et que la file est vide, l'appel reste minimal.
     local function syncWorldModelPOV(worldModel, vpCamera, povState, targetPlayer, options)
         if not worldModel or not worldModel.Parent or not vpCamera or not povState then
             return false, "Viewport indisponible"
@@ -21570,6 +21786,11 @@ Modules.PlayerList = (function()
         local povPart = head or root
 
         if not targetChar or not targetChar.Parent or not povPart then
+            -- Personnage absent/mort : on libère les proxies (aucun rendu fantôme
+            -- conservé dans le ViewportFrame) sans reconstruire tant que ça dure.
+            if not povState.released then
+                cleanupPovState(povState)
+            end
             povState.renderFps = 0
             povState.sourceRateHz = 0
             return false, "Signal indisponible\n(personnage absent)"
@@ -21638,40 +21859,70 @@ Modules.PlayerList = (function()
         local origin = povPart.Position
         local scanRadius = options.scanRadius or 85
         local maxStaticParts = options.maxStaticParts or 28
-        local maxDynamicPlayerParts = options.maxDynamicPlayerParts or 80
-        local spatialInterval = options.spatialRefreshInterval or 0.55
-        local maxNewPerTick = options.maxNewProxiesPerTick or 14
+        local maxDynamicPlayerParts = options.maxDynamicPlayerParts or 70
+        local spatialInterval = options.spatialRefreshInterval or 0.6
+        local maxNewPerTick = options.maxNewProxiesPerTick or 12
 
         if not options.skipTerrain then
-            syncTerrainSamples(worldModel, povState, origin, now, options.terrainInterval or 0.95)
+            syncTerrainSamples(worldModel, povState, origin, now, options.terrainInterval or 1.1)
         end
 
-        local desiredSet = {}
-        local characterFilter = {}
+        local charChanged = (povState.lastTargetChar ~= targetChar)
+        local perspectiveChanged = (povState.lastPerspective ~= perspective)
+        local movedEnough = (not povState.lastOrigin)
+            or ((origin - povState.lastOrigin).Magnitude >= 8)
+        local dynamicDue = (povState.lastSpatialScanAt == 0)
+            or movedEnough
+            or charChanged
+            or perspectiveChanged
+            or (now - povState.lastSpatialScanAt) >= spatialInterval
+        local staticDue = dynamicDue and not options.skipSpatial
+        local updatedStaticProxies = false
 
-        -- 1. Collecte rapide et précise des personnages proches (maillages/accessoires conservés)
-        if Players then
-            local nearPlayers = {}
-            for _, p in ipairs(Players:GetPlayers()) do
-                local ch = p.Character
-                if ch and ch.Parent then
-                    table.insert(characterFilter, ch)
-                    local pRoot = ch:FindFirstChild("HumanoidRootPart") or ch:FindFirstChild("Head")
-                    if pRoot then
-                        local d = (pRoot.Position - origin).Magnitude
-                        if d <= scanRadius then
-                            table.insert(nearPlayers, { player = p, char = ch, dist = d })
+        if dynamicDue then
+            local desiredSet = povState.desiredSet
+            local dynamicSources = povState.dynamicSources
+            local staticSources = povState.staticSources
+            local pendingQueue = povState.pendingQueue
+            table.clear(desiredSet)
+            table.clear(dynamicSources)
+            table.clear(pendingQueue)
+
+            -- 1. Personnages proches : tri par insertion par distance (sans
+            --    allocation), puis un seul parcours des descendants par personnage.
+            local nearCount = 0
+            if Players then
+                for _, p in ipairs(Players:GetPlayers()) do
+                    local ch = p.Character
+                    if ch and ch.Parent then
+                        local pRoot = ch:FindFirstChild("HumanoidRootPart") or ch:FindFirstChild("Head")
+                        if pRoot then
+                            local d = (pRoot.Position - origin).Magnitude
+                            if d <= scanRadius then
+                                nearCount += 1
+                                local j = nearCount
+                                while j > 1 and nearDistsScratch[j - 1] > d do
+                                    nearDistsScratch[j] = nearDistsScratch[j - 1]
+                                    nearCharsScratch[j] = nearCharsScratch[j - 1]
+                                    nearPlayersScratch[j] = nearPlayersScratch[j - 1]
+                                    j -= 1
+                                end
+                                nearDistsScratch[j] = d
+                                nearCharsScratch[j] = ch
+                                nearPlayersScratch[j] = p
+                            end
                         end
                     end
                 end
             end
-            table.sort(nearPlayers, function(a, b) return a.dist < b.dist end)
 
             local dynCount = 0
-            for _, item in ipairs(nearPlayers) do
+            for idx = 1, nearCount do
                 if dynCount >= maxDynamicPlayerParts then break end
-                local isSelfTarget = (item.player == targetPlayer)
-                for _, desc in ipairs(item.char:GetDescendants()) do
+                local itemChar = nearCharsScratch[idx]
+                local itemPlayer = nearPlayersScratch[idx]
+                local isSelfTarget = (itemPlayer == targetPlayer)
+                for _, desc in ipairs(itemChar:GetDescendants()) do
                     if dynCount >= maxDynamicPlayerParts then break end
                     if desc:IsA("BasePart") and desc.Transparency < 0.96 then
                         if desc.Name ~= "HumanoidRootPart" then
@@ -21683,99 +21934,186 @@ Modules.PlayerList = (function()
                                     skipOwnLensBlocker = true
                                 end
                             end
-                            if not skipOwnLensBlocker then
+                            if not skipOwnLensBlocker and not desiredSet[desc] then
                                 desiredSet[desc] = true
                                 dynCount += 1
+                                dynamicSources[dynCount] = desc
                             end
                         end
                     end
                 end
             end
-        end
 
-        -- 2. Cache spatial du décor statique (rafraîchi uniquement si déplacement > 8 studs ou délai expiré)
-        local needSpatial = (povState.lastSpatialScanAt == 0)
-            or not povState.lastOrigin
-            or (origin - povState.lastOrigin).Magnitude >= 8
-            or (now - povState.lastSpatialScanAt) >= spatialInterval
+            -- 2. Décor statique : relevé Workspace partagé par cellule + sélection
+            --    top-N par insertion bornée (aucun tri global, aucune table jetable).
+            if staticDue then
+                table.clear(staticSources)
+                local lookVec = povCFrame.LookVector
+                local scanRadiusSq = scanRadius * scanRadius
+                local bucket = getStaticScanBucket(origin, scanRadius, now)
+                local topCount = 0
+                if bucket then
+                    local parts = bucket.parts
+                    local vols = bucket.vols
+                    for i = 1, bucket.count do
+                        local part = parts[i]
+                        if part and part.Parent and part.Transparency < 0.96 then
+                            local pos = part.Position
+                            local dx = pos.X - origin.X
+                            local dy = pos.Y - origin.Y
+                            local dz = pos.Z - origin.Z
+                            local distSq = dx * dx + dy * dy + dz * dz
+                            if distSq <= scanRadiusSq then
+                                local dist = math.sqrt(distSq)
+                                local vol = vols[i]
+                                if vol >= 0.08 or dist < 18 then
+                                    local inv = (dist > 0.05) and (1 / dist) or 0
+                                    local dirDot = (dx * lookVec.X + dy * lookVec.Y + dz * lookVec.Z) * inv
+                                    local frustumBoost = (dirDot > 0.15) and 1.65 or ((dirDot > -0.2) and 1.1 or 0.65)
+                                    local score = ((vol + 28) * frustumBoost) / math.max(dist, 3.5)
+                                    if topCount < maxStaticParts then
+                                        topCount += 1
+                                        local j = topCount
+                                        while j > 1 and topScoresScratch[j - 1] < score do
+                                            topScoresScratch[j] = topScoresScratch[j - 1]
+                                            topPartsScratch[j] = topPartsScratch[j - 1]
+                                            j -= 1
+                                        end
+                                        topScoresScratch[j] = score
+                                        topPartsScratch[j] = part
+                                    elseif score > topScoresScratch[topCount] then
+                                        local j = topCount
+                                        while j > 1 and topScoresScratch[j - 1] < score do
+                                            topScoresScratch[j] = topScoresScratch[j - 1]
+                                            topPartsScratch[j] = topPartsScratch[j - 1]
+                                            j -= 1
+                                        end
+                                        topScoresScratch[j] = score
+                                        topPartsScratch[j] = part
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+                for i = 1, topCount do
+                    local part = topPartsScratch[i]
+                    staticSources[i] = part
+                    desiredSet[part] = true
+                end
+                updatedStaticProxies = true
+            else
+                -- Pas de nouveau relevé : on conserve le décor courant.
+                for i = 1, #staticSources do
+                    local part = staticSources[i]
+                    if part and part.Parent and part.Transparency < 0.96 then
+                        desiredSet[part] = true
+                    end
+                end
+            end
 
-        if needSpatial and not options.skipSpatial then
+            -- 3. Nettoyage ciblé des proxies sortis de l'ensemble voulu.
+            for src, proxy in pairs(povState.proxyBySource) do
+                if not desiredSet[src] or not src.Parent or not proxy or proxy.Parent ~= worldModel then
+                    if proxy and proxy.Parent then
+                        pcall(function() proxy:Destroy() end)
+                    end
+                    povState.proxyBySource[src] = nil
+                end
+            end
+
+            -- 4. File de création : uniquement les sources sans proxy valide.
+            local queued = 0
+            for i = 1, #dynamicSources do
+                local src = dynamicSources[i]
+                if povState.proxyBySource[src] == nil then
+                    queued += 1
+                    pendingQueue[queued] = src
+                end
+            end
+            for i = 1, #staticSources do
+                local src = staticSources[i]
+                if desiredSet[src] and povState.proxyBySource[src] == nil then
+                    queued += 1
+                    pendingQueue[queued] = src
+                end
+            end
+            povState.pendingHead = 1
+            povState.pendingCount = queued
+
             povState.lastSpatialScanAt = now
             povState.lastOrigin = origin
-            local Workspace = ctx and ctx.Services.Workspace
-            local collected = {}
-            if Workspace then
-                local okOverlap, candidates = pcall(function()
-                    local params = OverlapParams.new()
-                    params.FilterType = Enum.RaycastFilterType.Exclude
-                    params.FilterDescendantsInstances = characterFilter
-                    return Workspace:GetPartBoundsInRadius(origin, scanRadius, params)
-                end)
-                if okOverlap and type(candidates) == "table" then
-                    local lookVec = povCFrame.LookVector
-                    for _, part in ipairs(candidates) do
-                        if part and part:IsA("BasePart") and part.Transparency < 0.96 then
-                            local sz = part.Size
-                            local vol = math.min(sz.X * sz.Y * sz.Z, 5000)
-                            local delta = part.Position - origin
-                            local dist = delta.Magnitude
-                            if vol >= 0.08 or dist < 18 then
-                                local dirDot = (dist > 0.05) and lookVec:Dot(delta / dist) or 0
-                                local frustumBoost = (dirDot > 0.15) and 1.65 or ((dirDot > -0.2) and 1.1 or 0.65)
-                                local score = ((vol + 28) * frustumBoost) / math.max(dist, 3.5)
-                                table.insert(collected, { part = part, score = score })
-                            end
-                        end
+            povState.lastTargetChar = targetChar
+            povState.lastPerspective = perspective
+        end
+
+        -- 5. Création incrémentale bornée des proxies en attente (respecte la
+        --    limite par tick et, si fourni, l'échéancier temps réel du scheduler).
+        local createdThisTick = 0
+        local pendingQueue = povState.pendingQueue
+        local pendingHead = povState.pendingHead
+        local pendingTotal = #pendingQueue
+        local deadline = options.deadline
+        while pendingHead <= pendingTotal and createdThisTick < maxNewPerTick do
+            local src = pendingQueue[pendingHead]
+            pendingHead += 1
+            if src and src.Parent and povState.desiredSet[src] then
+                local existing = povState.proxyBySource[src]
+                if not existing or existing.Parent ~= worldModel then
+                    if existing and existing.Parent then
+                        pcall(function() existing:Destroy() end)
+                    end
+                    local proxy = buildProxyFromPart(src, worldModel)
+                    povState.proxyBySource[src] = proxy
+                    if proxy then
+                        createdThisTick += 1
                     end
                 end
             end
-
-            table.sort(collected, function(a, b)
-                return a.score > b.score
-            end)
-
-            table.clear(povState.cachedStaticSet)
-            local limit = math.min(#collected, maxStaticParts)
-            for i = 1, limit do
-                povState.cachedStaticSet[i] = collected[i].part
+            if createdThisTick > 0 and deadline and os.clock() >= deadline then
+                break
             end
         end
-
-        for _, staticPart in ipairs(povState.cachedStaticSet) do
-            if staticPart and staticPart.Parent and staticPart.Transparency < 0.96 then
-                desiredSet[staticPart] = true
-            end
+        povState.pendingHead = pendingHead
+        povState.pendingCount = math.max(0, pendingTotal - pendingHead + 1)
+        if pendingHead > pendingTotal then
+            table.clear(pendingQueue)
+            povState.pendingHead = 1
+            povState.pendingCount = 0
         end
 
-        -- 3. Nettoyage ciblé des proxies sortis du champ / supprimés
-        for src, proxy in pairs(povState.proxyBySource) do
-            if not desiredSet[src] or not src.Parent or not proxy or proxy.Parent ~= worldModel then
-                if proxy and proxy.Parent then
-                    pcall(function() proxy:Destroy() end)
-                end
-                povState.proxyBySource[src] = nil
-            end
-        end
-
-        -- 4. Mise à jour directe des proxies existants + création incrémentale bornée
-        local createdThisTick = 0
-        for src in pairs(desiredSet) do
+        -- 6. Mise à jour directe des proxies existants (comparaison avant écriture).
+        --    Les personnages bougent à chaque frame ; le décor statique n'est
+        --    réconcilié qu'après un nouveau relevé.
+        local dynamicSources = povState.dynamicSources
+        for i = 1, #dynamicSources do
+            local src = dynamicSources[i]
             local proxy = povState.proxyBySource[src]
             if proxy and proxy.Parent == worldModel then
-                if proxy.CFrame ~= src.CFrame then
-                    proxy.CFrame = src.CFrame
+                if src.Parent then
+                    if proxy.CFrame ~= src.CFrame then proxy.CFrame = src.CFrame end
+                    if proxy.Color ~= src.Color then proxy.Color = src.Color end
+                    if proxy.Transparency ~= src.Transparency then proxy.Transparency = src.Transparency end
+                else
+                    pcall(function() proxy:Destroy() end)
+                    povState.proxyBySource[src] = nil
                 end
-                if proxy.Color ~= src.Color then
-                    proxy.Color = src.Color
-                end
-                if proxy.Transparency ~= src.Transparency then
-                    proxy.Transparency = src.Transparency
-                end
-            elseif createdThisTick < maxNewPerTick then
-                povState.proxyBySource[src] = buildProxyFromPart(src, worldModel)
-                createdThisTick += 1
             end
         end
+        if updatedStaticProxies then
+            local staticSources = povState.staticSources
+            for i = 1, #staticSources do
+                local src = staticSources[i]
+                local proxy = povState.proxyBySource[src]
+                if proxy and proxy.Parent == worldModel and src.Parent then
+                    if proxy.CFrame ~= src.CFrame then proxy.CFrame = src.CFrame end
+                    if proxy.Color ~= src.Color then proxy.Color = src.Color end
+                    if proxy.Transparency ~= src.Transparency then proxy.Transparency = src.Transparency end
+                end
+            end
+        end
+
+        povState.released = false
 
         if not isAlive then
             return false, "Signal interrompu\n(cible hors combat)"
@@ -22224,6 +22562,28 @@ Modules.PlayerList = (function()
         Mod.RefreshActionButtons()
     end
 
+    -- ========================================================================
+    -- Planificateur des mini-POV : budget temps réel par frame, échéances
+    -- adaptatives (charge de l'hôte + nombre d'aperçus visibles), libération
+    -- réelle des scènes hors écran / menu fermé.
+    -- ========================================================================
+    local POV_FRAME_BUDGET_MS = 1.8
+    local POV_FRAME_BUDGET_STRESSED_MS = 0.8
+    local POV_OFFSCREEN_RELEASE_DELAY = 3.0
+    local povDueScratch = {}
+    local povOptionsScratch = {}
+    local visibleEntriesScratch = {}
+    local povSchedulerStats = { updates = 0, skipped = 0, workMsEma = 0, lastFrameUpdates = 0, budgetHits = 0 }
+
+    local function releaseAllPreviews()
+        for i = 1, #entries do
+            local ps = entries[i].povState
+            if ps and not ps.released then
+                cleanupPovState(ps)
+            end
+        end
+    end
+
     local function updateSurveillanceViewports(dt)
         if not ctx or not Core.Runtime.IsCurrentAlive(boundRuntimeId) then return end
         local clampedDt = math.clamp(dt or (1 / 60), 0.002, 0.25)
@@ -22239,15 +22599,19 @@ Modules.PlayerList = (function()
             end
         end
 
-        if ctx.State.Get("menuOpen") ~= true then return end
-
+        -- Menu fermé ou section Joueurs masquée : on libère réellement les
+        -- scènes POV (proxies, tuiles, files) au lieu de les laisser dormir.
         local el = UI.MainMenu.GetElements()
         local scroll = el.teleportScroll
         local playersContainer = scroll and scroll.Parent
-        if not playersContainer or not playersContainer.Visible then return end
+        if ctx.State.Get("menuOpen") ~= true or not playersContainer or not playersContainer.Visible then
+            releaseAllPreviews()
+            return
+        end
 
-        -- Grille du centre de surveillance (scaling adaptatif + culling + mini-aperçus toujours en 1re personne)
+        -- Grille du centre de surveillance (scaling adaptatif + culling + mini-aperçus)
         if #entries == 0 or not scroll or not scroll.Visible then
+            releaseAllPreviews()
             cardTelemetryTimer += clampedDt
             if cardTelemetryTimer >= 0.25 then
                 cardTelemetryTimer = 0
@@ -22256,9 +22620,11 @@ Modules.PlayerList = (function()
             return
         end
 
+        local now = os.clock()
         local scrollTop = scroll.AbsolutePosition.Y - 40
         local scrollBottom = scroll.AbsolutePosition.Y + scroll.AbsoluteSize.Y + 40
-        local visibleEntries = {}
+        local visibleEntries = visibleEntriesScratch
+        table.clear(visibleEntries)
         local selectedEntry = nil
         local selectedUid = ctx.State.Get("selectedUserId")
         local selectedPlayer = ctx.State.Get("selectedPlayer")
@@ -22268,6 +22634,7 @@ Modules.PlayerList = (function()
         local uniqueSpyEntry = resolveUniqueMatchingEntry(activeSpyTargetCheck, activeSpyUidCheck)
 
         for _, entry in ipairs(entries) do
+            local ps = entry.povState
             if entry.card and entry.card.Parent then
                 local isSel = (entry == uniqueSelEntry)
                 local isSpy = (entry == uniqueSpyEntry)
@@ -22276,14 +22643,28 @@ Modules.PlayerList = (function()
                     entry._lastSpyState = isSpy
                     entry.SetSelectedState(isSel, isSpy)
                 end
+                local isVisible = false
                 if entry.card.Visible then
                     local cy = entry.card.AbsolutePosition.Y
                     local ch = entry.card.AbsoluteSize.Y
-                    local isVisible = (cy + ch) >= scrollTop and cy <= scrollBottom
+                    isVisible = (cy + ch) >= scrollTop and cy <= scrollBottom
+                end
+                if isVisible then
+                    visibleEntries[#visibleEntries + 1] = entry
+                    if isSel then
+                        selectedEntry = entry
+                    end
+                end
+                if ps then
                     if isVisible then
-                        table.insert(visibleEntries, entry)
-                        if isSel then
-                            selectedEntry = entry
+                        ps.offScreenSince = 0
+                    elseif not ps.released then
+                        -- Carte hors écran ou masquée par le filtre : après un
+                        -- délai de grâce, sa scène POV est libérée (mémoire bornée).
+                        if ps.offScreenSince == 0 then
+                            ps.offScreenSince = now
+                        elseif (now - ps.offScreenSince) >= POV_OFFSCREEN_RELEASE_DELAY then
+                            cleanupPovState(ps)
                         end
                     end
                 end
@@ -22300,72 +22681,118 @@ Modules.PlayerList = (function()
             return
         end
 
-        local hostStressed = (emaFrameDt > 0.036)
-        local cardInterval
-        if visCount <= 3 and not hostStressed then
-            cardInterval = 0.022
-        elseif visCount <= 6 and not hostStressed then
-            cardInterval = 0.036
-        elseif visCount <= 12 and not hostStressed then
-            cardInterval = 0.062
+        -- Échéance cible : plus l'aperçu est seul, plus il est fluide ; sous
+        -- charge de l'hôte les échéances s'allongent sans jamais bloquer le jeu.
+        local hostStressed = (emaFrameDt > 0.034)
+        local targetInterval
+        if visCount <= 2 then
+            targetInterval = hostStressed and 0.055 or 0.030
+        elseif visCount <= 4 then
+            targetInterval = hostStressed and 0.075 or 0.045
+        elseif visCount <= 8 then
+            targetInterval = hostStressed and 0.105 or 0.066
+        elseif visCount <= 14 then
+            targetInterval = hostStressed and 0.135 or 0.095
         else
-            cardInterval = 0.095 + math.min(visCount, 40) * 0.0028
+            targetInterval = hostStressed and 0.170 or 0.125
         end
+        local maxInterval = targetInterval * 1.9
 
-        local spatialInterval = (visCount <= 4) and 0.45 or ((visCount <= 10) and 0.78 or 1.25)
-        local maxStaticParts = (visCount <= 4) and 34 or ((visCount <= 10) and 24 or 16)
-        local frameBudget = hostStressed and 1 or ((visCount <= 3) and 3 or ((visCount <= 9) and 3 or 2))
-        local now = os.clock()
-
-        local updatedEntries = {}
-        local usedSlots = 0
+        local spatialInterval = (visCount <= 4) and 0.55 or ((visCount <= 10) and 0.85 or 1.3)
+        local maxStaticParts, maxDynamicPlayerParts, scanRadius, maxNewPerTick
+        if visCount <= 3 and not hostStressed then
+            maxStaticParts, maxDynamicPlayerParts, scanRadius, maxNewPerTick = 36, 80, 85, 16
+        elseif visCount <= 8 and not hostStressed then
+            maxStaticParts, maxDynamicPlayerParts, scanRadius, maxNewPerTick = 26, 64, 80, 12
+        else
+            maxStaticParts, maxDynamicPlayerParts, scanRadius, maxNewPerTick = 16, 44, 68, 8
+        end
+        local budgetMs = hostStressed and POV_FRAME_BUDGET_STRESSED_MS or POV_FRAME_BUDGET_MS
+        local frameStart = now
+        local deadline = frameStart + budgetMs / 1000
 
         -- Mode de caméra sélectionné (1re / 3e personne) appliqué à tous les aperçus
         local previewPerspective = getPreviewCameraMode()
 
-        -- Priorité à la carte sélectionnée si visible et due (aperçu au mode courant)
-        if selectedEntry and selectedEntry.worldModel and selectedEntry.vpCamera and selectedEntry.povState then
-            if (now - selectedEntry.povState.lastRenderAt) >= (cardInterval * 0.78) then
-                local okSig, sigReason = syncWorldModelPOV(selectedEntry.worldModel, selectedEntry.vpCamera, selectedEntry.povState, selectedEntry.player, {
-                    maxStaticParts = math.min(maxStaticParts + 6, 40),
-                    maxDynamicPlayerParts = 85,
-                    scanRadius = 85,
-                    spatialRefreshInterval = spatialInterval,
-                    maxNewProxiesPerTick = 16,
-                    perspectiveMode = previewPerspective,
-                })
-                if selectedEntry.SetConnectionState then
-                    selectedEntry.SetConnectionState(okSig, sigReason)
+        -- File d'échéance (sans allocation) : carte sélectionnée prioritaire,
+        -- puis échéance la plus ancienne.
+        local dueList = povDueScratch
+        table.clear(dueList)
+        local dueCount = 0
+        for i = 1, visCount do
+            local entry = visibleEntries[i]
+            local ps = entry.povState
+            if ps and entry.worldModel and entry.vpCamera then
+                local dueAt = ps.dueAt or 0
+                local pendingWork = (not ps.released) and ps.pendingCount > 0
+                if now >= dueAt or (now - (ps.lastRenderAt or 0)) >= maxInterval then
+                    dueCount += 1
+                    local isSel = (entry == selectedEntry) and 1 or 0
+                    local key = pendingWork and (dueAt - 10) or dueAt
+                    local j = dueCount
+                    while j > 1 do
+                        local prev = dueList[j - 1]
+                        local prevSel = (prev == selectedEntry) and 1 or 0
+                        local prevDue = prev.povState.dueAt or 0
+                        local prevPending = (not prev.povState.released) and prev.povState.pendingCount > 0
+                        local prevKey = prevPending and (prevDue - 10) or prevDue
+                        if prevSel > isSel or (prevSel == isSel and prevKey <= key) then break end
+                        dueList[j] = prev
+                        j -= 1
+                    end
+                    dueList[j] = entry
                 end
-                updatedEntries[selectedEntry] = true
-                usedSlots += 1
             end
         end
 
-        -- Mise à jour round-robin dans le budget du frame (aperçus au mode courant)
-        local checks = 0
-        while usedSlots < frameBudget and checks < visCount do
-            roundRobinIndex = (roundRobinIndex % visCount) + 1
-            checks += 1
-            local entry = visibleEntries[roundRobinIndex]
-            if entry and not updatedEntries[entry] and entry.worldModel and entry.vpCamera and entry.povState then
-                if (now - entry.povState.lastRenderAt) >= cardInterval then
-                    local okSig, sigReason = syncWorldModelPOV(entry.worldModel, entry.vpCamera, entry.povState, entry.player, {
-                        maxStaticParts = maxStaticParts,
-                        maxDynamicPlayerParts = (visCount <= 6) and 75 or 52,
-                        scanRadius = (visCount <= 8) and 82 or 68,
-                        spatialRefreshInterval = spatialInterval,
-                        maxNewProxiesPerTick = hostStressed and 8 or 14,
-                        perspectiveMode = previewPerspective,
-                    })
-                    if entry.SetConnectionState then
-                        entry.SetConnectionState(okSig, sigReason)
-                    end
-                    updatedEntries[entry] = true
-                    usedSlots += 1
-                end
+        local opts = povOptionsScratch
+        opts.maxStaticParts = maxStaticParts
+        opts.maxDynamicPlayerParts = maxDynamicPlayerParts
+        opts.scanRadius = scanRadius
+        opts.spatialRefreshInterval = spatialInterval
+        opts.maxNewProxiesPerTick = maxNewPerTick
+        opts.terrainInterval = (visCount <= 4) and 0.85 or 1.15
+        opts.perspectiveMode = previewPerspective
+        opts.deadline = deadline
+
+        local updatedNow = 0
+        local budgetHit = false
+        for i = 1, dueCount do
+            if updatedNow > 0 and os.clock() >= deadline then
+                budgetHit = true
+                break
             end
+            local entry = dueList[i]
+            local ps = entry.povState
+            local interval = (entry == selectedEntry) and (targetInterval * 0.8) or targetInterval
+            if (not ps.released) and ps.pendingCount > 0 and interval > 0.02 then
+                interval = 0.02
+            end
+            -- La carte sélectionnée bénéficie d'un décor légèrement plus riche.
+            opts.maxStaticParts = (entry == selectedEntry) and math.min(maxStaticParts + 6, 42) or maxStaticParts
+            local t0 = os.clock()
+            local okSig, sigReason = syncWorldModelPOV(entry.worldModel, entry.vpCamera, ps, entry.player, opts)
+            local workMs = (os.clock() - t0) * 1000
+            ps.workMs = (ps.workMs > 0) and (ps.workMs * 0.8 + workMs * 0.2) or workMs
+            if entry.SetConnectionState then
+                entry.SetConnectionState(okSig, sigReason)
+            end
+            updatedNow += 1
+            -- Une vignette coûteuse ralentit légèrement sa propre cadence.
+            local wait = interval - ps.workMs * 0.5
+            if wait < interval * 0.5 then wait = interval * 0.5 end
+            ps.dueAt = os.clock() + wait
         end
+
+        if updatedNow > 0 then
+            povSchedulerStats.updates += updatedNow
+        end
+        povSchedulerStats.lastFrameUpdates = updatedNow
+        if budgetHit then
+            povSchedulerStats.budgetHits += 1
+        end
+        local frameMs = (os.clock() - frameStart) * 1000
+        povSchedulerStats.workMsEma = povSchedulerStats.workMsEma * 0.9 + frameMs * 0.1
 
         cardTelemetryTimer += clampedDt
         if cardTelemetryTimer >= 0.16 then
@@ -22592,10 +23019,30 @@ Modules.PlayerList = (function()
     end
 
     function Mod.GetDiagnostics()
+        local totalProxies, releasedCount, pendingTotal = 0, 0, 0
+        for i = 1, #entries do
+            local ps = entries[i].povState
+            if ps then
+                for _ in pairs(ps.proxyBySource) do totalProxies += 1 end
+                pendingTotal += ps.pendingCount or 0
+                if ps.released then releasedCount += 1 end
+            end
+        end
         return {
             entries = #entries,
             searchQuery = currentSearchQuery,
-            spyPoolSize = 0,
+            spyPoolSize = totalProxies,
+            releasedPreviews = releasedCount,
+            pendingProxies = pendingTotal,
+            staticScanCacheEntries = staticScanCacheCount,
+            povScheduler = {
+                updates = povSchedulerStats.updates,
+                lastFrameUpdates = povSchedulerStats.lastFrameUpdates,
+                budgetHits = povSchedulerStats.budgetHits,
+                workMsEma = math.floor(povSchedulerStats.workMsEma * 100) / 100,
+                frameBudgetMs = POV_FRAME_BUDGET_MS,
+                stressedBudgetMs = POV_FRAME_BUDGET_STRESSED_MS,
+            },
             localUiFps = math.clamp(math.round(1 / math.max(emaFrameDt, 1 / 240)), 1, 240),
         }
     end
