@@ -14,7 +14,7 @@
       Version         : 3.22.0         (SemVer : MAJOR.MINOR.PATCH)
       Canal           : surveillance
       BuildSignature  : PURPUROX_3_22_0_SURVEILLANCE_V41
-      Date de build   : 2026-12-20
+      Date de build   : 2026-12-21
       RuntimeKey      : __PURPUROX_RUNTIME_V4
 
     Source unique de verite : App.Version / App.BuildChannel /
@@ -34,19 +34,21 @@
     ARCHITECTURE
       - Core : Runtime (cycle de vie & nettoyage), Config, Environment, Logger,
         Diagnostics, Maid (ResourceManager), EventBus, StateStore, RoleInspector,
-        Preferences, Theme, Localization, AllOff, ModuleManager, Documentation.
+        PlayerProbe, Preferences, Theme, Localization, AllOff, ModuleManager,
+        Documentation.
       - UI : Feedback (sons, effets & notifications), MainMenu (panneau 1080x720,
-        sidebar a 7 sections + separateur : General, Joueur, Tchat,
-        Scan serveur, Documentation, MM2, et Parametres epingle en bas).
-      - Documentation integree : 33 fiches bilingues FR/EN (7 categories),
+        sidebar a 8 sections + separateur : General, Joueur, Tchat,
+        Scan serveur, Documentation, MM2, School RP #FR, et Parametres epingle
+        en bas ; controleur de curseur du menu F8).
+      - Documentation integree : 34 fiches bilingues FR/EN (8 categories),
         recherche bilingue, reconstruction a chaud au changement de langue
-        ou de theme ; clic droit contextuel sur un element documente ->
+        ou de theme ; double-clic droit contextuel sur un element documente ->
         section Documentation en mode fiche unique + bouton Retour.
-      - Modules (24, autonomes a faible couplage) : CameraFOV, Invisibility,
+      - Modules (25, autonomes a faible couplage) : CameraFOV, Invisibility,
         Aimbot, WalkSpeed, Noclip, ESP, Flight, HeadTracking, ClickTeleport,
-        Follow, Stalk, Spectate, Fling, PhysicsDiagnostics, PlayerList, Radar,
-        MM2, ServerScan, Respawn, Hotkeys, ChatSender, EmotesSystem (silencieux),
-        CheatDetector, JumpForce.
+        Follow, Stalk, Spectate, PhysicsDiagnostics, Fling, PlayerList, Radar,
+        MM2, SchoolRP, ServerScan, CheatDetector, Respawn, JumpForce, Hotkeys,
+        ChatSender, EmotesSystem (silencieux).
 
     CONTRAT MODULE STANDARDISE
       Init(ctx) -> boolean, string?
@@ -58,7 +60,13 @@
       GetDiagnostics() -> { ... }
 
     PRESERVATION INTEGRALE
-      - Fonctionnalites existantes et raccourcis F1-F8 conserves sans regression.
+      - Fonctionnalites existantes et raccourcis F1-F9 conserves sans regression.
+      - Menu F8 : le curseur est libere immediatement (MouseBehavior.Default,
+        icone visible) et maintenu libre tant que le menu est ouvert ; l'etat
+        Mouse Lock capture a l'ouverture est restaure tel quel a la fermeture.
+      - Apercus POV : planificateur a budget temps par frame, releve statique
+        partage par cellule, scenes incrementales liberees hors ecran, section
+        masquee ou menu ferme (details : docs/architecture.md, Mini-POV).
       - Vitesse de marche : State("walkSpeed") (menu) = source de verite ; le vol
         ne modifie jamais Humanoid.WalkSpeed et demande a WalkSpeed.Reapply() de
         reaffirmer la valeur a sa sortie ; Tout desactiver suspend/restaure le
@@ -2716,7 +2724,7 @@ Core.Localization = (function()
         ["Appuyer une seconde fois sur la même touche de bascule ; F9 restaure l'état précédent."] = "Press the same toggle key again; F9 restores the previous state.",
         ["La touche G est dissociée de l'invisibilité. Quand Tout désactiver est actif, F1–F7 et les clics souris sont ignorés ; F8 et F9 restent actifs."] = "The G key is unbound from invisibility. While Disable all is active, F1–F7 and mouse clicks are ignored; F8 and F9 stay active.",
         ["Cycle de vie, Versions & Nettoyage"] = "Lifecycle, Versions & Cleanup",
-        ["Supervise les 24 modules via Core.ModuleManager, distingue premier chargement / rechargement / nouvelle version et nettoie proprement tout runtime précédent."] = "Supervises the 24 modules through Core.ModuleManager, distinguishes first load / reload / new version and cleanly tears down any previous runtime.",
+        ["Supervise les 25 modules via Core.ModuleManager, distingue premier chargement / rechargement / nouvelle version et nettoie proprement tout runtime précédent."] = "Supervises the 25 modules through Core.ModuleManager, distinguishes first load / reload / new version and cleanly tears down any previous runtime.",
         ["Assurer la stabilité de la session, éviter toute fuite mémoire et afficher la notification de changement de version uniquement lors d'un vrai changement."] = "Keep the session stable, avoid memory leaks and show the version-changed notification only on a real version change.",
         ["Couche Core (Runtime, Config, StateStore, RoleInspector, EventBus, ResourceManager, Localization, Theme, AllOff)"] = "Core layer (Runtime, Config, StateStore, RoleInspector, EventBus, ResourceManager, Localization, Theme, AllOff)",
         ["Aucun (App.GetDiagnostics() / PURPUROXApp.GetDiagnostics())"] = "None (App.GetDiagnostics() / PURPUROXApp.GetDiagnostics())",
@@ -39830,7 +39838,7 @@ function App.Bootstrap()
         return false
     end
 
-    -- Enregistrement des 23 modules avec leurs dépendances explicites
+    -- Enregistrement des 25 modules avec leurs dépendances explicites
     local M = Core.ModuleManager
     M.Register("CameraFOV", Modules.CameraFOV, { requiredServices = { "Workspace", "RunService" }, autoStart = true })
     M.Register("Invisibility", Modules.Invisibility, { requiredServices = { "RunService" }, autoStart = true })
