@@ -930,6 +930,25 @@ Core.Config = {
         MoveRefreshInterval = 0.08,
         StallTimeout = 0.45,
         AutoNoclip = true,
+        -- Navigation intelligente (PathfindingService) : contourne les
+        -- obstacles de l'environnement autorise (murs, meubles, angles)
+        -- au lieu de foncer en ligne droite. Le chemin n'est recalcule que
+        -- lorsque la cible bouge assez, que le chemin est consomme ou que le
+        -- personnage est bloque (jamais a chaque image).
+        AgentRadius = 2.5,
+        AgentHeight = 5,
+        AgentCanJump = true,
+        AgentMaxSlope = 45,
+        WaypointSpacing = 4,
+        ReplanInterval = 0.7,
+        ReplanGoalDelta = 3.5,
+        PathMinReplanInterval = 0.3,
+        WaypointReachedDistance = 2.0,
+        PathRetryCooldown = 1.2,
+        PathMinComputeInterval = 0.15,
+        MaxPathWaypoints = 40,
+        SidestepDistance = 3.5,
+        SidestepDuration = 0.45,
     },
     Invisibility = {
         Alpha = 0.88,
@@ -2647,12 +2666,12 @@ Core.Localization = (function()
         ["Cliquer à nouveau sur 👥 sur la même carte ou sélectionner un autre joueur."] = "Click 👥 again on the same card or select another player.",
         ["S'arrête automatiquement si le joueur ciblé quitte la partie."] = "Stops automatically if the targeted player leaves the game.",
         ["Traque guidée / Stalk (🧍)"] = "Guided stalk / Stalk (🧍)",
-        ["Trace un chemin pointillé 3D vers la cible et guide le personnage avec MoveTo (ou caméra si invisible)."] = "Draws a dotted 3D path to the target and guides the character with MoveTo (or the camera if invisible).",
-        ["Visualiser la trajectoire vers un joueur et le poursuivre automatiquement au sol."] = "Visualize the path to a player and automatically chase them on the ground.",
+        ["Trace un chemin pointillé 3D vers la cible, calcule un itinéraire de navigation (PathfindingService) pour contourner murs, meubles et angles, et guide le personnage avec MoveTo (ou caméra si invisible)."] = "Draws a dotted 3D path to the target, computes a navigation route (PathfindingService) around walls, furniture and corners, and guides the character with MoveTo (or the camera if invisible).",
+        ["Visualiser la trajectoire vers un joueur et le suivre automatiquement au sol en contournant les obstacles de l’environnement."] = "Visualize the path to a player and automatically follow them on the ground while navigating around environment obstacles.",
         ["Joueur > Carte joueur > Bouton 🧍"] = "Player > Player card > 🧍 button",
         ["Cliquer sur 🧍 (passe en 🚶 pendant la traque)."] = "Click 🧍 (switches to 🚶 while stalking).",
         ["Cliquer à nouveau sur 🚶 pour supprimer la trajectoire et libérer le contrôle."] = "Click 🚶 again to remove the path and release control.",
-        ["Suspend temporairement le déplacement d'invisibilité pour préserver la cohérence physique."] = "Temporarily suspends invisibility displacement to preserve physics consistency.",
+        ["Le chemin est recalculé uniquement quand la cible bouge assez, que le chemin est consommé ou que le personnage est bloqué (saut + dégagement latéral, sans jamais traverser les collisions) ; sans PathfindingService, repli sur un déplacement direct. Suspend temporairement le déplacement d'invisibilité pour préserver la cohérence physique."] = "The path is recomputed only when the target moves far enough, the path is consumed or the character is stuck (jump + lateral sidestep, never crossing collisions); without PathfindingService it falls back to direct movement. Temporarily suspends invisibility displacement to preserve physics consistency.",
         ["Mode Spy réel, Perspectives & Mini-aperçus POV"] = "Real Spy mode, Perspectives & POV mini-previews",
         ["Carte : 1 clic gère la sélection exclusive stricte (0 ou 1 joueur) ; aperçu : un simple clic ne déclenche rien, seul un double-clic ouvre, bascule ou ferme le véritable mode Spy sur le joueur ciblé, indépendamment de la sélection. Les aperçus suivent le mode de caméra sélectionné (1re ou 3e personne) ; en 3e personne, un glisser maintenu oriente individuellement la caméra de chaque aperçu."] = "Card: 1 click handles strict exclusive selection (0 or 1 player); preview: a single click does nothing, only a double-click opens, toggles or closes the real Spy mode on the targeted player, independently from selection. Previews follow the selected camera mode (1st or 3rd person); in 3rd person, a held drag individually rotates each preview camera.",
         ["Sélectionner un joueur ou basculer l'observation caméra entre plusieurs cibles sans corruption croisée et en conservant la perspective Spy (1re ou 3e personne)."] = "Select a player or switch camera observation between targets without cross-corruption while keeping the Spy perspective (1st or 3rd person).",
@@ -5878,14 +5897,14 @@ Core.Documentation = (function()
         id = "player_stalk",
         category = "players",
         name = "Traque guidée / Stalk (🧍)",
-        description = "Trace un chemin pointillé 3D vers la cible et guide le personnage avec MoveTo (ou caméra si invisible).",
-        utility = "Visualiser la trajectoire vers un joueur et le poursuivre automatiquement au sol.",
+        description = "Trace un chemin pointillé 3D vers la cible, calcule un itinéraire de navigation (PathfindingService) pour contourner murs, meubles et angles, et guide le personnage avec MoveTo (ou caméra si invisible).",
+        utility = "Visualiser la trajectoire vers un joueur et le suivre automatiquement au sol en contournant les obstacles de l’environnement.",
         location = "Joueur > Carte joueur > Bouton 🧍",
         shortcut = "Aucun",
         activation = "Cliquer sur 🧍 (passe en 🚶 pendant la traque).",
         deactivation = "Cliquer à nouveau sur 🚶 pour supprimer la trajectoire et libérer le contrôle.",
-        dependencies = "Modules.Stalk, Modules.Invisibility, RunService, Workspace",
-        notes = "Suspend temporairement le déplacement d'invisibilité pour préserver la cohérence physique.",
+        dependencies = "Modules.Stalk, Modules.Invisibility, PathfindingService, RunService, Workspace",
+        notes = "Le chemin est recalculé uniquement quand la cible bouge assez, que le chemin est consommé ou que le personnage est bloqué (saut + dégagement latéral, sans jamais traverser les collisions) ; sans PathfindingService, repli sur un déplacement direct. Suspend temporairement le déplacement d'invisibilité pour préserver la cohérence physique.",
     })
     registerEntry({
         id = "player_spectate",
@@ -20227,6 +20246,20 @@ Modules.Stalk = (function()
     local stallCount = 0
     local lastAutoNoclipReason = "Inactif"
 
+    -- Navigation (pathfinding) : etat leger, sans connexion supplementaire
+    local navWaypoints = {}
+    local navIndex = 0
+    local navGoalPos = nil
+    local navStatus = "idle" -- "idle" | "computing" | "ok" | "partial" | "nopath" | "unavailable"
+    local navLastCompute = -100
+    local navLastRequest = -100
+    local navReplanCount = 0
+    local navFailCount = 0
+    local navComputing = false
+    local navGeneration = 0
+    local navSidestep = nil
+    local navUsingPath = false
+
     local function resetTrackingMetrics()
         table.clear(targetSamples)
         smoothedVelocity = Vector3.zero
@@ -20242,6 +20275,18 @@ Modules.Stalk = (function()
         stallCheckPos = nil
         stallTimer = 0
         stallCount = 0
+        navGeneration += 1
+        navComputing = false
+        table.clear(navWaypoints)
+        navIndex = 0
+        navGoalPos = nil
+        navStatus = "idle"
+        navLastCompute = -100
+        navLastRequest = -100
+        navReplanCount = 0
+        navFailCount = 0
+        navSidestep = nil
+        navUsingPath = false
     end
 
     local function clearStalkPath()
@@ -20249,6 +20294,158 @@ Modules.Stalk = (function()
             pcall(function() part:Destroy() end)
         end
         table.clear(stalkPathParts)
+    end
+
+    -- Service de pathfinding obtenu paresseusement (jamais bloquant, jamais
+    -- requis au chargement) : si absent, repli sur le MoveTo direct.
+    local function getPathfindingService()
+        local ok, svc = pcall(function()
+            if ctx.Services and ctx.Services.PathfindingService then
+                return ctx.Services.PathfindingService
+            end
+            if ctx.Env and ctx.Env.Services and ctx.Env.Services.PathfindingService then
+                return ctx.Env.Services.PathfindingService
+            end
+            return game:GetService("PathfindingService")
+        end)
+        if ok and svc then return svc end
+        return nil
+    end
+
+    -- Calcule un chemin navmesh (asynchrone, protege contre les appels
+    -- concurrents et les resultats perimes apres arret/changement de cible).
+    -- Retourne true si un chemin exploitable (complet ou partiel) est pret.
+    local function requestStalkPath(now, startPos, goalPos)
+        local cfg = ctx.Config.Stalk
+        if navComputing then return false end
+        if (now - navLastRequest) < (cfg.PathMinComputeInterval or 0.15) then return false end
+        navLastRequest = now
+        local svc = getPathfindingService()
+        if not svc then
+            navStatus = "unavailable"
+            navFailCount += 1
+            navLastCompute = now
+            return false
+        end
+        local okCreate, path = pcall(function()
+            return svc:CreatePath({
+                AgentRadius = cfg.AgentRadius or 2.5,
+                AgentHeight = cfg.AgentHeight or 5,
+                AgentCanJump = cfg.AgentCanJump ~= false,
+                AgentMaxSlope = cfg.AgentMaxSlope or 45,
+                WaypointSpacing = cfg.WaypointSpacing or 4,
+            })
+        end)
+        if not okCreate or not path then
+            navStatus = "unavailable"
+            navFailCount += 1
+            navLastCompute = now
+            return false
+        end
+
+        local gen = navGeneration
+        navComputing = true
+        navStatus = "computing"
+        local okCompute = pcall(function()
+            path:ComputeAsync(startPos, goalPos)
+        end)
+        -- Arret / changement de cible / nouveau depart pendant le calcul :
+        -- resetTrackingMetrics a deja remis l'etat a zero, on n'y touche plus.
+        if gen ~= navGeneration then return false end
+        navComputing = false
+        navLastCompute = now
+        if not okCompute then
+            navStatus = "nopath"
+            navFailCount += 1
+            table.clear(navWaypoints)
+            navIndex = 0
+            return false
+        end
+
+        local success = false
+        local okStatus = pcall(function()
+            local st = path.Status
+            success = (st == Enum.PathStatus.Success)
+        end)
+        if not okStatus then success = false end
+
+        local okWp, rawWaypoints = pcall(function()
+            return path:GetWaypoints()
+        end)
+        table.clear(navWaypoints)
+        navIndex = 0
+        if okWp and type(rawWaypoints) == "table" then
+            for _, wp in ipairs(rawWaypoints) do
+                local pos = wp and wp.Position
+                if pos and pos.X and pos.Y and pos.Z then
+                    local px, py, pz = pos.X, pos.Y, pos.Z
+                    if px == px and py == py and pz == pz then
+                        local clean = Vector3.new(px, py, pz)
+                        local count = #navWaypoints
+                        if count == 0 or (clean - navWaypoints[count].pos).Magnitude > 0.5 then
+                            local action = nil
+                            pcall(function() action = wp.Action end)
+                            navWaypoints[count + 1] = { pos = clean, action = action }
+                        end
+                    end
+                end
+            end
+        end
+
+        -- Un chemin partiel (NoPath) reste exploitable pour se rapprocher
+        -- tant qu'il progresse vraiment au-dela du point de depart.
+        local partialUseful = #navWaypoints >= 2
+            and (navWaypoints[#navWaypoints].pos - startPos).Magnitude > 1.0
+        if success and #navWaypoints >= 2 or (not success and partialUseful) then
+            navGoalPos = goalPos
+            navIndex = 1
+            navStatus = success and "ok" or "partial"
+            navReplanCount += 1
+            navFailCount = 0
+            return true
+        end
+
+        navStatus = "nopath"
+        navFailCount += 1
+        table.clear(navWaypoints)
+        navIndex = 0
+        return false
+    end
+
+    -- Fait avancer l'index de waypoint des que le personnage atteint le point
+    -- courant (distance horizontale), sans jamais sauter un obstacle.
+    local function advanceStalkWaypoints(rootPos)
+        local cfg = ctx.Config.Stalk
+        local reach = cfg.WaypointReachedDistance or 2.0
+        local reachSq = reach * reach
+        while navIndex < #navWaypoints do
+            local wp = navWaypoints[navIndex]
+            local dx = wp.pos.X - rootPos.X
+            local dz = wp.pos.Z - rootPos.Z
+            if (dx * dx + dz * dz) <= reachSq then
+                navIndex += 1
+            else
+                break
+            end
+        end
+    end
+
+    -- Petit pas de degagement lateral (sans jamais traverser un mur : le
+    -- MoveTo reste soumis aux collisions) quand le chemin est bloque.
+    local function startStalkSidestep(rootPos, goalPos, cfg, now)
+        local dx = goalPos.X - rootPos.X
+        local dz = goalPos.Z - rootPos.Z
+        local len = math.sqrt(dx * dx + dz * dz)
+        if len < 0.001 then return end
+        local ux, uz = dx / len, dz / len
+        local side = (stallCount % 2 == 0) and 1 or -1
+        local dist = cfg.SidestepDistance or 3.5
+        local target = Vector3.new(
+            rootPos.X + (-uz * side) * dist,
+            rootPos.Y,
+            rootPos.Z + (ux * side) * dist
+        )
+        navSidestep = { pos = target, untilT = now + (cfg.SidestepDuration or 0.45) }
     end
 
     local function createStalkDash()
@@ -20269,18 +20466,60 @@ Modules.Stalk = (function()
         return dash
     end
 
-    local function updateStalkPath(origin, destination)
+    -- Trace le chemin pointille. Sans waypoints : segment direct vers la
+    -- destination. Avec waypoints : polyligne qui suit le chemin calcule
+    -- (contournement des obstacles) a partir du waypoint courant.
+    local function updateStalkPath(origin, destination, waypoints, startIndex)
         local cfg = ctx.Config.Stalk
         local dashSpacing = cfg.DashLength + cfg.DashGap
-        local direction = destination - origin
-        local distance = direction.Magnitude
-        if distance < 0.2 then
+
+        local pts = { origin }
+        if waypoints and #waypoints > 0 then
+            local last = startIndex or 1
+            local maxWp = cfg.MaxPathWaypoints or 40
+            local added = 0
+            for i = last, #waypoints do
+                if added >= maxWp then break end
+                local p = waypoints[i].pos
+                if (p - pts[#pts]).Magnitude > 0.05 then
+                    pts[#pts + 1] = p
+                    added += 1
+                end
+            end
+        end
+        if (#pts == 1) or ((destination - pts[#pts]).Magnitude > 0.05) then
+            pts[#pts + 1] = destination
+        end
+
+        -- Longueur cumulee par segment
+        local cum = { 0 }
+        local total = 0
+        for i = 2, #pts do
+            total += (pts[i] - pts[i - 1]).Magnitude
+            cum[i] = total
+        end
+        if total < 0.2 then
             clearStalkPath()
             return
         end
 
-        local unitDirection = direction.Unit
-        local dashCount = math.min(math.ceil(distance / dashSpacing) + 1, cfg.MaxDashes)
+        local function sampleAt(dist)
+            local seg = 1
+            for i = 1, #pts - 1 do
+                seg = i
+                if dist <= cum[i + 1] then break end
+            end
+            local segStart = cum[seg]
+            local segLen = math.max(cum[seg + 1] - segStart, 0.0001)
+            local t = math.clamp((dist - segStart) / segLen, 0, 1)
+            local a, b = pts[seg], pts[seg + 1]
+            local pos = a:Lerp(b, t)
+            local dir = (b - a)
+            if dir.Magnitude < 0.0001 then dir = Vector3.new(0, 0, -1) else dir = dir.Unit end
+            return pos, dir
+        end
+
+        local dashCount = math.min(math.ceil(total / dashSpacing) + 1, cfg.MaxDashes)
         for _ = #stalkPathParts + 1, dashCount do
             createStalkDash()
         end
@@ -20289,11 +20528,15 @@ Modules.Stalk = (function()
         for index, dash in ipairs(stalkPathParts) do
             if index <= dashCount then
                 local offset = ((index - 1) * dashSpacing + animationOffset) % (dashCount * dashSpacing)
-                if offset < distance then
-                    local length = math.min(cfg.DashLength, distance - offset)
-                    local position = origin + unitDirection * (offset + length / 2)
+                if offset < total then
+                    local length = math.min(cfg.DashLength, total - offset)
+                    local midDist = offset + length * 0.5
+                    local position, dir = sampleAt(midDist)
+                    local aheadPos = select(1, sampleAt(math.min(midDist + 0.05, total)))
+                    local segDir = aheadPos - position
+                    if segDir.Magnitude > 0.0001 then dir = segDir.Unit end
                     dash.Size = Vector3.new(cfg.PathThickness, cfg.PathThickness, length)
-                    dash.CFrame = CFrame.lookAt(position, position + unitDirection)
+                    dash.CFrame = CFrame.lookAt(position, position + dir)
                     dash.Transparency = 0
                 else
                     dash.Transparency = 1
@@ -20554,20 +20797,25 @@ Modules.Stalk = (function()
                 return
             end
 
-            updateStalkPath(root.Position, observedPos)
-
             local stopPoint = estimatedPos - chaseForward * STOP_DIST
             local toGoalXZ = Vector3.new(stopPoint.X - root.Position.X, 0, stopPoint.Z - root.Position.Z)
             local distXZ = toGoalXZ.Magnitude
 
             if distXZ <= math.max(0.75, STOP_DIST * 0.35) then
                 -- Dans la zone de maintien : stoppe MoveTo et oriente le personnage vers la cible
+                updateStalkPath(root.Position, observedPos)
                 if lastMoveGoal ~= nil then
                     lastMoveGoal = nil
                     pcall(function() humanoid:MoveTo(root.Position) end)
                 end
                 stallTimer = 0
                 stallCheckPos = root.Position
+                navSidestep = nil
+                navUsingPath = false
+                navGoalPos = nil
+                table.clear(navWaypoints)
+                navIndex = 0
+                navStatus = "idle"
 
                 local toTargetXZ = Vector3.new(observedPos.X - root.Position.X, 0, observedPos.Z - root.Position.Z)
                 if toTargetXZ.Magnitude > 0.1 then
@@ -20575,11 +20823,7 @@ Modules.Stalk = (function()
                     root.CFrame = root.CFrame:Lerp(desiredCF, math.clamp((dt or 0.016) * 14, 0, 1))
                 end
             else
-                -- Objectif unifié : plus de double appel MoveTo contradictoire sur la même frame
-                local goalPoint = stopPoint
-                local goalThreshold = cfg.MoveGoalThreshold or 0.65
-                local refreshInterval = cfg.MoveRefreshInterval or 0.08
-
+                -- 1) Detection de blocage (mur, angle, obstacle apparu)
                 if not stallCheckPos then
                     stallCheckPos = root.Position
                     stallTimer = 0
@@ -20598,17 +20842,87 @@ Modules.Stalk = (function()
                     if ctx.State.Get("noclipEnabled") ~= true and humanoid.FloorMaterial ~= Enum.Material.Air then
                         humanoid.Jump = true
                     end
+                    -- Le chemin n'est plus valable : on l'efface pour repartir
+                    -- en ligne directe le temps du recalcul, et un degagement
+                    -- lateral est tente un blocage sur deux.
+                    navGoalPos = nil
+                    table.clear(navWaypoints)
+                    navIndex = 0
+                    navStatus = "idle"
+                    navUsingPath = false
+                    navLastRequest = -100
+                    if stallCount % 2 == 0 then
+                        startStalkSidestep(root.Position, stopPoint, cfg, now)
+                    end
                 end
 
-                local goalMovedEnough = (not lastMoveGoal) or ((goalPoint - lastMoveGoal).Magnitude >= goalThreshold)
-                local intervalElapsed = (now - lastMoveTime) >= refreshInterval
+                -- 2) Decision de (re)calcul du chemin : uniquement si necessaire
+                local goalDelta = math.huge
+                if navGoalPos then goalDelta = (stopPoint - navGoalPos).Magnitude end
+                local needPlan = false
+                if navComputing then
+                    needPlan = false
+                elseif navStatus ~= "ok" and navStatus ~= "partial" then
+                    local cooldown = (navFailCount > 0) and (cfg.PathRetryCooldown or 1.2) or 0
+                    needPlan = (now - navLastCompute) >= cooldown
+                else
+                    local sinceCompute = now - navLastCompute
+                    local movedEnough = goalDelta >= (cfg.ReplanGoalDelta or 3.5)
+                        and sinceCompute >= (cfg.PathMinReplanInterval or 0.3)
+                    local periodic = (sinceCompute >= (cfg.ReplanInterval or 0.7)) and (goalDelta >= 0.75)
+                    needPlan = movedEnough or periodic or stalled
+                    if navStatus == "partial" then
+                        -- Chemin partiel (cible injoignable) : on retente au
+                        -- rythme du cooldown, jamais a chaque image.
+                        needPlan = needPlan
+                            or (sinceCompute >= (cfg.PathRetryCooldown or 1.2))
+                    end
+                end
+                if needPlan then
+                    requestStalkPath(now, root.Position, stopPoint)
+                end
 
-                if stalled or goalMovedEnough or intervalElapsed then
-                    lastMoveGoal = goalPoint
+                -- 3) Point de passage courant : waypoint du chemin, sinon
+                --    objectif direct (repli sans pathfinding).
+                advanceStalkWaypoints(root.Position)
+                local moveTarget = stopPoint
+                local pathActive = false
+                if (navStatus == "ok" or navStatus == "partial") and navIndex <= #navWaypoints then
+                    moveTarget = navWaypoints[navIndex].pos
+                    pathActive = true
+                end
+                if navSidestep then
+                    if now < navSidestep.untilT then
+                        moveTarget = navSidestep.pos
+                        pathActive = false
+                    else
+                        navSidestep = nil
+                        navGoalPos = nil
+                    end
+                end
+
+                -- 4) Tracé du chemin (polyligne suivant les waypoints)
+                if pathActive then
+                    updateStalkPath(root.Position, observedPos, navWaypoints, navIndex)
+                else
+                    updateStalkPath(root.Position, observedPos)
+                end
+
+                -- 5) MoveTo uniquement quand la destination change vraiment ou
+                --    apres l'intervalle de rafraichissement (pas a chaque image).
+                local goalThreshold = cfg.MoveGoalThreshold or 0.65
+                local refreshInterval = cfg.MoveRefreshInterval or 0.08
+                local goalMovedEnough = (not lastMoveGoal) or ((moveTarget - lastMoveGoal).Magnitude >= goalThreshold)
+                local intervalElapsed = (now - lastMoveTime) >= refreshInterval
+                local modeChanged = (pathActive ~= navUsingPath)
+
+                if stalled or goalMovedEnough or intervalElapsed or modeChanged then
+                    lastMoveGoal = moveTarget
                     lastMoveTime = now
+                    navUsingPath = pathActive
                     moveToCount += 1
                     pcall(function()
-                        humanoid:MoveTo(goalPoint)
+                        humanoid:MoveTo(moveTarget)
                     end)
                 end
             end
@@ -20690,6 +21004,12 @@ Modules.Stalk = (function()
             pingMs = lastPingMs,
             moveToCount = moveToCount,
             stallCount = stallCount,
+            navStatus = navStatus,
+            navMode = (navStatus == "ok" or navStatus == "partial") and "Pathfinding" or "Direct",
+            navWaypointCount = #navWaypoints,
+            navWaypointIndex = navIndex,
+            navReplanCount = navReplanCount,
+            navUsingPath = navUsingPath,
             lastAutoNoclipReason = lastAutoNoclipReason,
             autoNoclipState = noclipMod and noclipMod.GetAutoState and noclipMod.GetAutoState() or nil,
         }
@@ -24614,6 +24934,10 @@ Modules.Radar = (function()
         radarGui.ResetOnSpawn = false
         radarGui.IgnoreGuiInset = true
         radarGui.DisplayOrder = 999
+        -- CanvasGroup n'est aplati/coupe de facon fiable qu'avec ZIndexBehavior.Sibling
+        if Enum and Enum.ZIndexBehavior then
+            radarGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+        end
         Core.Runtime.TagInstance(radarGui)
         radarGui.Parent = pg
 
@@ -24632,14 +24956,18 @@ Modules.Radar = (function()
         shell.Parent = radarGui
         radarShell = shell
 
-        -- Un seul conteneur de masque circulaire (RadarClip) encapsule TOUT le
-        -- rendu de la minimap (fond, disque de portee, geometrie, anneaux,
-        -- balayage, boussole, echelle, marqueurs, infobulles). Sa propre
-        -- forme est arrondie en disque (UICorner 0.5) et CanvasGroup coupe
+        -- UN SEUL CanvasGroup dans tout le radar : RadarClip. Il encapsule
+        -- TOUT le rendu interne (fond, disque de portee, geometrie, anneaux,
+        -- balayage, boussole, echelle, marqueurs, infobulles). Sa forme est
+        -- arrondie en disque (UICorner 0.5) et CanvasGroup aplatit puis coupe
         -- ses descendants au pixel pres sur cette courbe : rien ne peut
         -- depasser du cercle, quelle que soit la position ou le zoom, sans
-        -- jamais retrecir les elements. Sans CanvasGroup (repli), le meme
-        -- conteneur clipse en carre et la geometrie est contenue par calcul.
+        -- jamais retrecir les elements.
+        -- IMPORTANT : aucun CanvasGroup ne doit etre imbrique sous celui-ci
+        -- (EnvironmentLayer est un Frame simple) : un CanvasGroup interieur
+        -- casse l'aplatissement et le masque, et laisse ses enfants deborder.
+        -- Sans CanvasGroup (repli), RadarClip clipse en carre et la geometrie
+        -- est contenue par calcul, sans compression.
         local radarClip = nil
         local clipIsCanvas = false
         local okClip, clipObj = pcall(function()
@@ -24751,46 +25079,24 @@ Modules.Radar = (function()
             tick.Parent = tacticalDisk
         end
 
-        -- Couche géométrique d'environnement confinée dans un disque dédié CanvasGroup/Frame
-        local envLayer = nil
-        local envIsCanvas = false
-        local okEnvCanvas, envCanvasObj = pcall(function()
-            local cg = Instance.new("CanvasGroup")
-            cg.Name = "EnvironmentLayer"
-            cg.AnchorPoint = Vector2.new(0.5, 0.5)
-            cg.Position = UDim2.fromScale(0.5, 0.5)
-            cg.Size = UDim2.fromScale(1, 1)
-            cg.BackgroundTransparency = 1
-            cg.GroupTransparency = 0
-            cg.BorderSizePixel = 0
-            cg.ClipsDescendants = true
-            cg.ZIndex = 3
-            return cg
-        end)
-        if okEnvCanvas and envCanvasObj then
-            envLayer = envCanvasObj
-            envIsCanvas = true
-        else
-            envLayer = Instance.new("Frame")
-            envLayer.Name = "EnvironmentLayer"
-            envLayer.AnchorPoint = Vector2.new(0.5, 0.5)
-            envLayer.Position = UDim2.fromScale(0.5, 0.5)
-            envLayer.Size = UDim2.fromScale(1, 1)
-            envLayer.BackgroundTransparency = 1
-            envLayer.BorderSizePixel = 0
-            envLayer.ClipsDescendants = true
-            envLayer.ZIndex = 3
-            envIsCanvas = false
-        end
+        -- Couche geometrique d'environnement : Frame simple, JAMAIS un
+        -- CanvasGroup (imbriquer un CanvasGroup sous RadarClip invalide le
+        -- masque circulaire). C'est le CanvasGroup unique RadarClip qui coupe
+        -- la geometrie a la bordure du cercle de la minimap.
+        local envLayer = Instance.new("Frame")
+        envLayer.Name = "EnvironmentLayer"
+        envLayer.AnchorPoint = Vector2.new(0.5, 0.5)
+        envLayer.Position = UDim2.fromScale(0.5, 0.5)
+        envLayer.Size = UDim2.fromScale(1, 1)
+        envLayer.BackgroundTransparency = 1
+        envLayer.BorderSizePixel = 0
+        envLayer.ClipsDescendants = false
+        envLayer.ZIndex = 3
         envLayer.Parent = tacticalDisk
 
-        local envCorner = Instance.new("UICorner")
-        envCorner.CornerRadius = UDim.new(0.5, 0)
-        envCorner.Parent = envLayer
-
-        -- Les deux etages doivent etre de vrais masques courbes pour garantir
-        -- une coupure circulaire de bout en bout ; sinon repli geometrique.
-        usingCanvasMask = clipIsCanvas and envIsCanvas
+        -- Masque circulaire reel uniquement si le CanvasGroup unique existe ;
+        -- sinon repli geometrique (aucune compression, aucun debordement).
+        usingCanvasMask = clipIsCanvas
 
         table.clear(envPool)
         for i = 1, (cfg.MaxEnvParts or 45) do
@@ -25294,9 +25600,9 @@ Modules.Radar = (function()
                 -- Taille reelle uniquement : largeur/profondeur de la piece
                 -- multipliees par le meme pixel/stud que les marqueurs. Aucun
                 -- retrecissement pres du bord : le zoom change l'echelle,
-                -- jamais les proportions, et le masque circulaire du disque
-                -- (RadarClip + EnvironmentLayer, CanvasGroup + UICorner 0.5)
-                -- coupe proprement le debordement a la bordure.
+                -- jamais les proportions, et le masque circulaire unique
+                -- RadarClip (CanvasGroup + UICorner 0.5) coupe proprement
+                -- le debordement a la bordure du cercle de la minimap.
                 local wPx = (tonumber(part.Size.X) or 0) * pxPerStud
                 local dPx = (tonumber(part.Size.Z) or 0) * pxPerStud
                 if wPx > 0 and dPx > 0 then
@@ -25306,9 +25612,9 @@ Modules.Radar = (function()
 
                     -- Repli sans CanvasGroup (masque circulaire courbe
                     -- indisponible) : la piece n'est affichee que si elle
-                    -- tient entierement dans le disque ; son centre est
-                    -- ramene au plus pres du bord SANS changer sa taille ni
-                    -- ses proportions (aucune compression, aucun debordement).
+                    -- tient entierement dans le disque de portee ; son centre
+                    -- est ramene au plus pres du bord SANS changer sa taille
+                    -- ni ses proportions (aucune compression, aucun debord).
                     if not usingCanvasMask then
                         local maxCenter = displayRadius - halfExtent - 1
                         if maxCenter < 0 then
