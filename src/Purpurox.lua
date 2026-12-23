@@ -267,6 +267,7 @@ Core.Runtime = (function()
         if RunService and hadPreviousRuntime then
             for _, bindName in ipairs({
                 -- Nouveaux noms PURPUROX (desinscription defensive apres un crash)
+                "PC_MenuCursorHold",
                 "PURPUROXPersistentFOV",
                 "PURPUROXHeadTracking",
                 "PURPUROXHeadTrackRender",
@@ -6199,16 +6200,28 @@ UI.MainMenu = (function()
     -- ========================================================================
     -- Contrôleur du curseur / Mouse Lock (ouverture / fermeture du menu F8)
     -- ------------------------------------------------------------------------
-    -- À l'ouverture du menu, l'état réel de UserInputService est capturé UNE
-    -- fois (MouseBehavior + MouseIconEnabled), puis la souris est libérée
-    -- (MouseBehavior.Default, icône visible). Tant que le menu est ouvert,
-    -- l'état libre est réaffirmé après la caméra (BindToRenderStep, priorité
-    -- Last) et dès qu'un script/jeu tente de modifier MouseBehavior ou
-    -- MouseIconEnabled (GetPropertyChangedSignal). À la fermeture, les gardes
-    -- sont retirées puis l'état capturé est restauré tel quel. La capture
-    -- n'est jamais écrasée par un état intermédiaire pendant que le menu est
-    -- ouvert, et un cycle fermé -> ouvert -> fermé répété ne perd jamais
-    -- l'état initial.
+    -- Principe : ne toucher qu'à ce qui est strictement nécessaire pour rendre
+    -- la souris libre pendant que le menu est ouvert, puis remettre exactement
+    -- l'état capturé à la fermeture.
+    --   * À l'ouverture, l'état réel (MouseBehavior + MouseIconEnabled) est
+    --     capturé UNE fois, avant toute écriture, puis conservé tel quel tant
+    --     que le menu reste ouvert (jamais écrasé par un état intermédiaire).
+    --   * MouseBehavior n'est écrit que s'il n'est pas déjà Default ; l'icône
+    --     n'est rendue visible que si MouseBehavior a dû être changé et que
+    --     l'icône était masquée. Si la souris est déjà libre, aucune écriture.
+    --   * Tant que le menu est ouvert, le maintien en état libre (binding
+    --     RenderStep après la caméra + signaux de propriété) n'écrit que si la
+    --     valeur courante diffère — jamais de réécriture inutile.
+    --   * À la fermeture / destruction, seules les propriétés réellement
+    --     modifiées à l'ouverture sont restaurées, et uniquement si elles
+    --     portent encore la valeur imposée par le menu : une valeur changée
+    --     entre-temps par le jeu ou un autre script n'est jamais écrasée, et
+    --     LockCenter n'est jamais réactivé si l'état initial était libre.
+    --   * Les gardes (signaux), le binding et le repli sont tous libérés à la
+    --     fermeture (binding/repli) ou à la destruction/réinitialisation
+    --     (tout, y compris les connexions), et l'état complet de cursorLock
+    --     est remis à zéro pour qu'un rechargement reparte comme au premier
+    --     lancement.
     local CURSOR_HOLD_BINDING = "PC_MenuCursorHold"
     local cursorLock = {
         active = false,
@@ -6216,6 +6229,8 @@ UI.MainMenu = (function()
         captured = nil,
         bound = false,
         fallbackConn = nil,
+        guards = nil,
+        guardsBound = false,
         reassertCount = 0,
     }
 
@@ -6230,13 +6245,23 @@ UI.MainMenu = (function()
         local okB, behavior = pcall(function() return uis.MouseBehavior end)
         local okI, icon = pcall(function() return uis.MouseIconEnabled end)
         if not okB and not okI then return nil end
+        local hasBehavior = okB and behavior ~= nil
+        local hasIcon = okI and icon ~= nil
         -- Attention : MouseIconEnabled peut valoir false ; ne jamais passer
         -- par un « and icon or nil » qui transformerait false en nil.
+        local savedIcon = nil
+        if hasIcon then
+            savedIcon = icon
+        end
         return {
-            hasBehavior = okB and behavior ~= nil,
-            mouseBehavior = okB and behavior or nil,
-            hasIcon = okI and icon ~= nil,
-            mouseIconEnabled = icon,
+            hasBehavior = hasBehavior,
+            mouseBehavior = hasBehavior and behavior or nil,
+            hasIcon = hasIcon,
+            mouseIconEnabled = savedIcon,
+            changedBehavior = false,
+            changedIcon = false,
+            imposedBehavior = nil,
+            imposedIcon = nil,
         }
     end
 
@@ -6244,58 +6269,177 @@ UI.MainMenu = (function()
         if not cursorLock.active or cursorLock.restoring then return end
         local uis = getCursorServices()
         if not uis then return end
+        local snapshot = cursorLock.captured
+
         local okDef, defaultBehavior = pcall(function() return Enum.MouseBehavior.Default end)
         if okDef and defaultBehavior ~= nil then
             local okB, current = pcall(function() return uis.MouseBehavior end)
-            if not okB or current ~= defaultBehavior then
-                pcall(function() uis.MouseBehavior = defaultBehavior end)
-                cursorLock.reassertCount = cursorLock.reassertCount + 1
+            if okB and current ~= defaultBehavior then
+                local okSet = pcall(function() uis.MouseBehavior = defaultBehavior end)
+                if okSet then
+                    cursorLock.reassertCount = cursorLock.reassertCount + 1
+                end
             end
         end
-        local okI, icon = pcall(function() return uis.MouseIconEnabled end)
-        if okI and icon ~= true then
-            pcall(function() uis.MouseIconEnabled = true end)
-            cursorLock.reassertCount = cursorLock.reassertCount + 1
-        end
-    end
 
-    local function onCursorPropertyChanged()
-        -- Pendant la restauration, les signaux provoqués par nos propres
-        -- écritures doivent être ignorés (pas de boucle ni de conflit).
-        if cursorLock.restoring then return end
-        enforceCursorFree()
-    end
-
-    local function bindCursorGuards(targetMaid)
-        local uis = getCursorServices()
-        if not uis or type(uis.GetPropertyChangedSignal) ~= "function" then return end
-        for _, propName in ipairs({ "MouseBehavior", "MouseIconEnabled" }) do
-            local okSig, sig = pcall(function() return uis:GetPropertyChangedSignal(propName) end)
-            if okSig and sig then
-                if Core.Diagnostics and type(Core.Diagnostics.SafeConnect) == "function" then
-                    Core.Diagnostics.SafeConnect(targetMaid, sig, "UI.MainMenu", "CursorGuard_" .. propName, onCursorPropertyChanged)
-                elseif targetMaid and targetMaid.GiveTask then
-                    targetMaid:GiveTask(sig:Connect(onCursorPropertyChanged), "CursorGuard_" .. propName)
-                else
-                    sig:Connect(onCursorPropertyChanged)
+        -- L'icône n'est maintenue visible que si le menu l'a réellement
+        -- imposée à l'ouverture (jamais de modification si elle était déjà
+        -- libre ou si MouseBehavior n'a pas été changé).
+        if snapshot and snapshot.changedIcon and snapshot.imposedIcon ~= nil then
+            local okI, icon = pcall(function() return uis.MouseIconEnabled end)
+            if okI and icon ~= snapshot.imposedIcon then
+                local okSetI = pcall(function() uis.MouseIconEnabled = snapshot.imposedIcon end)
+                if okSetI then
+                    cursorLock.reassertCount = cursorLock.reassertCount + 1
                 end
             end
         end
     end
 
+    local function onCursorPropertyChanged()
+        -- Pendant la restauration ou menu fermé, les signaux sont ignorés
+        -- (pas de boucle ni de conflit).
+        if cursorLock.restoring or not cursorLock.active then return end
+        enforceCursorFree()
+    end
+
+    local function disconnectCursorGuards()
+        local guards = cursorLock.guards
+        if guards then
+            for _, conn in ipairs(guards) do
+                pcall(function()
+                    if conn and conn.Disconnect then conn:Disconnect() end
+                end)
+            end
+            table.clear(guards)
+        end
+        cursorLock.guards = nil
+        cursorLock.guardsBound = false
+    end
+
+    local function bindCursorGuards(targetMaid)
+        if cursorLock.guardsBound then return end
+        local uis = getCursorServices()
+        if not uis or type(uis.GetPropertyChangedSignal) ~= "function" then return end
+        local guards = {}
+        for _, propName in ipairs({ "MouseBehavior", "MouseIconEnabled" }) do
+            local okSig, sig = pcall(function() return uis:GetPropertyChangedSignal(propName) end)
+            if okSig and sig then
+                local conn = nil
+                if Core.Diagnostics and type(Core.Diagnostics.SafeConnect) == "function" then
+                    conn = Core.Diagnostics.SafeConnect(targetMaid, sig, "UI.MainMenu", "CursorGuard_" .. propName, onCursorPropertyChanged)
+                elseif targetMaid and targetMaid.GiveTask then
+                    local okConn, c = pcall(function() return sig:Connect(onCursorPropertyChanged) end)
+                    if okConn and c then
+                        targetMaid:GiveTask(c, "CursorGuard_" .. propName)
+                        conn = c
+                    end
+                else
+                    local okConn, c = pcall(function() return sig:Connect(onCursorPropertyChanged) end)
+                    if okConn then conn = c end
+                end
+                if conn then
+                    table.insert(guards, conn)
+                end
+            end
+        end
+        cursorLock.guards = guards
+        cursorLock.guardsBound = true
+    end
+
+    local function stopCursorRelease(restore)
+        local wasRestoring = cursorLock.restoring
+        cursorLock.active = false
+        cursorLock.restoring = true
+
+        -- Retrait de la boucle de maintien et du repli avant toute écriture.
+        if cursorLock.bound then
+            local _, runService = getCursorServices()
+            if runService and type(runService.UnbindFromRenderStep) == "function" then
+                pcall(function() runService:UnbindFromRenderStep(CURSOR_HOLD_BINDING) end)
+            end
+            cursorLock.bound = false
+        end
+        if cursorLock.fallbackConn then
+            pcall(function() cursorLock.fallbackConn:Disconnect() end)
+            cursorLock.fallbackConn = nil
+        end
+
+        local snapshot = cursorLock.captured
+        cursorLock.captured = nil
+        if restore and snapshot then
+            local uis = getCursorServices()
+            if uis then
+                -- MouseBehavior : restauré seulement s'il a été modifié à
+                -- l'ouverture ET s'il porte encore la valeur imposée par le
+                -- menu. Une valeur choisie entre-temps par le jeu/script tiers
+                -- est respectée (aucun écrasement, aucun verrou arbitraire).
+                if snapshot.changedBehavior and snapshot.hasBehavior and snapshot.mouseBehavior ~= nil then
+                    local okCur, current = pcall(function() return uis.MouseBehavior end)
+                    local stillOurs = (not okCur) or (snapshot.imposedBehavior == nil) or (current == snapshot.imposedBehavior)
+                    if stillOurs then
+                        if not okCur or current ~= snapshot.mouseBehavior then
+                            pcall(function() uis.MouseBehavior = snapshot.mouseBehavior end)
+                        end
+                    end
+                end
+                -- MouseIconEnabled : restauré uniquement s'il a été modifié.
+                if snapshot.changedIcon and snapshot.hasIcon and snapshot.mouseIconEnabled ~= nil then
+                    local okCurI, currentIcon = pcall(function() return uis.MouseIconEnabled end)
+                    local stillOursI = (not okCurI) or (snapshot.imposedIcon == nil) or (currentIcon == snapshot.imposedIcon)
+                    if stillOursI then
+                        if not okCurI or currentIcon ~= snapshot.mouseIconEnabled then
+                            pcall(function() uis.MouseIconEnabled = snapshot.mouseIconEnabled end)
+                        end
+                    end
+                end
+            end
+        end
+        cursorLock.restoring = wasRestoring
+    end
+
     local function startCursorRelease()
         if cursorLock.active then return end
-        local uis, runService = getCursorServices()
-        -- Capture de l'état initial au moment exact de l'ouverture. Aucune
-        -- autre capture n'a lieu tant que le menu reste ouvert.
-        if cursorLock.captured == nil then
-            cursorLock.captured = readCursorSnapshot(uis)
+        -- Capture orpheline éventuelle (ne devrait pas arriver) : on la solde
+        -- avant de capturer un nouvel état initial.
+        if cursorLock.captured ~= nil or cursorLock.bound or cursorLock.fallbackConn ~= nil then
+            stopCursorRelease(true)
         end
+        local uis, runService = getCursorServices()
+        -- Capture de l'état initial avant toute écriture. Tant que le menu
+        -- reste ouvert, startCursorRelease est idempotent : cette capture
+        -- n'est jamais écrasée.
+        local snapshot = readCursorSnapshot(uis)
+        cursorLock.captured = snapshot
         cursorLock.active = true
         cursorLock.restoring = false
-        enforceCursorFree()
 
-        -- Réaffirmation chaque frame après la mise à jour de la caméra.
+        if snapshot then
+            local okDef, defaultBehavior = pcall(function() return Enum.MouseBehavior.Default end)
+            local behaviorChanged = false
+            if snapshot.hasBehavior and okDef and defaultBehavior ~= nil and snapshot.mouseBehavior ~= defaultBehavior then
+                local okSet = pcall(function() uis.MouseBehavior = defaultBehavior end)
+                if okSet then
+                    snapshot.changedBehavior = true
+                    snapshot.imposedBehavior = defaultBehavior
+                    behaviorChanged = true
+                end
+            end
+            -- L'icône n'est rendue visible que si la souris était verrouillée
+            -- (MouseBehavior changé) et que l'icône était masquée. Si la
+            -- souris était déjà libre, on ne touche à rien.
+            if snapshot.hasIcon and snapshot.mouseIconEnabled ~= true then
+                if behaviorChanged or not snapshot.hasBehavior then
+                    local okSetI = pcall(function() uis.MouseIconEnabled = true end)
+                    if okSetI then
+                        snapshot.changedIcon = true
+                        snapshot.imposedIcon = true
+                    end
+                end
+            end
+        end
+
+        -- Maintien chaque frame après la mise à jour de la caméra.
         if runService and not cursorLock.bound and type(runService.BindToRenderStep) == "function" then
             local priority = 2000
             local okPrio, lastPriority = pcall(function() return Enum.RenderPriority.Last.Value end)
@@ -6308,6 +6452,9 @@ UI.MainMenu = (function()
                 end)
             end)
             cursorLock.bound = okBind == true
+            if cursorLock.bound and Core.Runtime and type(Core.Runtime.RegisterRenderStep) == "function" then
+                Core.Runtime.RegisterRenderStep(CURSOR_HOLD_BINDING)
+            end
         end
         -- Repli si BindToRenderStep est indisponible (environnement simulé).
         if not cursorLock.bound and cursorLock.fallbackConn == nil and runService and runService.RenderStepped then
@@ -6318,42 +6465,24 @@ UI.MainMenu = (function()
                     end
                 end)
             end)
-            if okConn then cursorLock.fallbackConn = conn end
+            if okConn and conn then
+                cursorLock.fallbackConn = conn
+                if Core.Runtime and type(Core.Runtime.RegisterConnection) == "function" then
+                    Core.Runtime.RegisterConnection(conn)
+                end
+            end
         end
     end
 
-    local function stopCursorRelease(restore)
+    local function resetCursorController(restoreCursor)
+        stopCursorRelease(restoreCursor == true)
+        disconnectCursorGuards()
         cursorLock.active = false
-        if cursorLock.bound then
-            local _, runService = getCursorServices()
-            if runService and type(runService.UnbindFromRenderStep) == "function" then
-                pcall(function() runService:UnbindFromRenderStep(CURSOR_HOLD_BINDING) end)
-            end
-            cursorLock.bound = false
-        end
-        if cursorLock.fallbackConn then
-            pcall(function() cursorLock.fallbackConn:Disconnect() end)
-            cursorLock.fallbackConn = nil
-        end
-        local snapshot = cursorLock.captured
-        cursorLock.captured = nil
-        if not restore or not snapshot then return end
-        local uis = getCursorServices()
-        if not uis then return end
-        cursorLock.restoring = true
-        if snapshot.hasBehavior and snapshot.mouseBehavior ~= nil then
-            local okCur, current = pcall(function() return uis.MouseBehavior end)
-            if not okCur or current ~= snapshot.mouseBehavior then
-                pcall(function() uis.MouseBehavior = snapshot.mouseBehavior end)
-            end
-        end
-        if snapshot.hasIcon then
-            local okCurI, currentIcon = pcall(function() return uis.MouseIconEnabled end)
-            if not okCurI or currentIcon ~= snapshot.mouseIconEnabled then
-                pcall(function() uis.MouseIconEnabled = snapshot.mouseIconEnabled end)
-            end
-        end
         cursorLock.restoring = false
+        cursorLock.captured = nil
+        cursorLock.bound = false
+        cursorLock.fallbackConn = nil
+        cursorLock.reassertCount = 0
     end
 
     local function lerpNumber(a, b, t)
@@ -12081,9 +12210,26 @@ UI.MainMenu = (function()
     end
 
     function Menu.Init()
+        -- Réinitialisation complète d'une éventuelle initialisation
+        -- précédente (double Init ou rechargement dans le même module) :
+        -- curseur restauré, gardes démontées, ancien Maid détruit.
+        resetCursorController(true)
+        if maid then
+            pcall(function() maid:Destroy() end)
+            maid = nil
+        end
         maid = Core.ResourceManager.CreateMaid("UI.MainMenu")
+        if Core.Runtime and type(Core.Runtime.RegisterStateRestorer) == "function" then
+            Core.Runtime.RegisterStateRestorer("UI.MainMenuCursor", function()
+                resetCursorController(true)
+            end)
+        end
         local playerGui = Core.Environment.PlayerGui
         if not playerGui then
+            if maid then
+                pcall(function() maid:Destroy() end)
+                maid = nil
+            end
             return false, "PlayerGui indisponible"
         end
 
@@ -12099,9 +12245,6 @@ UI.MainMenu = (function()
         hasHoveredSinceOpen = false
         leaveGraceTimer = 0
         targetFadeTarget = 0
-        if cursorLock.active then
-            stopCursorRelease(true)
-        end
         bindCursorGuards(maid)
 
         local cfg = Core.Config.UI
@@ -12758,12 +12901,15 @@ UI.MainMenu = (function()
             active = cursorLock.active,
             restoring = cursorLock.restoring,
             bound = cursorLock.bound,
+            guardsBound = cursorLock.guardsBound,
             reassertCount = cursorLock.reassertCount,
             captured = snapshot and {
                 hasBehavior = snapshot.hasBehavior,
                 mouseBehavior = snapshot.mouseBehavior,
                 hasIcon = snapshot.hasIcon,
                 mouseIconEnabled = snapshot.mouseIconEnabled,
+                changedBehavior = snapshot.changedBehavior == true,
+                changedIcon = snapshot.changedIcon == true,
             } or nil,
         }
     end
@@ -12812,7 +12958,12 @@ UI.MainMenu = (function()
     end
 
     function Menu.Close()
-        if not Core.StateStore.Get("menuOpen") or not panel then return end
+        if not Core.StateStore.Get("menuOpen") or not panel then
+            if cursorLock.active or cursorLock.captured ~= nil then
+                stopCursorRelease(true)
+            end
+            return
+        end
         releasePreviewOrbit(true)
         -- Retrait des gardes puis restauration exacte de l'état capturé.
         stopCursorRelease(true)
@@ -13808,8 +13959,11 @@ UI.MainMenu = (function()
 
     function Menu.Destroy()
         releasePreviewOrbit(false)
-        if cursorLock.active or cursorLock.captured ~= nil then
-            stopCursorRelease(true)
+        -- Restaure la souris si le menu l'avait libérée, retire toutes les
+        -- gardes / le binding / le repli et remet cursorLock à zéro.
+        resetCursorController(true)
+        if Core.StateStore and Core.StateStore.Get("menuOpen") then
+            Core.StateStore.Set("menuOpen", false)
         end
         Core.EventBus.Emit("Menu:Destroyed")
         lastCardSelectPlayer = nil
