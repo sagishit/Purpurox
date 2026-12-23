@@ -78,7 +78,7 @@ Purpurox est une application LuaU monofichier pour Roblox : un panneau de contr�
 | Langage | LuaU (Roblox) |
 | Modules enregistrés | 26 |
 | Sections du menu | 8 + séparateur visuel (Paramètres épinglé en bas) |
-| Documentation intégrée | 35 fiches FR/EN, 8 catégories |
+| Documentation intégrée | 36 fiches FR/EN, 8 catégories |
 
 <a id="fr-objectif"></a>
 
@@ -100,14 +100,14 @@ Purpurox ne suppose aucun protocole serveur : les actions restent locales ou str
 | Domaine | Ce que propose Purpurox |
 | --- | --- |
 | Modules | 26 modules enregistrés, 8 sections de navigation ; activation indépendante, dépendances déclarées, récupération possible d'un module en échec. |
-| Documentation | Centre de documentation intégré : 35 fiches en 8 catégories, recherche FR/EN, champs détaillés (utilité, emplacement, conditions, paramètres clés, limites), reconstruction à chaud au changement de langue ou de thème ; double-clic droit sur un élément documenté (deux clics droits sur le même élément dans 0,40 s ; carte, bouton, champ, y compris MM2 et School RP) → fiche correspondante affichée seule avec retour vers la section d'origine. |
+| Documentation | Centre de documentation intégré : 36 fiches en 8 catégories, recherche FR/EN, champs détaillés (utilité, emplacement, conditions, paramètres clés, limites), reconstruction à chaud au changement de langue ou de thème ; double-clic droit sur un élément documenté (deux clics droits sur le même élément dans 0,40 s ; carte, bouton, champ, y compris MM2 et School RP) → fiche correspondante affichée seule avec retour vers la section d'origine. |
 | Thèmes | Palettes sombre (défaut) et claire définies dans `Core.Config.UI.Palettes` (49 rôles chacune), copiées dans la table partagée `UI.Colors` ; bascule à chaud et préférence persistée. |
 | ESP | Palette dédiée et fixe — blanc pour le contour et le texte, rose-rouge pour le remplissage — hors des palettes de thème : une bascule sombre ↔ clair ne la retinte jamais. |
-| Langues | Interface FR/EN complète (931 entrées et des règles de substitution pour les textes formatés) ; changement immédiat, sans rechargement. |
+| Langues | Interface FR/EN complète (954 entrées et des règles de substitution pour les textes formatés) ; changement immédiat, sans rechargement. |
 | Tout désactiver | Verrou global : instantané de l'état actif, arrêt de tous les modules, blocage de tous les contrôles — y compris dans Paramètres (langue, thème, sons) — et des raccourcis `F1`–`F7` et maintiens souris, restauration exacte à la réactivation (`F8` et `F9` restent disponibles). |
 | Préférences | Langue et thème enregistrés dans `purpurox_preferences.txt` lorsque l'executor autorise l'écriture de fichiers ; sinon conservés pour la session. |
 | Diagnostics | Journaux bornés, `App.GetDiagnostics()`, handle global `PURPUROXApp`, isolation des modules en échec. |
-| Vérification | Compilation Luau du source et harnais comportementaux hors ligne de la passe 3.22.0 (contrôleur de curseur 147/147, caméra à la souris 111/111, mini-POV 40/40, contrôles statiques d'intégration 92/92), exécutés hors du dépôt ; aucun runtime Roblox. |
+| Vérification | Compilation Luau du source et harnais comportementaux hors ligne de la passe 3.22.0 (contrôleur de curseur 147/147, caméra à la souris 111/111, contrôle du saut School RP 135/135, mini-POV 40/40, Radar 34/34, contrôles statiques d'intégration 156/156 et contrôles statiques Radar 41/41), exécutés hors du dépôt ; aucun runtime Roblox. |
 
 <a id="fr-modules"></a>
 
@@ -134,7 +134,7 @@ Les 26 modules sont enregistrés auprès de `Core.ModuleManager` avec leurs serv
 **Perception**
 
 - **`ESP`** — `Highlight` AlwaysOnTop sur chaque joueur ; le bouton **Infos** placé juste à droite d'ESP ajoute ou retire indépendamment un `BillboardGui` (pseudonyme, distance en studs, points de vie actuels / maximum) sans jamais toucher au Highlight, et mémorise sa préférence. Palette fixe blanc + rose-rouge ; les rôles MM2, Admin/Mod, les amis et la cible verrouillée ont leurs propres couleurs.
-- **`Radar`** — mini-carte circulaire 348 × 348 déplaçable (poignée discrète sur la barre d'infos, position mémorisée et bornée au viewport), portée 30 à 350 studs (défaut 130), marqueurs bornés au disque et regroupés visuellement, alertes de proximité, zoom molette avec échelle en studs ; chaque marqueur est actif et n'affiche son infobulle (pseudo, ou pseudo + « +N » pour un regroupement) qu'au survol, jamais pour les joueurs invisibles ; plus de flèche d'orientation ni de pseudo permanent ; les couleurs suivent le thème actif.
+- **`Radar`** — mini-carte circulaire 348 × 348 librement déplaçable (clic gauche maintenu sur la carte ou poignée de la barre d'infos, position mémorisée et bornée au viewport), portée 30 à 350 studs (défaut 130), un marqueur par joueur relu à chaque image sur sa position réelle, seuls les PNJ proches regroupés au barycentre avec badge « +N », marqueurs et infobulles bornés au disque, alerte de proximité, zoom molette avec échelle en studs qui ne comprime ni ne déforme marqueurs, géométrie ou masque circulaire ; infobulle au survol uniquement, jamais pour les joueurs invisibles ; plus de flèche d'orientation ni de pseudo permanent ; les couleurs suivent le thème actif.
 
 **Joueurs**
 
@@ -150,7 +150,7 @@ Les 26 modules sont enregistrés auprès de `Core.ModuleManager` avec leurs serv
 
 **School RP #FR**
 
-- **`SchoolRP`** — section indépendante de MM2, désactivée par défaut, active dans School RP #FR (PlaceId 91529690383503) : ESP rouge (contour + remplissage) pour les rôles d'encadrement confirmés et visibles (Surveillant, Proviseur, CPE, Secrétaire, Directeur), point rouge discret pour les rôles confirmés non visibles (invisibles ou état incomplet), aucun marqueur pour les correspondances incertaines. Détection uniquement par données répliquées côté client (Team, attributs joueur/équipe/personnage, StringValue, leaderstats), jamais par le pseudo ni le DisplayName ; visibilité évaluée par `Core.PlayerProbe` (quatre états : Visible, Invisible, Incomplet, Indisponible) et cache de rôles de 2,5 s invalidé par événements.
+- **`SchoolRP`** — section indépendante de MM2, désactivée par défaut, active dans School RP #FR (PlaceId 91529690383503) : ESP rouge (contour + remplissage) pour les rôles d'encadrement confirmés et visibles (Surveillant, Proviseur, CPE, Secrétaire, Directeur), point rouge discret pour les rôles confirmés non visibles (invisibles ou état incomplet), aucun marqueur pour les correspondances incertaines. Détection uniquement par données répliquées côté client (Team, attributs joueur/équipe/personnage, StringValue, leaderstats), jamais par le pseudo ni le DisplayName ; visibilité évaluée par `Core.PlayerProbe` (quatre états : Visible, Invisible, Incomplet, Indisponible) et cache de rôles de 2,5 s invalidé par événements. Le toggle « Pouvoir sauter » (état `schoolRpCanJump`, désactivé par défaut) bloque le saut à l'arrivée sur School RP #FR via l'état natif `Humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)` du seul Humanoid local, sans écrire `JumpPower`, `JumpHeight` ni `UseJumpPower` ; réactivable à tout moment, conservé après Respawn, sans effet hors School RP, et une restriction de saut déjà imposée par le jeu ou le serveur est respectée (jamais réactivée par PURPUROX).
 
 **Diagnostic & session**
 
@@ -190,7 +190,7 @@ Le code est organisé en trois couches — `Core` (services), `UI` (interface) e
 | `Core.Theme` | palettes centralisées, application à chaud, événement `Theme:Changed` |
 | `Core.Localization` | dictionnaire FR→EN, `T`/`Translate`/`TranslateTo`/`SetLanguage`/`RefreshGui`, événement `Locale:Changed` |
 | `Core.AllOff` | verrou global Tout désactiver : instantané, activation, verrouillage de tous les contrôles, restauration |
-| `Core.Documentation` | registre des 35 fiches bilingues |
+| `Core.Documentation` | registre des 36 fiches bilingues |
 | `UI.Feedback` / `UI.MainMenu` | sons, notifications, construction du menu, rafraîchissement thème/langue, contrôleur de curseur du menu |
 
 `App.Bootstrap()` enchaîne : Runtime → Environnement → validation de la configuration → services → interface → enregistrement des 26 modules → `InitAll`.
@@ -272,8 +272,11 @@ Le dépôt ne contient pas de bancs ni de journaux de test (`tools/` et `test-re
 | Compilation | `luau-compile --binary src/Purpurox.lua` | OK |
 | Harnais contrôleur de curseur | capture minimale, référence de repos hors clic droit, ouverture/fermeture avec `MouseButton2` maintenu, vrai Shift Lock préservé, cycles F8 et cycle de vie sur API simulées (hors dépôt, non distribué) | 147 / 147 |
 | Harnais caméra à la souris | activation/désactivation, verrou natif préexistant préservé, clic droit transitoire jamais retenu, menu ouvert/fermé pendant l'activation, rechargement, conflits F8/Tout désactiver, restauration native, erreurs et repli, absence de fuite/latence, sur API simulées et vrai contrôleur F8 coopératif (hors dépôt, non distribué) | 111 / 111 |
+| Harnais contrôle du saut School RP | désactivation automatique à l'arrivée, toggle ON/OFF, Respawn, sortie/entrée de School RP, restriction jeu/serveur respectée, garde `StateEnabledChanged`, Tout désactiver, Stop/Destroy, erreurs, aucune écriture `JumpPower`/`JumpHeight`/`UseJumpPower`, sur module et API simulées (hors dépôt, non distribué) | 135 / 135 |
 | Harnais mini-POV | planificateur, synchro incrémentale, cache partagé, terrain et libération des scènes sur moteur simulé (hors dépôt, non distribué) | 40 / 40 |
-| Contrôles statiques | version, assignations UIS limitées au contrôleur F8 et au module caméra, localité (aucun joueur/caméra/remote dans le module), ordre d'ouverture/fermeture, nettoyage, documentation, cohérence des compteurs | 92 / 92 |
+| Harnais Radar | module `Modules.Radar` réel et API Roblox simulées (hors dépôt, non distribué) : positions relues image par image (100 et 200 studs/s), cap caméra lissé, confinement circulaire, zoom sans déformation des marqueurs et de la géométrie, glisser clic gauche/tactile sans dérive ni conflit, 20 joueurs, PNJ regroupés au barycentre, respawn/disparition, survol, cycle de vie et absence de connexions dupliquées | 34 / 34 |
+| Contrôles statiques | version, assignations UIS limitées au contrôleur F8 et au module caméra, localité (aucun joueur/caméra/remote dans le module), ordre d'ouverture/fermeture, nettoyage, contrôle du saut (état natif `Jumping` seul, aucune écriture `JumpPower`, propriété conditionnelle), documentation, cohérence des compteurs | 156 / 156 |
+| Contrôles statiques Radar | version et signature inchangées, suppression des anciens mécanismes (lissage, regroupement des joueurs, rétrécissement, `MouseEnter` par marqueur), présence de `RadarMoveSurface`, des positions live, du cap lissé et du nettoyage `Stop`, fiche `radar_tactical` FR/EN, README/docs/CHANGELOG, propreté du workspace | 41 / 41 |
 
 Ces harnais ne remplacent pas une vérification en jeu.
 
@@ -309,12 +312,12 @@ Le menu enregistre huit sections de navigation plus un séparateur visuel ; **Pa
 | `players` | Joueur / Player | Liste, aperçus POV en direct, mode Spy, action KILL |
 | `chat` | Tchat / Chat | Message libre, envoi unique ou en boucle, messages rapides |
 | `server_scan` | Scan serveur / Server scan | Diagnostics observables côté client et détection défensive |
-| `commands` | Documentation / Documentation | Centre de documentation bilingue (35 fiches, recherche) |
+| `commands` | Documentation / Documentation | Centre de documentation bilingue (36 fiches, recherche) |
 | `mm2` | MM2 / MM2 | ESP des rôles MM2, Gun Drop, Auto Gun Récup |
-| `schoolrp` | School RP #FR / School RP #FR | ESP des rôles d'encadrement (surveillants, direction), indépendant de MM2 |
+| `schoolrp` | School RP #FR / School RP #FR | ESP des rôles d'encadrement (surveillants, direction) et contrôle du saut (« Pouvoir sauter », bloqué par défaut), indépendants de MM2 |
 | `settings` | Paramètres / Settings *(épinglé)* | Langue, thème, Tout désactiver, sons de l'interface, préférences enregistrées |
 
-La section `commands` héberge le centre de documentation : 35 fiches dans 8 catégories (general 4, movement 5, players 7, radar_esp 5, mm2 5, schoolrp 1, hotkeys 1, settings 7), recherche bilingue FR/EN et reconstruction à chaud au changement de langue ou de thème. Un double-clic droit sur un élément documenté ouvre directement la fiche correspondante.
+La section `commands` héberge le centre de documentation : 36 fiches dans 8 catégories (general 4, movement 5, players 7, radar_esp 5, mm2 5, schoolrp 2, hotkeys 1, settings 7), recherche bilingue FR/EN et reconstruction à chaud au changement de langue ou de thème. Un double-clic droit sur un élément documenté ouvre directement la fiche correspondante.
 
 #### Raccourcis clavier
 
@@ -393,24 +396,24 @@ Ces valeurs vivent dans `Core.Config.ESP.Colors` et restent fixes quel que soit 
 | Vol | 10–1000, défaut 50 |
 | Force de saut | 50–500, repli 50 ; module toujours actif, préréglages numériques : valeur normale détectée sur le Humanoid (`JumpPower` au chargement) puis 75, 100, 150, 250 |
 | Champ de vision | 40–120, défaut 70 |
-| Radar | portée 30–350, défaut 130 ; diamètre 348 ; 24 cibles suivies au maximum ; déplaçable, position mémorisée ; zoom molette par pas de 15 |
+| Radar | portée 30–350, défaut 130 ; diamètre 348 ; 24 cibles suivies au maximum ; un marqueur par joueur (positions relues à chaque image) ; PNJ proches regroupés ; librement déplaçable au clic gauche/glisser, position mémorisée ; zoom molette par pas de 15 sans déformation |
 | Tchat | 200 caractères par message |
 | MM2 | Murderer, Sheriff et GunDrop ESP activés ; Auto Gun Récup et Clic-TP désactivés au chargement ; Auto Gun Récup verrouillé pour le Murderer local, Aimbot verrouillé sans Gun |
-| School RP #FR | ESP des rôles d'encadrement désactivé au chargement (PlaceId 91529690383503) |
+| School RP #FR | ESP des rôles d'encadrement désactivé au chargement ; saut bloqué par défaut sur School RP #FR (toggle « Pouvoir sauter » OFF au chargement, PlaceId 91529690383503) |
 
 <a id="fr-limites"></a>
 
 ### Sécurité et limitations
 
 - **Usage autorisé uniquement** — Purpurox est un projet indépendant, sans lien avec Roblox Corporation. Utilisez-le exclusivement dans une expérience que vous possédez ou pour laquelle vous êtes autorisé, et à vos propres risques.
-- **Vérification hors jeu** — cette version est vérifiée par compilation Luau et harnais hors ligne ; le rendu réel des thèmes, les entrées clavier/souris (dont F9 face à la console Roblox), le Mouse Lock et le contrôle de caméra par `MouseBehavior = LockCenter` (caméra native, Shift Lock, scripts tiers), la fluidité GPU des aperçus POV, la persistance des fichiers et le comportement serveur restent à confirmer dans Roblox.
+- **Vérification hors jeu** — cette version est vérifiée par compilation Luau et harnais hors ligne ; le rendu réel des thèmes, les entrées clavier/souris (dont F9 face à la console Roblox), le Mouse Lock et le contrôle de caméra par `MouseBehavior = LockCenter` (caméra native, Shift Lock, scripts tiers), la fluidité GPU des aperçus POV, le rendu réel du Radar (CanvasGroup, marqueurs, fluidité, réplication réseau, tactile/manette), la persistance des fichiers et le comportement serveur restent à confirmer dans Roblox.
 - **Scan serveur** — le scan n'affiche que ce qui est observable côté client ; il ne peut pas établir l'implémentation privée d'un serveur.
 - **Synchronisation distante** — un `RemoteEvent` au nom attendu peut ne correspondre à aucun gestionnaire serveur compatible.
 - **Préférences** — la persistance fichier dépend des capacités de l'executor ; à défaut, les choix restent propres à la session.
 - **Force de saut** — dépend de `Humanoid.JumpPower` face à `JumpHeight` et aux réécritures éventuelles côté serveur ; si `UseJumpPower` vaut `false` ou si `JumpPower` n'est pas numérique, la valeur normale affichée retombe sur 50.
 - **Monofichier** — aucun chargement paresseux possible ; l'autonomie a pour prix la taille du fichier (~40 000 lignes).
 - **Aperçus POV** — le budget de 1,8 ms borne le temps CPU Lua par frame, pas le coût GPU du rendu des `ViewportFrame` (proportionnel au nombre d'aperçus visibles et de proxys par scène) ; les FPS affichés par aperçu mesurent la cadence de rafraîchissement Lua de la scène.
-- **School RP #FR** — la détection dépend uniquement des données répliquées côté client ; le mécanisme exact des rôles de School RP #FR n'est pas vérifiable hors du jeu et une correspondance partielle n'affiche aucun marqueur.
+- **School RP #FR** — la détection dépend uniquement des données répliquées côté client ; le mécanisme exact des rôles de School RP #FR n'est pas vérifiable hors du jeu et une correspondance partielle n'affiche aucun marqueur. Le contrôle du saut repose sur `Humanoid:SetStateEnabled(Jumping)` local : son effet réel face aux scripts du jeu, aux boutons mobiles/manette et à la physique serveur reste à confirmer en jeu ; une restriction serveur préexistante est respectée et jamais réactivée.
 - **Journaux internes** — certains messages de diagnostic restent en français ; ils ne sont pas affichés dans l'interface.
 
 <a id="fr-versions"></a>
@@ -437,7 +440,7 @@ Le détail version par version est consigné dans [`CHANGELOG.md`](CHANGELOG.md)
 
 | Version | Apport principal |
 | --- | --- |
-| `3.22.0` | Mini-POV : planificateur à budget temps par frame, scènes incrémentales, cache statique partagé, terrain 3×3, libération des scènes hors écran ou menu fermé ; caméra à la souris sans clic droit (Général) coordonnée avec le contrôleur de curseur F8 |
+| `3.22.0` | Mini-POV : planificateur à budget temps par frame, scènes incrémentales, cache statique partagé, terrain 3×3, libération des scènes hors écran ou menu fermé ; caméra à la souris sans clic droit (Général) coordonnée avec le contrôleur de curseur F8 ; contrôle du saut School RP (bloqué par défaut, toggle « Pouvoir sauter ») |
 | `3.21.0` | Menu F8 : libération immédiate du curseur même sous Mouse Lock et restauration fidèle à la fermeture |
 | `3.19.0` | Verrou global réel (tous contrôles, y compris Paramètres), F9, radar simplifié déplaçable, documentation par double-clic droit, module School RP #FR |
 | `3.18.0` | Palettes centralisées sombre + claire, ESP à palette fixe, identité Purpurox sur tous les identifiants écrits, bouton Infos dans l'ESP, aperçus POV 1re/3e personne |
@@ -450,8 +453,8 @@ Le détail version par version est consigné dans [`CHANGELOG.md`](CHANGELOG.md)
 
 | Chemin | Contenu |
 | --- | --- |
-| [`src/Purpurox.lua`](src/Purpurox.lua) | application complète : Core, interface, 26 modules, documentation intégrée (35 fiches) |
-| [`docs/architecture.md`](docs/architecture.md) | cartographie des services, contrat de module, guide d'extension, contrôleur de curseur F8, caméra à la souris, mini-POV |
+| [`src/Purpurox.lua`](src/Purpurox.lua) | application complète : Core, interface, 26 modules, documentation intégrée (36 fiches) |
+| [`docs/architecture.md`](docs/architecture.md) | cartographie des services, contrat de module, guide d'extension, contrôleur de curseur F8, caméra à la souris, contrôle du saut School RP, mini-POV |
 | [`CHANGELOG.md`](CHANGELOG.md) | historique versionné |
 
 - **Étendre le projet** — l'ajout d'un module, d'une fiche de documentation ou d'un texte traduit suit une procédure décrite dans `docs/architecture.md`.
@@ -480,7 +483,7 @@ Purpurox is a single-file LuaU application for Roblox: one control panel (1080 �
 | Language | LuaU (Roblox) |
 | Registered modules | 26 |
 | Menu sections | 8 + visual separator (Settings pinned at the bottom) |
-| Built-in documentation | 35 sheets FR/EN, 8 categories |
+| Built-in documentation | 36 sheets FR/EN, 8 categories |
 
 <a id="en-purpose"></a>
 
@@ -502,14 +505,14 @@ Purpurox assumes no server protocol: actions stay local or strictly declared.
 | Area | What Purpurox provides |
 | --- | --- |
 | Modules | 26 registered modules across 8 navigation sections; independent activation, declared dependencies, recovery of a failed module. |
-| Documentation | Built-in documentation centre: 35 sheets in 8 categories, FR/EN search, detailed fields (utility, location, conditions, key parameters, limits), rebuilt live on language or theme change; double right-click on a documented element (two right-clicks on the same element within 0.40 s; card, button, field, including MM2 and School RP) → that single sheet with a back button to the original section. |
+| Documentation | Built-in documentation centre: 36 sheets in 8 categories, FR/EN search, detailed fields (utility, location, conditions, key parameters, limits), rebuilt live on language or theme change; double right-click on a documented element (two right-clicks on the same element within 0.40 s; card, button, field, including MM2 and School RP) → that single sheet with a back button to the original section. |
 | Themes | Dark (default) and light palettes defined in `Core.Config.UI.Palettes` (49 roles each) and copied into the shared `UI.Colors` table; live switch and persisted preference. |
 | ESP | Dedicated fixed palette — white for outline and text, rose-red for fill — kept outside theme palettes: switching dark ↔ light never retints it. |
-| Languages | Complete FR/EN interface (931 entries plus substitution rules for formatted texts); immediate switch, no reload. |
+| Languages | Complete FR/EN interface (954 entries plus substitution rules for formatted texts); immediate switch, no reload. |
 | Disable all | Global lock: snapshot of the active state, all modules stopped, every control blocked — including in Settings (language, theme, sounds) — along with `F1`–`F7` and mouse holds, exact restore on release (`F8` and `F9` stay available). |
 | Preferences | Language and theme saved to `purpurox_preferences.txt` when the executor allows file writes; otherwise kept for the session. |
 | Diagnostics | Bounded logs, `App.GetDiagnostics()`, global `PURPUROXApp` handle, isolation of failed modules. |
-| Verification | Luau compilation of the source and the 3.22.0 offline behaviour harnesses (cursor controller 147/147, mouse camera 111/111, mini-POV 40/40, integration static checks 92/92), run outside the repository; no Roblox runtime. |
+| Verification | Luau compilation of the source and the 3.22.0 offline behaviour harnesses (cursor controller 147/147, mouse camera 111/111, School RP jump control 135/135, mini-POV 40/40, Radar 34/34, integration static checks 156/156 and Radar static checks 41/41), run outside the repository; no Roblox runtime. |
 
 <a id="en-modules"></a>
 
@@ -536,7 +539,7 @@ All 26 modules are registered with `Core.ModuleManager` along with their require
 **Perception**
 
 - **`ESP`** — AlwaysOnTop `Highlight` on each player; the **Info** button placed right of ESP independently adds or removes a `BillboardGui` (nickname, distance in studs, current / maximum health) without ever touching the Highlight, and remembers its preference. Fixed white + rose-red palette; MM2 roles, Admin/Mod, friends and the locked target each have their own colours.
-- **`Radar`** — movable circular 348 × 348 mini-map (discreet handle on the info bar, position remembered and clamped to the viewport), range 30 to 350 studs (default 130), markers clamped to the disc and visually clustered, proximity alerts, mouse-wheel zoom with a scale in studs; each marker is active and only shows its tooltip (nickname, or nickname + "+N" for a cluster) on hover, never for invisible players; no orientation arrow or permanent nicknames any more; colours follow the active theme.
+- **`Radar`** — freely movable circular 348 × 348 mini-map (hold left click on the map or the info-bar handle, position remembered and clamped to the viewport), range 30 to 350 studs (default 130), one marker per player re-read every frame at their real position, only nearby NPCs clustered at their centroid with a “+N” badge, markers and tooltips clamped to the disc, proximity alert, mouse-wheel zoom with a scale in studs that never squashes or distorts markers, geometry or the circular mask; tooltip on hover only, never for invisible players; no orientation arrow or permanent nicknames any more; colours follow the active theme.
 
 **Players**
 
@@ -552,7 +555,7 @@ All 26 modules are registered with `Core.ModuleManager` along with their require
 
 **School RP #FR**
 
-- **`SchoolRP`** — section independent from MM2, off by default, active in School RP #FR (PlaceId 91529690383503): red ESP (outline + fill) for confirmed and visible supervisory roles (Supervisor, Principal, CPE, Secretary, Director), discreet red dot for confirmed but non-visible roles (invisible or incomplete state), no marker for uncertain matches. Detection relies only on client-replicated data (Team, player/team/character attributes, StringValue, leaderstats), never on nickname or DisplayName; visibility is evaluated by `Core.PlayerProbe` (four states: Visible, Invisible, Incomplete, Unavailable) with a 2.5 s role cache invalidated by events.
+- **`SchoolRP`** — section independent from MM2, off by default, active in School RP #FR (PlaceId 91529690383503): red ESP (outline + fill) for confirmed and visible supervisory roles (Supervisor, Principal, CPE, Secretary, Director), discreet red dot for confirmed but non-visible roles (invisible or incomplete state), no marker for uncertain matches. Detection relies only on client-replicated data (Team, player/team/character attributes, StringValue, leaderstats), never on nickname or DisplayName; visibility is evaluated by `Core.PlayerProbe` (four states: Visible, Invisible, Incomplete, Unavailable) with a 2.5 s role cache invalidated by events. The Allow jumping toggle (state `schoolRpCanJump`, off by default) blocks jumping on arrival in School RP #FR through the local Humanoid's native `Humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)` state only, without writing `JumpPower`, `JumpHeight` or `UseJumpPower`; it can be re-enabled at any time, is kept after Respawn, has no effect outside School RP, and a jump restriction already imposed by the game or server is respected (never re-enabled by PURPUROX).
 
 **Diagnostics & session**
 
@@ -674,8 +677,11 @@ The repository ships no test benches or logs (`tools/` and `test-results/` are n
 | Compilation | `luau-compile --binary src/Purpurox.lua` | OK |
 | Cursor controller harness | minimal capture, resting reference outside right-click, opening/closing with `MouseButton2` held, genuine Shift Lock preserved, F8 cycles and lifecycle against simulated APIs (outside the repository, not distributed) | 147 / 147 |
 | Mouse camera harness | activation/deactivation, pre-existing native lock preserved, transient right-click never retained, menu open/closed during activation, reload, F8/Disable all conflicts, native restore, errors and fallback, no leak/latency, against simulated APIs and the real cooperative F8 controller (outside the repository, not distributed) | 111 / 111 |
+| School RP jump harness | automatic blocking on arrival, ON/OFF toggle, Respawn, leaving/entering School RP, game/server restriction respected, `StateEnabledChanged` guard, Disable all, Stop/Destroy, errors, no `JumpPower`/`JumpHeight`/`UseJumpPower` write, against the module and simulated APIs (outside the repository, not distributed) | 135 / 135 |
 | Mini-POV harness | scheduler, incremental sync, shared cache, terrain and scene release on a simulated engine (outside the repository, not distributed) | 40 / 40 |
-| Static checks | version, UIS assignments limited to the F8 controller and the camera module, locality (no player/camera/remote in the module), open/close ordering, cleanup, documentation, counter consistency | 92 / 92 |
+| Radar harness | real `Modules.Radar` module and simulated Roblox APIs (outside the repository, not distributed): per-frame position reads (100 and 200 studs/s), smoothed camera heading, circular clamping, zoom without distorting markers or geometry, left-click/touch drag without drift or conflict, 20 players, NPCs clustered at centroid, respawn/removal, hover, lifecycle and no duplicate connections | 34 / 34 |
+| Static checks | version, UIS assignments limited to the F8 controller and the camera module, locality (no player/camera/remote in the module), open/close ordering, cleanup, jump control (native `Jumping` state only, no `JumpPower` write, conditional ownership), documentation, counter consistency | 156 / 156 |
+| Radar static checks | unchanged version and signature, removal of old mechanisms (smoothing, player clustering, shrinking, per-marker `MouseEnter`), presence of `RadarMoveSurface`, live positions, smoothed heading and `Stop` cleanup, `radar_tactical` FR/EN entry, README/docs/CHANGELOG, workspace cleanliness | 41 / 41 |
 
 These harnesses do not replace an in-game check.
 
@@ -711,12 +717,12 @@ The menu registers eight navigation sections plus a visual separator; **Settings
 | `players` | Joueur / Player | Player list, live POV previews, Spy mode, KILL action |
 | `chat` | Tchat / Chat | Free message, single send or loop, quick messages |
 | `server_scan` | Scan serveur / Server scan | Client-observable diagnostics and defensive detection |
-| `commands` | Documentation / Documentation | Bilingual documentation centre (35 sheets, search) |
+| `commands` | Documentation / Documentation | Bilingual documentation centre (36 sheets, search) |
 | `mm2` | MM2 / MM2 | MM2 role ESP, Gun Drop, Auto Gun Pickup |
-| `schoolrp` | School RP #FR / School RP #FR | Supervisory role ESP (supervisors, management), independent from MM2 |
+| `schoolrp` | School RP #FR / School RP #FR | Supervisory role ESP (supervisors, management) and jump control (Allow jumping, blocked by default), independent from MM2 |
 | `settings` | Paramètres / Settings *(pinned)* | Language, theme, Disable all, interface sounds, saved preferences |
 
-The `commands` section hosts the documentation centre: 35 sheets across 8 categories (general 4, movement 5, players 7, radar_esp 5, mm2 5, schoolrp 1, hotkeys 1, settings 7), with FR/EN search and live rebuilding on language or theme change. A double right-click on a documented element opens the matching sheet directly.
+The `commands` section hosts the documentation centre: 36 sheets across 8 categories (general 4, movement 5, players 7, radar_esp 5, mm2 5, schoolrp 2, hotkeys 1, settings 7), with FR/EN search and live rebuilding on language or theme change. A double right-click on a documented element opens the matching sheet directly.
 
 #### Keyboard shortcuts
 
@@ -795,24 +801,24 @@ These values live in `Core.Config.ESP.Colors` and stay fixed regardless of the t
 | Flight | 10–1000, default 50 |
 | Jump power | 50–500, fallback 50; always-active module, numeric presets: normal value detected on the Humanoid (`JumpPower` on load) then 75, 100, 150, 250 |
 | Field of view | 40–120, default 70 |
-| Radar | range 30–350, default 130; diameter 348; up to 24 tracked targets; movable, position remembered; mouse-wheel zoom in steps of 15 |
+| Radar | range 30–350, default 130; diameter 348; up to 24 tracked targets; one marker per player (positions re-read every frame); nearby NPCs clustered; freely movable with left-click drag, position remembered; mouse-wheel zoom in steps of 15 without distortion |
 | Chat | 200 characters per message |
 | MM2 | Murderer, Sheriff and GunDrop ESP enabled; Auto Gun Pickup and Click-TP off at load; Auto Gun Pickup locked for the local Murderer, Aimbot locked without the Gun |
-| School RP #FR | Supervisory role ESP off at load (PlaceId 91529690383503) |
+| School RP #FR | Supervisory role ESP off at load; jumping blocked by default on School RP #FR (Allow jumping toggle off at load, PlaceId 91529690383503) |
 
 <a id="en-limitations"></a>
 
 ### Security and limitations
 
 - **Authorised use only** — Purpurox is an independent project, not affiliated with Roblox Corporation. Use it only in an experience you own or are authorised to use it in, and at your own risk.
-- **Off-game verification** — this release is verified through Luau compilation and offline harnesses; actual theme rendering, keyboard/mouse input (including F9 versus the Roblox console), Mouse Lock and camera control through `MouseBehavior = LockCenter` (native camera, Shift Lock, third-party scripts), GPU smoothness of the POV previews, file persistence and server behaviour remain to be confirmed in Roblox.
+- **Off-game verification** — this release is verified through Luau compilation and offline harnesses; actual theme rendering, keyboard/mouse input (including F9 versus the Roblox console), Mouse Lock and camera control through `MouseBehavior = LockCenter` (native camera, Shift Lock, third-party scripts), GPU smoothness of the POV previews, the Radar's actual rendering (CanvasGroup, markers, smoothness, network replication, touch/gamepad), file persistence and server behaviour remain to be confirmed in Roblox.
 - **Server scan** — the scan only shows what the client can observe; it cannot establish a server's private implementation.
 - **Remote synchronisation** — a `RemoteEvent` with an expected name may not match any compatible server handler.
 - **Preferences** — file persistence depends on the executor's capabilities; otherwise choices stay session-only.
 - **Jump power** — relies on `Humanoid.JumpPower` versus `JumpHeight` and on possible server-side rewrites; if `UseJumpPower` is `false` or `JumpPower` is not numeric, the displayed normal value falls back to 50.
 - **Single file** — no lazy loading is possible; self-containment has the cost of file size (~40,000 lines).
 - **POV previews** — the 1.8 ms budget bounds Lua CPU time per frame, not the GPU cost of rendering the `ViewportFrame`s (proportional to the number of visible previews and proxies per scene); the FPS shown per preview measures the Lua refresh rate of the scene.
-- **School RP #FR** — detection relies only on client-replicated data; the exact role mechanism of School RP #FR cannot be verified outside the game, and partial matches show no marker.
+- **School RP #FR** — detection relies only on client-replicated data; the exact role mechanism of School RP #FR cannot be verified outside the game, and partial matches show no marker. Jump control relies on the local `Humanoid:SetStateEnabled(Jumping)` state: its actual effect against in-game scripts, mobile/gamepad buttons and server physics remains to be confirmed in game; a pre-existing server restriction is respected and never re-enabled.
 - **Internal logs** — some diagnostic messages remain in French; they are not shown in the UI.
 
 <a id="en-versions"></a>
@@ -839,7 +845,7 @@ Version-by-version details are recorded in [`CHANGELOG.md`](CHANGELOG.md). Recen
 
 | Version | Main contribution |
 | --- | --- |
-| `3.22.0` | Mini-POV: per-frame time-budgeted scheduler, incremental scenes, shared static cache, 3×3 terrain, release of scenes when off-screen or when the menu is closed; mouse camera without right-click (General) coordinated with the F8 cursor controller |
+| `3.22.0` | Mini-POV: per-frame time-budgeted scheduler, incremental scenes, shared static cache, 3×3 terrain, release of scenes when off-screen or when the menu is closed; mouse camera without right-click (General) coordinated with the F8 cursor controller; School RP jump control (blocked by default, Allow jumping toggle) |
 | `3.21.0` | F8 menu: immediate cursor release even under Mouse Lock and faithful restore on close |
 | `3.19.0` | Real global lock (every control, including Settings), F9, simplified movable radar, double right-click documentation, School RP #FR module |
 | `3.18.0` | Centralised dark + light palettes, fixed ESP palette, Purpurox identity on every written identifier, Info button in ESP, 1st/3rd-person POV previews |
@@ -852,8 +858,8 @@ Version-by-version details are recorded in [`CHANGELOG.md`](CHANGELOG.md). Recen
 
 | Path | Content |
 | --- | --- |
-| [`src/Purpurox.lua`](src/Purpurox.lua) | full application: Core, UI, 26 modules, built-in documentation (35 sheets) |
-| [`docs/architecture.md`](docs/architecture.md) | service map, module contract, extension guide, F8 cursor controller, mouse camera, mini-POV |
+| [`src/Purpurox.lua`](src/Purpurox.lua) | full application: Core, UI, 26 modules, built-in documentation (36 sheets) |
+| [`docs/architecture.md`](docs/architecture.md) | service map, module contract, extension guide, F8 cursor controller, mouse camera, School RP jump control, mini-POV |
 | [`CHANGELOG.md`](CHANGELOG.md) | versioned history |
 
 - **Extending the project** — adding a module, a documentation sheet or a translated string follows a procedure described in `docs/architecture.md`.
