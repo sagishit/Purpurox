@@ -62,8 +62,9 @@
     PRESERVATION INTEGRALE
       - Fonctionnalites existantes et raccourcis F1-F9 conserves sans regression.
       - Menu F8 : le curseur est libere immediatement (MouseBehavior.Default,
-        icone visible) et maintenu libre tant que le menu est ouvert ; l'etat
-        Mouse Lock capture a l'ouverture est restaure tel quel a la fermeture.
+        icone visible) et maintenu libre tant que le menu est ouvert ; seule la
+        reference de repos (observee clic droit relache) est restauree a la
+        fermeture, jamais le LockCenter transitoire d'un clic droit maintenu.
       - Apercus POV : planificateur a budget temps par frame, releve statique
         partage par cellule, scenes incrementales liberees hors ecran, section
         masquee ou menu ferme (details : docs/architecture.md, Mini-POV).
@@ -6201,14 +6202,22 @@ UI.MainMenu = (function()
     -- Contrôleur du curseur / Mouse Lock (ouverture / fermeture du menu F8)
     -- ------------------------------------------------------------------------
     -- Principe : ne toucher qu'à ce qui est strictement nécessaire pour rendre
-    -- la souris libre pendant que le menu est ouvert, puis remettre exactement
-    -- l'état capturé à la fermeture.
-    --   * À l'ouverture, l'état réel (MouseBehavior + MouseIconEnabled) est
-    --     capturé UNE fois, avant toute écriture, puis conservé tel quel tant
-    --     que le menu reste ouvert (jamais écrasé par un état intermédiaire).
-    --   * MouseBehavior n'est écrit que s'il n'est pas déjà Default ; l'icône
-    --     n'est rendue visible que si MouseBehavior a dû être changé et que
-    --     l'icône était masquée. Si la souris est déjà libre, aucune écriture.
+    -- la souris libre pendant que le menu est ouvert, puis restaurer la
+    -- référence de repos (jamais un état temporaire de clic droit).
+    --   * Une référence de repos (MouseBehavior + MouseIconEnabled) est suivie
+    --     en permanence, uniquement clic droit relâché et hors menu. Un
+    --     LockCenter vu pendant un clic droit (rotation de caméra) n'y entre
+    --     jamais ; un verrou durable doit être confirmé après relâchement.
+    --   * À l'ouverture, cette référence est copiée UNE fois, avant toute
+    --     écriture, puis conservée telle quelle tant que le menu reste ouvert
+    --     (jamais écrasée). Sans référence, un verrou vu clic droit enfoncé
+    --     est ramené à libre par prudence.
+    --   * MouseBehavior n'est écrit que si l'état réel n'est pas déjà Default ;
+    --     l'icône n'est rendue visible que si MouseBehavior a dû être changé
+    --     et que l'icône était masquée. Si la souris est déjà libre, aucune
+    --     écriture. Un vrai Mouse Lock (Shift Lock, lock jeu) relâché du clic
+    --     droit reste restauré ; un LockCenter transitoire de clic droit ne
+    --     l'est jamais.
     --   * Tant que le menu est ouvert, le maintien en état libre (binding
     --     RenderStep après la caméra + signaux de propriété) n'écrit que si la
     --     valeur courante diffère — jamais de réécriture inutile.
@@ -6216,13 +6225,16 @@ UI.MainMenu = (function()
     --     modifiées à l'ouverture sont restaurées, et uniquement si elles
     --     portent encore la valeur imposée par le menu : une valeur changée
     --     entre-temps par le jeu ou un autre script n'est jamais écrasée, et
-    --     LockCenter n'est jamais réactivé si l'état initial était libre.
-    --   * Les gardes (signaux), le binding et le repli sont tous libérés à la
-    --     fermeture (binding/repli) ou à la destruction/réinitialisation
-    --     (tout, y compris les connexions), et l'état complet de cursorLock
-    --     est remis à zéro pour qu'un rechargement reparte comme au premier
-    --     lancement.
+    --     LockCenter n'est jamais réactivé pour un état de repos libre.
+    --   * Les gardes (signaux de propriété + entrées MouseButton2), le binding
+    --     et le repli sont tous libérés à la fermeture (binding/repli) ou à la
+    --     destruction/réinitialisation (tout, y compris les connexions et la
+    --     référence de repos), pour qu'un rechargement reparte à zéro.
     local CURSOR_HOLD_BINDING = "PC_MenuCursorHold"
+    -- Délai de confirmation avant de considérer un verrou comme « de repos »
+    -- (laisse au contrôle de caméra Roblox le temps de relâcher son état après
+    -- un clic droit, sans jamais figer un LockCenter transitoire).
+    local CURSOR_REST_CONFIRM_DELAY = 0.05
     local cursorLock = {
         active = false,
         restoring = false,
@@ -6232,6 +6244,20 @@ UI.MainMenu = (function()
         guards = nil,
         guardsBound = false,
         reassertCount = 0,
+    }
+    -- Référence de repos : dernier état observé / confirmé alors que le clic
+    -- droit n'est PAS maintenu. Un LockCenter produit par le clic droit
+    -- (rotation de caméra) n'est jamais enregistré ici.
+    local cursorRest = {
+        valid = false,
+        hasBehavior = false,
+        mouseBehavior = nil,
+        hasIcon = false,
+        mouseIconEnabled = nil,
+        button2Down = false,
+        pending = nil,
+        pendingToken = 0,
+        scheduled = false,
     }
 
     local function getCursorServices()
@@ -6265,6 +6291,105 @@ UI.MainMenu = (function()
         }
     end
 
+    local function isDefaultCursorBehavior(behavior)
+        if behavior == nil then return true end
+        local okDef, defaultBehavior = pcall(function() return Enum.MouseBehavior.Default end)
+        if okDef and defaultBehavior ~= nil then
+            return behavior == defaultBehavior
+        end
+        return true
+    end
+
+    local function isMouseButton2Down(uis)
+        if uis and type(uis.IsMouseButtonPressed) == "function" then
+            local okType, mouseButton2 = pcall(function() return Enum.UserInputType.MouseButton2 end)
+            if okType and mouseButton2 ~= nil then
+                local okPressed, pressed = pcall(function() return uis:IsMouseButtonPressed(mouseButton2) end)
+                if okPressed and type(pressed) == "boolean" then
+                    cursorRest.button2Down = pressed
+                    return pressed
+                end
+            end
+        end
+        return cursorRest.button2Down == true
+    end
+
+    local function setRestingBaseline(snapshot)
+        if not snapshot then return end
+        cursorRest.valid = true
+        cursorRest.hasBehavior = snapshot.hasBehavior == true
+        cursorRest.mouseBehavior = snapshot.mouseBehavior
+        cursorRest.hasIcon = snapshot.hasIcon == true
+        cursorRest.mouseIconEnabled = snapshot.mouseIconEnabled
+        cursorRest.pending = nil
+    end
+
+    local function clearRestingBaseline()
+        cursorRest.valid = false
+        cursorRest.hasBehavior = false
+        cursorRest.mouseBehavior = nil
+        cursorRest.hasIcon = false
+        cursorRest.mouseIconEnabled = nil
+        cursorRest.button2Down = false
+        cursorRest.pending = nil
+        cursorRest.pendingToken = cursorRest.pendingToken + 1
+        cursorRest.scheduled = false
+    end
+
+    local refreshRestingBaseline
+    local scheduleRestBaselineRefresh
+
+    scheduleRestBaselineRefresh = function(delaySeconds)
+        if cursorRest.scheduled then return end
+        cursorRest.scheduled = true
+        local token = cursorRest.pendingToken
+        local function run()
+            if cursorRest.pendingToken ~= token or not cursorRest.scheduled then return end
+            cursorRest.scheduled = false
+            refreshRestingBaseline()
+        end
+        if type(task) == "table" and type(task.delay) == "function" then
+            local okDelay = pcall(function() task.delay(delaySeconds or 0, run) end)
+            if okDelay then return end
+        end
+        run()
+    end
+
+    -- Met à jour la référence de repos uniquement hors ouverture/restauration,
+    -- clic droit relâché. Un état verrouillé n'est adopté qu'après une seconde
+    -- observation identique espacée dans le temps (un LockCenter de clic droit
+    -- relâché trop tôt ne peut donc pas être confirmé par erreur).
+    refreshRestingBaseline = function()
+        if cursorLock.active or cursorLock.restoring then return false end
+        local uis = getCursorServices()
+        if not uis then return false end
+        if isMouseButton2Down(uis) then
+            cursorRest.pending = nil
+            return false
+        end
+        local snapshot = readCursorSnapshot(uis)
+        if not snapshot then return false end
+        if snapshot.hasBehavior and not isDefaultCursorBehavior(snapshot.mouseBehavior) then
+            local pending = cursorRest.pending
+            local same = pending ~= nil
+                and pending.hasBehavior == snapshot.hasBehavior
+                and pending.mouseBehavior == snapshot.mouseBehavior
+                and pending.hasIcon == snapshot.hasIcon
+                and pending.mouseIconEnabled == snapshot.mouseIconEnabled
+            if same then
+                setRestingBaseline(snapshot)
+                return true
+            end
+            cursorRest.pending = snapshot
+            if type(task) == "table" and type(task.delay) == "function" then
+                scheduleRestBaselineRefresh(CURSOR_REST_CONFIRM_DELAY)
+            end
+            return false
+        end
+        setRestingBaseline(snapshot)
+        return true
+    end
+
     local function enforceCursorFree()
         if not cursorLock.active or cursorLock.restoring then return end
         local uis = getCursorServices()
@@ -6272,19 +6397,23 @@ UI.MainMenu = (function()
         local snapshot = cursorLock.captured
 
         local okDef, defaultBehavior = pcall(function() return Enum.MouseBehavior.Default end)
+        local forcedBehavior = false
         if okDef and defaultBehavior ~= nil then
             local okB, current = pcall(function() return uis.MouseBehavior end)
             if okB and current ~= defaultBehavior then
                 local okSet = pcall(function() uis.MouseBehavior = defaultBehavior end)
                 if okSet then
                     cursorLock.reassertCount = cursorLock.reassertCount + 1
+                    forcedBehavior = true
                 end
             end
         end
 
         -- L'icône n'est maintenue visible que si le menu l'a réellement
-        -- imposée à l'ouverture (jamais de modification si elle était déjà
-        -- libre ou si MouseBehavior n'a pas été changé).
+        -- imposée à l'ouverture, si la référence de repos la voulait visible,
+        -- ou si la garde vient de défaire un verrouillage pendant l'ouverture
+        -- (jamais de modification si la souris était déjà libre avec une
+        -- icône volontairement masquée et qu'elle n'a pas été re-verrouillée).
         if snapshot and snapshot.changedIcon and snapshot.imposedIcon ~= nil then
             local okI, icon = pcall(function() return uis.MouseIconEnabled end)
             if okI and icon ~= snapshot.imposedIcon then
@@ -6293,14 +6422,46 @@ UI.MainMenu = (function()
                     cursorLock.reassertCount = cursorLock.reassertCount + 1
                 end
             end
+        elseif snapshot and (snapshot.mouseIconEnabled == true or forcedBehavior) then
+            local okI, icon = pcall(function() return uis.MouseIconEnabled end)
+            if okI and icon == false then
+                local okSetI = pcall(function() uis.MouseIconEnabled = true end)
+                if okSetI then
+                    cursorLock.reassertCount = cursorLock.reassertCount + 1
+                end
+            end
         end
     end
 
     local function onCursorPropertyChanged()
-        -- Pendant la restauration ou menu fermé, les signaux sont ignorés
-        -- (pas de boucle ni de conflit).
-        if cursorLock.restoring or not cursorLock.active then return end
-        enforceCursorFree()
+        -- Pendant la restauration ou menu fermé, aucune écriture.
+        if not cursorLock.restoring and cursorLock.active then
+            enforceCursorFree()
+        end
+        -- Hors menu, on réactualise la référence de repos (différée pour
+        -- laisser le contrôle de caméra Roblox finir de rétablir son état).
+        if not cursorLock.active and not cursorLock.restoring then
+            scheduleRestBaselineRefresh(0)
+        end
+    end
+
+    local function onCursorInputBegan(input)
+        local okType, mouseButton2 = pcall(function() return Enum.UserInputType.MouseButton2 end)
+        if okType and input and input.UserInputType == mouseButton2 then
+            cursorRest.button2Down = true
+            cursorRest.pending = nil
+        end
+    end
+
+    local function onCursorInputEnded(input)
+        local okType, mouseButton2 = pcall(function() return Enum.UserInputType.MouseButton2 end)
+        if okType and input and input.UserInputType == mouseButton2 then
+            cursorRest.button2Down = false
+            cursorRest.pending = nil
+            if not cursorLock.active and not cursorLock.restoring then
+                scheduleRestBaselineRefresh(0)
+            end
+        end
     end
 
     local function disconnectCursorGuards()
@@ -6315,6 +6476,9 @@ UI.MainMenu = (function()
         end
         cursorLock.guards = nil
         cursorLock.guardsBound = false
+        cursorRest.pending = nil
+        cursorRest.pendingToken = cursorRest.pendingToken + 1
+        cursorRest.scheduled = false
     end
 
     local function bindCursorGuards(targetMaid)
@@ -6322,29 +6486,48 @@ UI.MainMenu = (function()
         local uis = getCursorServices()
         if not uis or type(uis.GetPropertyChangedSignal) ~= "function" then return end
         local guards = {}
+        local function attach(eventName, signal, handler)
+            if not signal then return end
+            local conn = nil
+            if Core.Diagnostics and type(Core.Diagnostics.SafeConnect) == "function" then
+                conn = Core.Diagnostics.SafeConnect(targetMaid, signal, "UI.MainMenu", eventName, handler)
+            elseif targetMaid and targetMaid.GiveTask then
+                local okConn, c = pcall(function() return signal:Connect(handler) end)
+                if okConn and c then
+                    targetMaid:GiveTask(c, eventName)
+                    conn = c
+                end
+            else
+                local okConn, c = pcall(function() return signal:Connect(handler) end)
+                if okConn then conn = c end
+            end
+            if conn then
+                table.insert(guards, conn)
+            end
+        end
         for _, propName in ipairs({ "MouseBehavior", "MouseIconEnabled" }) do
             local okSig, sig = pcall(function() return uis:GetPropertyChangedSignal(propName) end)
             if okSig and sig then
-                local conn = nil
-                if Core.Diagnostics and type(Core.Diagnostics.SafeConnect) == "function" then
-                    conn = Core.Diagnostics.SafeConnect(targetMaid, sig, "UI.MainMenu", "CursorGuard_" .. propName, onCursorPropertyChanged)
-                elseif targetMaid and targetMaid.GiveTask then
-                    local okConn, c = pcall(function() return sig:Connect(onCursorPropertyChanged) end)
-                    if okConn and c then
-                        targetMaid:GiveTask(c, "CursorGuard_" .. propName)
-                        conn = c
-                    end
-                else
-                    local okConn, c = pcall(function() return sig:Connect(onCursorPropertyChanged) end)
-                    if okConn then conn = c end
-                end
-                if conn then
-                    table.insert(guards, conn)
-                end
+                attach("CursorGuard_" .. propName, sig, onCursorPropertyChanged)
             end
+        end
+        local okBegan, began = pcall(function() return uis.InputBegan end)
+        if okBegan and began then
+            attach("CursorGuard_InputBegan", began, onCursorInputBegan)
+        end
+        local okEnded, ended = pcall(function() return uis.InputEnded end)
+        if okEnded and ended then
+            attach("CursorGuard_InputEnded", ended, onCursorInputEnded)
         end
         cursorLock.guards = guards
         cursorLock.guardsBound = true
+        -- Amorçage : la référence de repos n'est lue que si le clic droit
+        -- n'est pas maintenu (sinon un LockCenter transitoire serait figé).
+        cursorRest.pending = nil
+        if not isMouseButton2Down(uis) then
+            local snapshot = readCursorSnapshot(uis)
+            if snapshot then setRestingBaseline(snapshot) end
+        end
     end
 
     local function stopCursorRelease(restore)
@@ -6396,6 +6579,64 @@ UI.MainMenu = (function()
             end
         end
         cursorLock.restoring = wasRestoring
+        -- Le menu est fermé : la référence de repos repart de l'état réel
+        -- restauré, uniquement si le clic droit n'est pas maintenu.
+        if not cursorLock.active and not cursorLock.restoring then
+            scheduleRestBaselineRefresh(0)
+        end
+    end
+
+    -- Construit l'état de référence à restaurer à l'ouverture. La référence de
+    -- repos vérifiée (clic droit relâché) est prioritaire sur l'état brut :
+    -- un LockCenter vu pendant un clic droit n'est jamais retenu. Sans
+    -- référence, un état verrouillé vu clic droit enfoncé est ramené à libre
+    -- par prudence (priorité : jamais de verrou permanent).
+    local function buildOpeningSnapshot(uis, actual)
+        local down = isMouseButton2Down(uis)
+        if cursorRest.valid then
+            return {
+                hasBehavior = cursorRest.hasBehavior,
+                mouseBehavior = cursorRest.mouseBehavior,
+                hasIcon = cursorRest.hasIcon,
+                mouseIconEnabled = cursorRest.mouseIconEnabled,
+                changedBehavior = false,
+                changedIcon = false,
+                imposedBehavior = nil,
+                imposedIcon = nil,
+                fromRestingBaseline = true,
+                transientAtOpen = down,
+                conservative = false,
+            }
+        end
+        if not actual then return nil end
+        local snapshot = {
+            hasBehavior = actual.hasBehavior,
+            mouseBehavior = actual.mouseBehavior,
+            hasIcon = actual.hasIcon,
+            mouseIconEnabled = actual.mouseIconEnabled,
+            changedBehavior = false,
+            changedIcon = false,
+            imposedBehavior = nil,
+            imposedIcon = nil,
+            fromRestingBaseline = false,
+            transientAtOpen = down,
+            conservative = false,
+        }
+        if down then
+            local okDef, defaultBehavior = pcall(function() return Enum.MouseBehavior.Default end)
+            if snapshot.hasBehavior and okDef and defaultBehavior ~= nil
+                and not isDefaultCursorBehavior(snapshot.mouseBehavior) then
+                snapshot.mouseBehavior = defaultBehavior
+                snapshot.conservative = true
+            end
+            if snapshot.hasIcon then
+                snapshot.mouseIconEnabled = true
+                snapshot.conservative = true
+            end
+        else
+            setRestingBaseline(snapshot)
+        end
+        return snapshot
     end
 
     local function startCursorRelease()
@@ -6406,18 +6647,23 @@ UI.MainMenu = (function()
             stopCursorRelease(true)
         end
         local uis, runService = getCursorServices()
-        -- Capture de l'état initial avant toute écriture. Tant que le menu
+        -- Capture de la référence avant toute écriture. Tant que le menu
         -- reste ouvert, startCursorRelease est idempotent : cette capture
         -- n'est jamais écrasée.
-        local snapshot = readCursorSnapshot(uis)
+        local actual = readCursorSnapshot(uis)
+        local snapshot = buildOpeningSnapshot(uis, actual)
         cursorLock.captured = snapshot
         cursorLock.active = true
         cursorLock.restoring = false
 
-        if snapshot then
+        if snapshot and actual then
             local okDef, defaultBehavior = pcall(function() return Enum.MouseBehavior.Default end)
             local behaviorChanged = false
-            if snapshot.hasBehavior and okDef and defaultBehavior ~= nil and snapshot.mouseBehavior ~= defaultBehavior then
+            -- On compare l'état RÉEL courant à Default (et non la référence,
+            -- qui peut être libre alors que le clic droit maintient LockCenter).
+            if snapshot.hasBehavior and actual.hasBehavior and actual.mouseBehavior ~= nil
+                and okDef and defaultBehavior ~= nil
+                and actual.mouseBehavior ~= defaultBehavior then
                 local okSet = pcall(function() uis.MouseBehavior = defaultBehavior end)
                 if okSet then
                     snapshot.changedBehavior = true
@@ -6428,9 +6674,16 @@ UI.MainMenu = (function()
             -- L'icône n'est rendue visible que si la souris était verrouillée
             -- (MouseBehavior changé) et que l'icône était masquée. Si la
             -- souris était déjà libre, on ne touche à rien.
-            if snapshot.hasIcon and snapshot.mouseIconEnabled ~= true then
+            if snapshot.hasIcon and actual.hasIcon and actual.mouseIconEnabled ~= true then
                 if behaviorChanged or not snapshot.hasBehavior then
-                    local okSetI = pcall(function() uis.MouseIconEnabled = true end)
+                    -- La garde signal a pu rendre l'icône visible pendant
+                    -- l'écriture de MouseBehavior : on relit l'état réel pour
+                    -- éviter une seconde affectation inutile.
+                    local okCurIcon, currentIcon = pcall(function() return uis.MouseIconEnabled end)
+                    local okSetI = true
+                    if not okCurIcon or currentIcon ~= true then
+                        okSetI = pcall(function() uis.MouseIconEnabled = true end)
+                    end
                     if okSetI then
                         snapshot.changedIcon = true
                         snapshot.imposedIcon = true
@@ -6477,6 +6730,7 @@ UI.MainMenu = (function()
     local function resetCursorController(restoreCursor)
         stopCursorRelease(restoreCursor == true)
         disconnectCursorGuards()
+        clearRestingBaseline()
         cursorLock.active = false
         cursorLock.restoring = false
         cursorLock.captured = nil
@@ -12910,6 +13164,15 @@ UI.MainMenu = (function()
                 mouseIconEnabled = snapshot.mouseIconEnabled,
                 changedBehavior = snapshot.changedBehavior == true,
                 changedIcon = snapshot.changedIcon == true,
+                fromRestingBaseline = snapshot.fromRestingBaseline == true,
+                transientAtOpen = snapshot.transientAtOpen == true,
+                conservative = snapshot.conservative == true,
+            } or nil,
+            restingReference = cursorRest.valid and {
+                hasBehavior = cursorRest.hasBehavior,
+                mouseBehavior = cursorRest.mouseBehavior,
+                hasIcon = cursorRest.hasIcon,
+                mouseIconEnabled = cursorRest.mouseIconEnabled,
             } or nil,
         }
     end
@@ -12917,7 +13180,8 @@ UI.MainMenu = (function()
     function Menu.Open()
         if Core.StateStore.Get("menuOpen") or not panel then return end
         -- Libération immédiate de la souris (avant tout le reste) : capture de
-        -- l'état Mouse Lock courant puis passage en curseur libre.
+        -- la référence de repos (jamais un LockCenter de clic droit en cours)
+        -- puis passage en curseur libre.
         startCursorRelease()
         Core.StateStore.Set("menuOpen", true)
         draggingMenu = false
