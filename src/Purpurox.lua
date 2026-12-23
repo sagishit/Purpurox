@@ -40,15 +40,15 @@
         sidebar a 8 sections + separateur : General, Joueur, Tchat,
         Scan serveur, Documentation, MM2, School RP #FR, et Parametres epingle
         en bas ; controleur de curseur du menu F8).
-      - Documentation integree : 34 fiches bilingues FR/EN (8 categories),
+      - Documentation integree : 35 fiches bilingues FR/EN (8 categories),
         recherche bilingue, reconstruction a chaud au changement de langue
         ou de theme ; double-clic droit contextuel sur un element documente ->
         section Documentation en mode fiche unique + bouton Retour.
-      - Modules (25, autonomes a faible couplage) : CameraFOV, Invisibility,
-        Aimbot, WalkSpeed, Noclip, ESP, Flight, HeadTracking, ClickTeleport,
-        Follow, Stalk, Spectate, PhysicsDiagnostics, Fling, PlayerList, Radar,
-        MM2, SchoolRP, ServerScan, CheatDetector, Respawn, JumpForce, Hotkeys,
-        ChatSender, EmotesSystem (silencieux).
+      - Modules (26, autonomes a faible couplage) : CameraFOV, MouseCamera,
+        Invisibility, Aimbot, WalkSpeed, Noclip, ESP, Flight, HeadTracking,
+        ClickTeleport, Follow, Stalk, Spectate, PhysicsDiagnostics, Fling,
+        PlayerList, Radar, MM2, SchoolRP, ServerScan, CheatDetector, Respawn,
+        JumpForce, Hotkeys, ChatSender, EmotesSystem (silencieux).
 
     CONTRAT MODULE STANDARDISE
       Init(ctx) -> boolean, string?
@@ -65,6 +65,11 @@
         icone visible) et maintenu libre tant que le menu est ouvert ; seule la
         reference de repos (observee clic droit relache) est restauree a la
         fermeture, jamais le LockCenter transitoire d'un clic droit maintenu.
+      - Camera a la souris (General) : module independant qui impose le
+        LockCenter natif de Roblox (sans clic droit) hors menu, declare comme
+        verrou externe aupres du menu F8 ; pause menu ouvert, restauration
+        conditionnelle de la base native a la desactivation, aucun acces
+        Camera.CFrame/CameraType, aucun autre joueur touche.
       - Apercus POV : planificateur a budget temps par frame, releve statique
         partage par cellule, scenes incrementales liberees hors ecran, section
         masquee ou menu ferme (details : docs/architecture.md, Mini-POV).
@@ -270,6 +275,7 @@ Core.Runtime = (function()
                 -- Nouveaux noms PURPUROX (desinscription defensive apres un crash)
                 "PC_MenuCursorHold",
                 "PURPUROXPersistentFOV",
+                "PURPUROXMouseCamera",
                 "PURPUROXHeadTracking",
                 "PURPUROXHeadTrackRender",
                 "PURPUROXAimbot",
@@ -824,6 +830,10 @@ Core.Config = {
         Default = 70,
         RenderStepName = "PURPUROXPersistentFOV",
     },
+    MouseCamera = {
+        RenderStepName = "PURPUROXMouseCamera",
+        CameraPriorityOffset = 1,
+    },
     Aimbot = {
         RenderStepName = "PURPUROXAimbot",
         DefaultTargetPart = "Head", -- "Head" | "UpperTorso"
@@ -1099,6 +1109,7 @@ Core.Config = {
         clickTeleportEnabled = false,
         flying = false,
         headTrackingEnabled = false,
+        mouseCameraEnabled = false,
         radarEnabled = false,
         mm2ShowMurderer = true,
         mm2ShowSheriff = true,
@@ -2070,6 +2081,7 @@ Core.StateStore = (function()
         mm2AutoGunPickupEnabled = Core.Config.MM2.DefaultAutoGunPickup,
         schoolRpEnabled = false,
         headTrackingEnabled = false,
+        mouseCameraEnabled = false,
         espAdminEnabled = true,
         cheatDetectionEnabled = false,
         jumpForceValue = Core.Config.JumpForce.Default,
@@ -2156,6 +2168,7 @@ Core.StateStore = (function()
         state.mm2AimbotAutoArmed = false
         -- Defauts explicites (3.13.0) : Auto Gun Recup et Clic-TP toujours OFF au chargement
         state.clickTeleportEnabled = false
+        state.mouseCameraEnabled = false
         state.espInfosEnabled = false
         state.mm2AutoGunPickupEnabled = false
         state.schoolRpEnabled = false
@@ -2437,6 +2450,24 @@ Core.Localization = (function()
         ["Paramètres et configuration"] = "Settings & configuration",
         -- Général
         ["CAMÉRA (FOV) & HEAD TRACKING"] = "CAMERA (FOV) & HEAD TRACKING",
+        ["CAMÉRA À LA SOURIS"] = "MOUSE CAMERA",
+        ["Rotation continue sans clic droit · indépendant du Mouse Lock"] = "Continuous rotation without right click · independent from Mouse Lock",
+        ["CAMÉRA SOURIS : OFF"] = "MOUSE CAMERA : OFF",
+        ["CAMÉRA SOURIS : ON"] = "MOUSE CAMERA : ON",
+        ["Inactif · Caméra native"] = "Inactive · Native camera",
+        ["Actif · Suivi souris (sans clic droit)"] = "Active · Mouse tracking (no right click)",
+        ["La caméra suit la souris comme un clic droit maintenu. Le menu F8 libère la souris ; sa fermeture rend la main au module. OFF restaure l'état natif."] = "The camera follows the mouse as if right click were held. The F8 menu frees the mouse; closing it hands control back to the module. OFF restores the native state.",
+        ["CAMÉRA À LA SOURIS : ACTIVÉE"] = "MOUSE CAMERA: ENABLED",
+        ["CAMÉRA À LA SOURIS : DÉSACTIVÉE"] = "MOUSE CAMERA: DISABLED",
+        ["Contrôle de caméra à la souris"] = "Mouse camera control",
+        ["Suit en continu les mouvements de la souris pour orienter la caméra sans maintenir le clic droit, tout en restant indépendant du Mouse Lock du jeu et du menu F8."] = "Continuously follows mouse movements to rotate the camera without holding right click, while staying independent from the game Mouse Lock and the F8 menu.",
+        ["Orienter librement la caméra à la souris sans clic droit, avec restauration exacte du comportement natif lorsque l'option est désactivée."] = "Freely rotate the camera with the mouse without right click, restoring the exact native behaviour when the option is disabled.",
+        ["Général > Caméra à la souris"] = "General > Mouse camera",
+        ["Aucun (bouton CAMÉRA SOURIS)"] = "None (MOUSE CAMERA button)",
+        ["Cliquer sur CAMÉRA SOURIS : OFF : le module impose LockCenter et masque le curseur uniquement hors menu, comme un clic droit maintenu en continu."] = "Click MOUSE CAMERA : OFF: the module enforces LockCenter and hides the cursor only outside the menu, like a continuously held right click.",
+        ["Cliquer sur CAMÉRA SOURIS : ON ou activer Tout désactiver : boucle, gardes et verrou externe sont retirés et l'état natif capturé avant activation est restauré s'il porte encore la valeur imposée."] = "Click MOUSE CAMERA : ON or enable Disable all: loop, guards and external lock are removed and the native state captured before activation is restored if it still holds the imposed value.",
+        ["Modules.MouseCamera, UI.MainMenu (contrôleur de curseur F8), UserInputService, RunService"] = "Modules.MouseCamera, UI.MainMenu (F8 cursor controller), UserInputService, RunService",
+        ["N'écrit jamais Camera.CFrame ni CameraType et ne touche à aucun autre joueur. Pendant que le menu F8 est ouvert, la souris reste libre ; à sa fermeture, le module reprend la main s'il est toujours actif, sinon l'état natif reste restauré. Un verrou transitoire de clic droit n'est jamais retenu comme état de repos."] = "Never writes Camera.CFrame or CameraType and never touches any other player. While the F8 menu is open, the mouse stays free; on close, the module takes over again if still active, otherwise the native state stays restored. A transient right-click lock is never retained as resting state.",
         ["PROPULSION AÉRIENNE"] = "AERIAL PROPULSION",
         ["VITESSE DE MARCHE"] = "WALK SPEED",
         ["VITESSE VOL : "] = "FLIGHT SPEED: ",
@@ -2726,7 +2757,7 @@ Core.Localization = (function()
         ["Appuyer une seconde fois sur la même touche de bascule ; F9 restaure l'état précédent."] = "Press the same toggle key again; F9 restores the previous state.",
         ["La touche G est dissociée de l'invisibilité. Quand Tout désactiver est actif, F1–F7 et les clics souris sont ignorés ; F8 et F9 restent actifs."] = "The G key is unbound from invisibility. While Disable all is active, F1–F7 and mouse clicks are ignored; F8 and F9 stay active.",
         ["Cycle de vie, Versions & Nettoyage"] = "Lifecycle, Versions & Cleanup",
-        ["Supervise les 25 modules via Core.ModuleManager, distingue premier chargement / rechargement / nouvelle version et nettoie proprement tout runtime précédent."] = "Supervises the 25 modules through Core.ModuleManager, distinguishes first load / reload / new version and cleanly tears down any previous runtime.",
+        ["Supervise les 26 modules via Core.ModuleManager, distingue premier chargement / rechargement / nouvelle version et nettoie proprement tout runtime précédent."] = "Supervises the 26 modules through Core.ModuleManager, distinguishes first load / reload / new version and cleanly tears down any previous runtime.",
         ["Assurer la stabilité de la session, éviter toute fuite mémoire et afficher la notification de changement de version uniquement lors d'un vrai changement."] = "Keep the session stable, avoid memory leaks and show the version-changed notification only on a real version change.",
         ["Couche Core (Runtime, Config, StateStore, RoleInspector, EventBus, ResourceManager, Localization, Theme, AllOff)"] = "Core layer (Runtime, Config, StateStore, RoleInspector, EventBus, ResourceManager, Localization, Theme, AllOff)",
         ["Aucun (App.GetDiagnostics() / PURPUROXApp.GetDiagnostics())"] = "None (App.GetDiagnostics() / PURPUROXApp.GetDiagnostics())",
@@ -3305,7 +3336,7 @@ Core.Localization = (function()
         ["Fonctionnalités School RP #FR"] = "School RP #FR features",
         ["SCHOOL RP · ESP RÔLES"] = "SCHOOL RP · ROLE ESP",
         ["8 CATÉGORIES · FONCTIONS IMPLÉMENTÉES"] = "8 CATEGORIES · IMPLEMENTED FEATURES",
-        ["Supervise les 25 modules via Core.ModuleManager, distingue premier chargement / rechargement / nouvelle version et nettoie proprement tout runtime précédent."] = "Supervises the 25 modules via Core.ModuleManager, distinguishes first load / reload / new version and cleanly tears down any previous runtime.",
+        ["Supervise les 26 modules via Core.ModuleManager, distingue premier chargement / rechargement / nouvelle version et nettoie proprement tout runtime précédent."] = "Supervises the 26 modules via Core.ModuleManager, distinguishes first load / reload / new version and cleanly tears down any previous runtime.",
         -- Fiche documentation schoolrp_esp_roles
         ["School RP #FR — ESP des rôles d'encadrement"] = "School RP #FR — Supervisory role ESP",
         ["Section indépendante de MM2 avec option OFF par défaut : ESP rouge (contour + remplissage) pour les rôles Surveillant, Proviseur, CPE, Secrétaire et Directeur confirmés et visibles, et point rouge discret pour les rôles confirmés non visibles (invisibles ou état incomplet), dans School RP #FR (PlaceId 91529690383503)."] = "Section independent from MM2 with OFF by default: red ESP (outline + fill) for confirmed and visible Supervisor, Principal, CPE, Secretary and Director roles, and a discreet red dot for confirmed non-visible roles (invisible or incomplete state), in School RP #FR (PlaceId 91529690383503).",
@@ -3849,7 +3880,7 @@ Core.AllOff = (function()
 
     local BOOL_KEYS = {
         "espEnabled", "espInfosEnabled", "aimbotEnabled", "noclipEnabled", "invisibilityEnabled",
-        "clickTeleportEnabled", "flying", "headTrackingEnabled", "radarEnabled",
+        "clickTeleportEnabled", "flying", "headTrackingEnabled", "mouseCameraEnabled", "radarEnabled",
         "mm2ShowMurderer", "mm2ShowSheriff", "mm2GunDropESPEnabled",
         "mm2AutoGunPickupEnabled", "cheatDetectionEnabled", "schoolRpEnabled",
     }
@@ -3902,6 +3933,7 @@ Core.AllOff = (function()
         callModule("ESP", "StopESP")
         callModule("Flight", "StopFlight")
         callModule("HeadTracking", "Disable", true)
+        callModule("MouseCamera", "SetEnabled", false, true)
         callModule("ClickTeleport", "SetEnabled", false)
         callModule("Follow", "Stop")
         callModule("Stalk", "Stop")
@@ -3960,6 +3992,7 @@ Core.AllOff = (function()
             callModule("Invisibility", "SetEnabled", st.invisibilityEnabled, true)
             if st.flying then callModule("Flight", "StartFlight") else callModule("Flight", "StopFlight") end
             if st.headTrackingEnabled then callModule("HeadTracking", "Enable") else callModule("HeadTracking", "Disable", true) end
+            callModule("MouseCamera", "SetEnabled", st.mouseCameraEnabled == true, true)
             callModule("ClickTeleport", "SetEnabled", st.clickTeleportEnabled)
             if st.radarEnabled then callModule("Radar", "StartRadar") else callModule("Radar", "Stop") end
             if st.cheatDetectionEnabled then callModule("CheatDetector", "StartDetection") else callModule("CheatDetector", "StopDetection") end
@@ -5686,6 +5719,19 @@ Core.Documentation = (function()
         notes = "Le survol restaure instantanément l'opacité normale ; la barre supérieure permet aussi le déplacement de la fenêtre.",
     })
     registerEntry({
+        id = "mouse_camera",
+        category = "general",
+        name = "Contrôle de caméra à la souris",
+        description = "Suit en continu les mouvements de la souris pour orienter la caméra sans maintenir le clic droit, tout en restant indépendant du Mouse Lock du jeu et du menu F8.",
+        utility = "Orienter librement la caméra à la souris sans clic droit, avec restauration exacte du comportement natif lorsque l'option est désactivée.",
+        location = "Général > Caméra à la souris",
+        shortcut = "Aucun (bouton CAMÉRA SOURIS)",
+        activation = "Cliquer sur CAMÉRA SOURIS : OFF : le module impose LockCenter et masque le curseur uniquement hors menu, comme un clic droit maintenu en continu.",
+        deactivation = "Cliquer sur CAMÉRA SOURIS : ON ou activer Tout désactiver : boucle, gardes et verrou externe sont retirés et l'état natif capturé avant activation est restauré s'il porte encore la valeur imposée.",
+        dependencies = "Modules.MouseCamera, UI.MainMenu (contrôleur de curseur F8), UserInputService, RunService",
+        notes = "N'écrit jamais Camera.CFrame ni CameraType et ne touche à aucun autre joueur. Pendant que le menu F8 est ouvert, la souris reste libre ; à sa fermeture, le module reprend la main s'il est toujours actif, sinon l'état natif reste restauré. Un verrou transitoire de clic droit n'est jamais retenu comme état de repos.",
+    })
+    registerEntry({
         id = "chat_sender",
         category = "general",
         name = "Message de chat et boucle (Tchat)",
@@ -6021,7 +6067,7 @@ Core.Documentation = (function()
         id = "core_architecture",
         category = "settings",
         name = "Cycle de vie, Versions & Nettoyage",
-        description = "Supervise les 25 modules via Core.ModuleManager, distingue premier chargement / rechargement / nouvelle version et nettoie proprement tout runtime précédent.",
+        description = "Supervise les 26 modules via Core.ModuleManager, distingue premier chargement / rechargement / nouvelle version et nettoie proprement tout runtime précédent.",
         utility = "Assurer la stabilité de la session, éviter toute fuite mémoire et afficher la notification de changement de version uniquement lors d'un vrai changement.",
         location = "Couche Core (Runtime, Config, StateStore, RoleInspector, EventBus, ResourceManager, Localization, Theme, AllOff)",
         shortcut = "Aucun (App.GetDiagnostics() / PURPUROXApp.GetDiagnostics())",
@@ -6259,6 +6305,14 @@ UI.MainMenu = (function()
         pendingToken = 0,
         scheduled = false,
     }
+    -- Verrou de souris volontaire détenu par un module externe (Caméra à la
+    -- souris). Tant qu'il est actif, la valeur courante n'entre jamais dans
+    -- la référence de repos et une capture d'ouverture utilise la référence
+    -- native d'avant le module, jamais le LockCenter qu'il impose.
+    local externalCursorLock = {
+        owner = nil,
+        active = false,
+    }
 
     local function getCursorServices()
         local env = Core.Environment
@@ -6361,6 +6415,12 @@ UI.MainMenu = (function()
     -- relâché trop tôt ne peut donc pas être confirmé par erreur).
     refreshRestingBaseline = function()
         if cursorLock.active or cursorLock.restoring then return false end
+        -- Un verrou possédé par un module externe n'est jamais une référence
+        -- de repos : aucune observation n'est enregistrée tant qu'il est actif.
+        if externalCursorLock.active then
+            cursorRest.pending = nil
+            return false
+        end
         local uis = getCursorServices()
         if not uis then return false end
         if isMouseButton2Down(uis) then
@@ -6524,7 +6584,7 @@ UI.MainMenu = (function()
         -- Amorçage : la référence de repos n'est lue que si le clic droit
         -- n'est pas maintenu (sinon un LockCenter transitoire serait figé).
         cursorRest.pending = nil
-        if not isMouseButton2Down(uis) then
+        if not externalCursorLock.active and not isMouseButton2Down(uis) then
             local snapshot = readCursorSnapshot(uis)
             if snapshot then setRestingBaseline(snapshot) end
         end
@@ -6730,6 +6790,8 @@ UI.MainMenu = (function()
     local function resetCursorController(restoreCursor)
         stopCursorRelease(restoreCursor == true)
         disconnectCursorGuards()
+        externalCursorLock.owner = nil
+        externalCursorLock.active = false
         clearRestingBaseline()
         cursorLock.active = false
         cursorLock.restoring = false
@@ -7365,7 +7427,7 @@ UI.MainMenu = (function()
 
     local ALLOFF_BUTTON_KEYS = {
         "espButton", "infosButton", "aimbotButton", "aimHeadButton", "aimTorsoButton", "noclipButton",
-        "invisibilityButton", "clickTeleportButton", "headTrackingButton", "flyButton",
+        "invisibilityButton", "clickTeleportButton", "headTrackingButton", "mouseCameraButton", "flyButton",
         "fovResetButton", "walkSpeedInput", "mm2ShowMurderButton", "mm2ShowSheriffButton",
         "mm2GunDropButton", "mm2AutoGunButton", "mm2JoinServerButton", "scanCheatToggleBtn",
         "scanRefreshButton", "jumpForceInput", "schoolRpToggleButton",
@@ -8129,6 +8191,8 @@ UI.MainMenu = (function()
         -- General : camera, vol, vitesse, force de saut, perception, deplacement
         CameraCard = "camera_fov",
         CameraFOVReset = "camera_fov",
+        MouseCameraCard = "mouse_camera",
+        MouseCameraToggle = "mouse_camera",
         HeadTrackingToggle = "head_tracking",
         FlightCard = "flight",
         FlyToggle = "flight",
@@ -8998,6 +9062,74 @@ UI.MainMenu = (function()
         jumpHint.ZIndex = 7
         jumpHint.Parent = jumpCard
 
+        -- Colonne droite (bas) : Contrôle de caméra à la souris (Y: 657 -> 885)
+        local mouseCameraCard = createCard(container, "MouseCameraCard", UDim2.fromOffset(rightX, 657), UDim2.fromOffset(rightW, 228), C.SURFACE)
+
+        local mouseCamTitle = Instance.new("TextLabel")
+        mouseCamTitle.Position = UDim2.fromOffset(16, 14)
+        mouseCamTitle.Size = UDim2.fromOffset(rightW - 32, 22)
+        mouseCamTitle.BackgroundTransparency = 1
+        mouseCamTitle.Text = "CAMÉRA À LA SOURIS"
+        mouseCamTitle.TextColor3 = C.WHITE
+        mouseCamTitle.Font = Enum.Font.GothamBold
+        mouseCamTitle.TextSize = 14
+        mouseCamTitle.TextXAlignment = Enum.TextXAlignment.Left
+        mouseCamTitle.ZIndex = 7
+        mouseCamTitle.Parent = mouseCameraCard
+
+        local mouseCamSub = Instance.new("TextLabel")
+        mouseCamSub.Position = UDim2.fromOffset(16, 37)
+        mouseCamSub.Size = UDim2.fromOffset(rightW - 32, 20)
+        mouseCamSub.BackgroundTransparency = 1
+        mouseCamSub.Text = "Rotation continue sans clic droit · indépendant du Mouse Lock"
+        mouseCamSub.TextColor3 = C.MUTED_DIM
+        mouseCamSub.Font = Enum.Font.Gotham
+        mouseCamSub.TextSize = 12
+        mouseCamSub.TextTruncate = Enum.TextTruncate.AtEnd
+        mouseCamSub.TextXAlignment = Enum.TextXAlignment.Left
+        mouseCamSub.ZIndex = 7
+        mouseCamSub.Parent = mouseCameraCard
+
+        local mouseCamDivider = Instance.new("Frame")
+        mouseCamDivider.Position = UDim2.fromOffset(16, 65)
+        mouseCamDivider.Size = UDim2.fromOffset(btnW, 1)
+        mouseCamDivider.BackgroundColor3 = C.BORDER
+        mouseCamDivider.BorderSizePixel = 0
+        mouseCamDivider.ZIndex = 7
+        mouseCamDivider.Parent = mouseCameraCard
+
+        local mouseCameraButton = createToggleButton(
+            mouseCameraCard, "MouseCameraToggle", "CAMÉRA SOURIS : OFF",
+            UDim2.fromOffset(16, 84), UDim2.fromOffset(btnW, 52), nil
+        )
+
+        local mouseCameraStatusLabel = Instance.new("TextLabel")
+        mouseCameraStatusLabel.Name = "MouseCameraStatusLabel"
+        mouseCameraStatusLabel.Position = UDim2.fromOffset(16, 148)
+        mouseCameraStatusLabel.Size = UDim2.fromOffset(btnW, 20)
+        mouseCameraStatusLabel.BackgroundTransparency = 1
+        mouseCameraStatusLabel.Text = "Inactif · Caméra native"
+        mouseCameraStatusLabel.TextColor3 = C.MUTED_DIM
+        mouseCameraStatusLabel.Font = Enum.Font.Code
+        mouseCameraStatusLabel.TextSize = 12
+        mouseCameraStatusLabel.TextXAlignment = Enum.TextXAlignment.Left
+        mouseCameraStatusLabel.ZIndex = 7
+        mouseCameraStatusLabel.Parent = mouseCameraCard
+
+        local mouseCameraHint = Instance.new("TextLabel")
+        mouseCameraHint.Position = UDim2.fromOffset(16, 176)
+        mouseCameraHint.Size = UDim2.fromOffset(btnW, 40)
+        mouseCameraHint.BackgroundTransparency = 1
+        mouseCameraHint.Text = "La caméra suit la souris comme un clic droit maintenu. Le menu F8 libère la souris ; sa fermeture rend la main au module. OFF restaure l'état natif."
+        mouseCameraHint.TextColor3 = C.MUTED_DIM
+        mouseCameraHint.Font = Enum.Font.Gotham
+        mouseCameraHint.TextSize = 12
+        mouseCameraHint.LineHeight = 1.24
+        mouseCameraHint.TextWrapped = true
+        mouseCameraHint.TextXAlignment = Enum.TextXAlignment.Left
+        mouseCameraHint.ZIndex = 7
+        mouseCameraHint.Parent = mouseCameraCard
+
         elements.jumpForceValueLabel = jumpValueLabel
         elements.jumpForceSlider = jumpSlider
         elements.jumpForceSliderFill = jumpSliderFill
@@ -9012,6 +9144,8 @@ UI.MainMenu = (function()
         elements.fovResetButton = fovResetButton
         elements.headTrackingButton = headTrackingButton
         elements.headTrackStatusLabel = headTrackStatusLabel
+        elements.mouseCameraButton = mouseCameraButton
+        elements.mouseCameraStatusLabel = mouseCameraStatusLabel
         elements.flyButton = flyButton
         elements.speedLabel = speedLabel
         elements.flightSlider = flightSlider
@@ -13174,7 +13308,103 @@ UI.MainMenu = (function()
                 hasIcon = cursorRest.hasIcon,
                 mouseIconEnabled = cursorRest.mouseIconEnabled,
             } or nil,
+            externalLock = externalCursorLock.active and {
+                owner = externalCursorLock.owner,
+            } or nil,
         }
+    end
+
+    -- Référence de repos connue (ou capture d'ouverture en cours quand le menu
+    -- est ouvert) : utilisée par Modules.MouseCamera pour restaurer l'état natif
+    -- d'avant son activation sans jamais adopter un LockCenter transitoire.
+    function Menu.GetRestingCursorState()
+        if cursorRest.valid then
+            return {
+                hasBehavior = cursorRest.hasBehavior,
+                mouseBehavior = cursorRest.mouseBehavior,
+                hasIcon = cursorRest.hasIcon,
+                mouseIconEnabled = cursorRest.mouseIconEnabled,
+            }
+        end
+        local snapshot = cursorLock.captured
+        if snapshot then
+            return {
+                hasBehavior = snapshot.hasBehavior,
+                mouseBehavior = snapshot.mouseBehavior,
+                hasIcon = snapshot.hasIcon,
+                mouseIconEnabled = snapshot.mouseIconEnabled,
+            }
+        end
+        return nil
+    end
+
+    -- Vrai pendant que le contrôleur du menu possède la souris (ouverture ou
+    -- restauration en cours) : un module externe doit alors se mettre en pause.
+    function Menu.IsCursorManaged()
+        return cursorLock.active == true or cursorLock.restoring == true
+    end
+
+    -- Déclare/retire un verrou de souris volontaire détenu par un module externe
+    -- (Caméra à la souris). Tant qu'il est actif, sa valeur n'entre jamais dans
+    -- la référence de repos et la fermeture du menu ne le restaure pas comme un
+    -- verrou natif : le module reprend la main s'il est toujours actif, sinon
+    -- l'état natif de repos reste restauré.
+    function Menu.SetExternalCursorLock(owner, active)
+        if type(owner) ~= "string" or owner == "" then return false end
+        if active then
+            if externalCursorLock.active then
+                return externalCursorLock.owner == owner
+            end
+            -- Base de repos native garantie avant toute écriture du module :
+            -- référence du menu si valide, sinon capture d'ouverture, sinon
+            -- observation prudente de l'état courant (un verrou est ramené à
+            -- libre car il peut être transitoire).
+            if not cursorRest.valid then
+                local base = nil
+                if cursorLock.active and cursorLock.captured then
+                    local snap = cursorLock.captured
+                    base = {
+                        hasBehavior = snap.hasBehavior,
+                        mouseBehavior = snap.mouseBehavior,
+                        hasIcon = snap.hasIcon,
+                        mouseIconEnabled = snap.mouseIconEnabled,
+                    }
+                else
+                    local uis = getCursorServices()
+                    local actual = readCursorSnapshot(uis)
+                    if actual then
+                        base = {
+                            hasBehavior = actual.hasBehavior,
+                            mouseBehavior = actual.mouseBehavior,
+                            hasIcon = actual.hasIcon,
+                            mouseIconEnabled = actual.mouseIconEnabled,
+                        }
+                        local okDef, defaultBehavior = pcall(function() return Enum.MouseBehavior.Default end)
+                        if base.hasBehavior and okDef and defaultBehavior ~= nil
+                            and not isDefaultCursorBehavior(base.mouseBehavior) then
+                            base.mouseBehavior = defaultBehavior
+                            if base.hasIcon then base.mouseIconEnabled = true end
+                        end
+                    end
+                end
+                if base then setRestingBaseline(base) end
+            end
+            externalCursorLock.owner = owner
+            externalCursorLock.active = true
+            cursorRest.pending = nil
+            cursorRest.pendingToken = cursorRest.pendingToken + 1
+            cursorRest.scheduled = false
+            return true
+        end
+        if externalCursorLock.owner ~= owner or not externalCursorLock.active then
+            return false
+        end
+        externalCursorLock.owner = nil
+        externalCursorLock.active = false
+        if not cursorLock.active and not cursorLock.restoring then
+            scheduleRestBaselineRefresh(0)
+        end
+        return true
     end
 
     function Menu.Open()
@@ -14478,6 +14708,536 @@ Modules.CameraFOV = (function()
         return {
             lastAppliedFOV = lastAppliedFOV,
             renderStepName = ctx and ctx.Config.CameraFOV.RenderStepName or nil,
+        }
+    end
+
+    return Mod
+end)()
+
+-- ============================================================================
+-- 10B | MODULE : MOUSECAMERA (CAMÉRA SUIVI SOURIS SANS CLIC DROIT)
+-- ============================================================================
+-- Principe : utiliser uniquement l'état natif de Roblox qui fait tourner la
+-- caméra avec la souris (UserInputService.MouseBehavior = LockCenter + icône
+-- masquée), sans jamais écrire Camera.CFrame ni CameraType et sans aucun accès
+-- aux joueurs ou aux remotes. Le contrôleur de curseur du menu F8 reste seul
+-- propriétaire de la souris quand le menu est ouvert : ce module se met en
+-- pause pendant ce temps et déclare son verrou comme « externe » auprès du
+-- menu pour qu'il n'entre jamais dans la référence de repos du menu.
+--   * Activation : capture de la base native (référence de repos du menu si
+--     disponible, sinon observation prudente), déclaration du verrou externe,
+--     puis boucle RenderStep après la caméra + gardes de propriété. Aucune
+--     connexion, aucun binding, aucune interception ne survit à la désactivation.
+--   * Désactivation / destruction / rechargement : retrait de la boucle et des
+--     gardes, restauration conditionnelle de la base native uniquement si la
+--     propriété porte encore la valeur imposée par le module, retrait du verrou
+--     externe. Un changement légitime du jeu ou du menu n'est jamais écrasé.
+--   * Menu F8 pendant l'activation : le module est suspendu (le menu libère la
+--     souris), puis reprend immédiatement à la fermeture s'il est toujours actif.
+--     S'il est désactivé menu ouvert, rien n'est écrit : le menu restaure sa
+--     capture d'ouverture (base native d'avant le module).
+Modules.MouseCamera = (function()
+    local Mod = {}
+    local ctx = nil
+    local boundRuntimeId = nil
+    local active = false
+    local bound = false
+    local fallbackConn = nil
+    local guards = nil
+    local guardsBound = false
+    local enforcing = false
+    local enforceFailures = 0
+    local recoveryScheduled = false
+    local enforcedCount = 0
+    local activationCount = 0
+    local lastError = nil
+    local OWNER_ID = "Modules.MouseCamera"
+
+    local function emptyBaseline()
+        return {
+            valid = false,
+            hasBehavior = false,
+            mouseBehavior = nil,
+            hasIcon = false,
+            mouseIconEnabled = nil,
+            fromMenuReference = false,
+            conservative = false,
+            changedBehavior = false,
+            changedIcon = false,
+            imposedBehavior = nil,
+            imposedIcon = nil,
+        }
+    end
+
+    local baseline = emptyBaseline()
+
+    local function getServices()
+        local services = ctx and ctx.Services
+            or (Core.Environment and Core.Environment.Services)
+            or {}
+        return services.UserInputService, services.RunService
+    end
+
+    local function getStepName()
+        local cfg = ctx and ctx.Config and ctx.Config.MouseCamera
+        return (cfg and cfg.RenderStepName) or "PURPUROXMouseCamera"
+    end
+
+    local function getStepPriority()
+        local cfg = ctx and ctx.Config and ctx.Config.MouseCamera
+        local offset = (cfg and cfg.CameraPriorityOffset) or 1
+        local okCam, camPrio = pcall(function() return Enum.RenderPriority.Camera.Value end)
+        if okCam and type(camPrio) == "number" then
+            return camPrio + offset
+        end
+        local okLast, lastPrio = pcall(function() return Enum.RenderPriority.Last.Value end)
+        if okLast and type(lastPrio) == "number" then
+            return lastPrio
+        end
+        return 2001
+    end
+
+    local function readCurrent(uis)
+        if not uis then return nil end
+        local okB, behavior = pcall(function() return uis.MouseBehavior end)
+        local okI, icon = pcall(function() return uis.MouseIconEnabled end)
+        if not okB and not okI then return nil end
+        return {
+            hasBehavior = okB and behavior ~= nil,
+            mouseBehavior = behavior,
+            hasIcon = okI and icon ~= nil,
+            mouseIconEnabled = icon,
+        }
+    end
+
+    local function isSuspended()
+        if not ctx then return true end
+        if ctx.State.Get("menuOpen") == true then return true end
+        local menu = UI and UI.MainMenu
+        if menu and type(menu.IsCursorManaged) == "function" then
+            local ok, managed = pcall(menu.IsCursorManaged)
+            if ok and managed then return true end
+        end
+        return false
+    end
+
+    local function updateUI()
+        if not ctx then return end
+        local menu = UI and UI.MainMenu
+        if not menu or type(menu.GetElements) ~= "function" then return end
+        local el = menu.GetElements()
+        if not el then return end
+        local C = ctx.Config.UI.Colors
+        local enabled = active == true
+        if el.mouseCameraButton then
+            if Core.Localization and type(Core.Localization.SetText) == "function" then
+                Core.Localization.SetText(el.mouseCameraButton, enabled and "CAMÉRA SOURIS : ON" or "CAMÉRA SOURIS : OFF")
+            else
+                el.mouseCameraButton.Text = enabled and "CAMÉRA SOURIS : ON" or "CAMÉRA SOURIS : OFF"
+            end
+            if type(menu.SetButtonBaseColor) == "function" then
+                pcall(menu.SetButtonBaseColor, el.mouseCameraButton, enabled and C.GREEN or C.RED)
+            end
+        end
+        if el.mouseCameraStatusLabel then
+            local statusText = enabled and "Actif · Suivi souris (sans clic droit)" or "Inactif · Caméra native"
+            if Core.Localization and type(Core.Localization.Translate) == "function" then
+                statusText = Core.Localization.Translate(statusText)
+            end
+            el.mouseCameraStatusLabel.Text = statusText
+            el.mouseCameraStatusLabel.TextColor3 = enabled and C.ELECTRIC_VIOLET_SOFT or C.MUTED_DIM
+        end
+    end
+
+    local function scheduleRecovery()
+        if recoveryScheduled then return end
+        recoveryScheduled = true
+        local function run()
+            recoveryScheduled = false
+            if active then
+                Mod.SetEnabled(false, true)
+            end
+        end
+        if type(task) == "table" and type(task.defer) == "function" then
+            local okDefer = pcall(function() task.defer(run) end)
+            if okDefer then return end
+        end
+        run()
+    end
+
+    -- Applique l'état natif « caméra souris » (LockCenter + curseur masqué).
+    -- Ne fait rien tant que le menu F8 possède la souris ou que le menu est
+    -- ouvert. N'écrit que si la valeur courante diffère de la cible.
+    local function enforceCursor()
+        if not active or not ctx or enforcing then return false end
+        if isSuspended() then return false end
+        if Core.Runtime and type(Core.Runtime.IsCurrentAlive) == "function"
+            and not Core.Runtime.IsCurrentAlive(boundRuntimeId) then
+            return false
+        end
+        local uis = getServices()
+        if not uis then return false end
+        local okLock, lockCenter = pcall(function() return Enum.MouseBehavior.LockCenter end)
+        if not okLock or lockCenter == nil then
+            lastError = "Enum.MouseBehavior.LockCenter indisponible"
+            enforceFailures += 1
+            if enforceFailures >= 3 then scheduleRecovery() end
+            return false
+        end
+        enforcing = true
+        local changed = false
+        local okWrite, err = pcall(function()
+            if uis.MouseBehavior ~= lockCenter then
+                uis.MouseBehavior = lockCenter
+                baseline.changedBehavior = true
+                baseline.imposedBehavior = lockCenter
+                changed = true
+            end
+            if uis.MouseIconEnabled ~= false then
+                uis.MouseIconEnabled = false
+                baseline.changedIcon = true
+                baseline.imposedIcon = false
+                changed = true
+            end
+        end)
+        enforcing = false
+        if not okWrite then
+            lastError = "écriture souris refusée : " .. tostring(err)
+            enforceFailures += 1
+            if enforceFailures >= 3 then scheduleRecovery() end
+            return false
+        end
+        enforceFailures = 0
+        if changed then
+            enforcedCount += 1
+        end
+        return changed
+    end
+
+    local function onCursorPropertyChanged()
+        if active then
+            enforceCursor()
+        end
+    end
+
+    local function attachGuards()
+        if guardsBound then return end
+        local uis = getServices()
+        if not uis or type(uis.GetPropertyChangedSignal) ~= "function" then return end
+        local list = {}
+        for _, propName in ipairs({ "MouseBehavior", "MouseIconEnabled" }) do
+            local okSig, sig = pcall(function() return uis:GetPropertyChangedSignal(propName) end)
+            if okSig and sig then
+                local okConn, conn = pcall(function() return sig:Connect(onCursorPropertyChanged) end)
+                if okConn and conn then
+                    table.insert(list, conn)
+                end
+            end
+        end
+        guards = list
+        guardsBound = #list > 0
+    end
+
+    local function detachGuards()
+        if guards then
+            for _, conn in ipairs(guards) do
+                pcall(function()
+                    if conn and conn.Disconnect then conn:Disconnect() end
+                end)
+            end
+            table.clear(guards)
+        end
+        guards = nil
+        guardsBound = false
+    end
+
+    local function bindLoop()
+        if bound then return end
+        local _, runService = getServices()
+        if runService and type(runService.BindToRenderStep) == "function" then
+            local okBind = pcall(function()
+                runService:BindToRenderStep(getStepName(), getStepPriority(), function()
+                    if active then
+                        enforceCursor()
+                    end
+                end)
+            end)
+            if okBind then
+                bound = true
+                if Core.Runtime and type(Core.Runtime.RegisterRenderStep) == "function" then
+                    Core.Runtime.RegisterRenderStep(getStepName())
+                end
+                return
+            end
+            lastError = "BindToRenderStep indisponible, repli RenderStepped"
+        end
+        if fallbackConn == nil and runService and runService.RenderStepped then
+            local okConn, conn = pcall(function()
+                return runService.RenderStepped:Connect(function()
+                    if active then
+                        enforceCursor()
+                    end
+                end)
+            end)
+            if okConn and conn then
+                fallbackConn = conn
+                if Core.Runtime and type(Core.Runtime.RegisterConnection) == "function" then
+                    Core.Runtime.RegisterConnection(conn)
+                end
+            end
+        end
+    end
+
+    local function unbindLoop()
+        if bound then
+            local _, runService = getServices()
+            if runService and type(runService.UnbindFromRenderStep) == "function" then
+                pcall(function() runService:UnbindFromRenderStep(getStepName()) end)
+            end
+            bound = false
+        end
+        if fallbackConn then
+            pcall(function()
+                if fallbackConn.Disconnect then fallbackConn:Disconnect() end
+            end)
+            fallbackConn = nil
+        end
+    end
+
+    -- Base native d'avant activation. La référence de repos du menu F8 est
+    -- prioritaire (elle ignore déjà les LockCenter transitoires de clic droit).
+    -- Sans référence, un état verrouillé est ramené à libre par prudence.
+    local function captureBaseline()
+        local b = emptyBaseline()
+        local menu = UI and UI.MainMenu
+        if menu and type(menu.GetRestingCursorState) == "function" then
+            local okRef, ref = pcall(menu.GetRestingCursorState)
+            if okRef and type(ref) == "table" then
+                b.valid = true
+                b.hasBehavior = ref.hasBehavior == true
+                b.mouseBehavior = ref.mouseBehavior
+                b.hasIcon = ref.hasIcon == true
+                b.mouseIconEnabled = ref.mouseIconEnabled
+                b.fromMenuReference = true
+                return b
+            end
+        end
+        local uis = getServices()
+        local actual = readCurrent(uis)
+        if actual then
+            b.valid = true
+            b.hasBehavior = actual.hasBehavior
+            b.mouseBehavior = actual.mouseBehavior
+            b.hasIcon = actual.hasIcon
+            b.mouseIconEnabled = actual.mouseIconEnabled
+            local okDef, defaultBehavior = pcall(function() return Enum.MouseBehavior.Default end)
+            local locked = actual.hasBehavior and okDef and defaultBehavior ~= nil
+                and actual.mouseBehavior ~= defaultBehavior
+            if locked then
+                b.mouseBehavior = defaultBehavior
+                if b.hasIcon then b.mouseIconEnabled = true end
+                b.conservative = true
+            end
+        end
+        return b
+    end
+
+    -- Restaure uniquement ce que le module a réellement modifié, et seulement
+    -- si la propriété porte encore la valeur qu'il a imposée. Jamais d'écriture
+    -- pendant que le menu possède la souris.
+    local function restoreBaseline()
+        local b = baseline
+        if not ctx or not b or not b.valid then return false end
+        if isSuspended() then return false end
+        local uis = getServices()
+        if not uis then return false end
+        local restored = false
+        if b.changedBehavior and b.hasBehavior and b.mouseBehavior ~= nil then
+            local okCur, current = pcall(function() return uis.MouseBehavior end)
+            if okCur and current == b.imposedBehavior and current ~= b.mouseBehavior then
+                local okSet = pcall(function() uis.MouseBehavior = b.mouseBehavior end)
+                if okSet then restored = true end
+            end
+        end
+        if b.changedIcon and b.hasIcon and b.mouseIconEnabled ~= nil then
+            local okCurI, currentIcon = pcall(function() return uis.MouseIconEnabled end)
+            if okCurI and currentIcon == b.imposedIcon and currentIcon ~= b.mouseIconEnabled then
+                local okSetI = pcall(function() uis.MouseIconEnabled = b.mouseIconEnabled end)
+                if okSetI then restored = true end
+            end
+        end
+        return restored
+    end
+
+    -- Retrait intégral de la session : boucle, gardes, verrou externe et base.
+    local function stopSession(restore)
+        local wasActive = active
+        active = false
+        unbindLoop()
+        detachGuards()
+        enforceFailures = 0
+        if restore and wasActive then
+            pcall(restoreBaseline)
+        end
+        local menu = UI and UI.MainMenu
+        if menu and type(menu.SetExternalCursorLock) == "function" then
+            pcall(menu.SetExternalCursorLock, OWNER_ID, false)
+        end
+        baseline = emptyBaseline()
+        if ctx and ctx.State then
+            ctx.State.Set("mouseCameraEnabled", false)
+        end
+    end
+
+    function Mod.SetEnabled(enabled, silent)
+        if not ctx then return false end
+        local target = (enabled == true)
+        if target and Core.AllOff and Core.AllOff.IsActive() then
+            return false
+        end
+        if target == active then
+            if target then enforceCursor() end
+            return active
+        end
+        if target then
+            -- 1) capture de la base native avant toute écriture.
+            baseline = captureBaseline()
+            -- 2) déclaration explicite du verrou externe auprès du menu F8.
+            local menu = UI and UI.MainMenu
+            if menu and type(menu.SetExternalCursorLock) == "function" then
+                local okSet, accepted = pcall(menu.SetExternalCursorLock, OWNER_ID, true)
+                if (not okSet) or accepted == false then
+                    baseline = emptyBaseline()
+                    lastError = "verrou externe refusé par le menu"
+                    return false
+                end
+            end
+            active = true
+            activationCount += 1
+            lastError = nil
+            enforceFailures = 0
+            ctx.State.Set("mouseCameraEnabled", true)
+            attachGuards()
+            bindLoop()
+            enforceCursor()
+            updateUI()
+            if not silent and UI.Feedback and type(UI.Feedback.CyberFeedback) == "function" then
+                pcall(UI.Feedback.CyberFeedback, "mouseCamera", "CAMÉRA À LA SOURIS : ACTIVÉE", ctx.Config.UI.Colors.ELECTRIC_VIOLET, 0.14)
+            end
+            return true
+        end
+        stopSession(true)
+        updateUI()
+        if not silent and UI.Feedback and type(UI.Feedback.CyberFeedback) == "function" then
+            pcall(UI.Feedback.CyberFeedback, "mouseCamera", "CAMÉRA À LA SOURIS : DÉSACTIVÉE", ctx.Config.UI.Colors.MUTED, 0.14)
+        end
+        return false
+    end
+
+    function Mod.Toggle()
+        return Mod.SetEnabled(not active)
+    end
+
+    function Mod.IsEnabled()
+        return active == true
+    end
+
+    function Mod.Init(context)
+        ctx = context
+        boundRuntimeId = Core.Runtime.GetCurrentId()
+        -- Réinitialisation propre à chaque chargement/rechargement.
+        stopSession(false)
+        ctx.State.Set("mouseCameraEnabled", false)
+        if Core.Runtime and type(Core.Runtime.RegisterStateRestorer) == "function" then
+            Core.Runtime.RegisterStateRestorer("MouseCamera", function()
+                stopSession(true)
+            end)
+        end
+        local menu = UI and UI.MainMenu
+        local el = menu and type(menu.GetElements) == "function" and menu.GetElements() or {}
+        if el.mouseCameraButton then
+            ctx.Diag.SafeConnect(ctx.Maid, el.mouseCameraButton.MouseButton1Click, "MouseCamera", "ButtonClick", function()
+                if Core.AllOff and Core.AllOff.IsActive() then return end
+                Mod.Toggle()
+            end)
+        end
+        -- Fermeture du menu F8 : le module (s'il est actif) reprend la main
+        -- immédiatement après la restauration effectuée par le menu.
+        if ctx.State and type(ctx.State.Subscribe) == "function" then
+            local unsub = ctx.State.Subscribe("menuOpen", "MouseCamera", function(open)
+                if active and open ~= true then
+                    enforceCursor()
+                end
+            end)
+            if type(unsub) == "function" then
+                ctx.Maid:GiveTask(unsub, "MouseCameraMenuOpen")
+            end
+        end
+        if ctx.Bus and type(ctx.Bus.On) == "function" then
+            ctx.Maid:GiveTask(ctx.Bus.On("Menu:Destroyed", "MouseCamera", function()
+                stopSession(true)
+                updateUI()
+            end), "MouseCameraMenuDestroyed")
+            ctx.Maid:GiveTask(ctx.Bus.On("AllOff:Changed", "MouseCamera", function(isActive)
+                if isActive and active then
+                    stopSession(true)
+                end
+                updateUI()
+            end), "MouseCameraAllOff")
+        end
+        updateUI()
+        return true
+    end
+
+    function Mod.Start()
+        if active then enforceCursor() end
+        return true
+    end
+
+    function Mod.Stop()
+        stopSession(true)
+    end
+
+    function Mod.Destroy()
+        stopSession(true)
+        updateUI()
+        if ctx and ctx.Maid then
+            ctx.Maid:DoCleaning()
+        end
+    end
+
+    function Mod.GetStatus()
+        return {
+            enabled = active == true,
+            active = active == true,
+            suspended = isSuspended(),
+            renderStepBound = bound,
+            fallbackBound = fallbackConn ~= nil,
+            guardsBound = guardsBound,
+            requestedState = ctx and ctx.State.Get("mouseCameraEnabled") == true or false,
+        }
+    end
+
+    function Mod.GetDiagnostics()
+        return {
+            renderStepName = getStepName(),
+            renderStepBound = bound,
+            fallbackBound = fallbackConn ~= nil,
+            guardsBound = guardsBound,
+            guardCount = guards and #guards or 0,
+            activationCount = activationCount,
+            enforcedCount = enforcedCount,
+            lastError = lastError,
+            baseline = {
+                valid = baseline.valid == true,
+                mouseBehavior = baseline.mouseBehavior,
+                mouseIconEnabled = baseline.mouseIconEnabled,
+                fromMenuReference = baseline.fromMenuReference == true,
+                conservative = baseline.conservative == true,
+                changedBehavior = baseline.changedBehavior == true,
+                changedIcon = baseline.changedIcon == true,
+            },
+            replication = "LOCAL_ONLY",
         }
     end
 
@@ -40184,6 +40944,7 @@ function App.Destroy()
     if RunService then
         pcall(function()
             RunService:UnbindFromRenderStep(Core.Config.CameraFOV.RenderStepName)
+            RunService:UnbindFromRenderStep(Core.Config.MouseCamera.RenderStepName)
             RunService:UnbindFromRenderStep(Core.Config.HeadTracking.RenderStepName)
             RunService:UnbindFromRenderStep(Core.Config.Aimbot.RenderStepName)
         end)
@@ -40256,9 +41017,10 @@ function App.Bootstrap()
         return false
     end
 
-    -- Enregistrement des 25 modules avec leurs dépendances explicites
+    -- Enregistrement des 26 modules avec leurs dépendances explicites
     local M = Core.ModuleManager
     M.Register("CameraFOV", Modules.CameraFOV, { requiredServices = { "Workspace", "RunService" }, autoStart = true })
+    M.Register("MouseCamera", Modules.MouseCamera, { requiredServices = { "UserInputService" }, autoStart = true })
     M.Register("Invisibility", Modules.Invisibility, { requiredServices = { "RunService" }, autoStart = true })
     M.Register("Aimbot", Modules.Aimbot, { requiredServices = { "RunService", "Players", "UserInputService" }, autoStart = true })
     M.Register("WalkSpeed", Modules.WalkSpeed, { requiredServices = { "UserInputService" }, autoStart = true })
