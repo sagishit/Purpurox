@@ -2694,13 +2694,13 @@ Core.Localization = (function()
         ["Cliquer sur ESP : ON ou appuyer sur F1 pour détruire les surbrillances ; Infos OFF retire uniquement les étiquettes."] = "Click ESP : ON or press F1 to destroy the highlights; Info OFF removes only the labels.",
         ["Se synchronise avec la cible verrouillée de l'Aimbot et les couleurs configurées dans la section MM2 ; Infos est mémorisé et restauré par ESP."] = "Synchronises with the Aimbot locked target and the colours configured in the MM2 section; Info is remembered and restored by ESP.",
         ["Radar spatial tactique & Échelle dynamique"] = "Tactical spatial radar & dynamic scale",
-        ["Mini-carte circulaire 348×348 confinée strictement dans le disque (CanvasGroup + bornage radial complet des marqueurs, libellés et géométrie), sans flèche d'orientation ni croix parasite : chaque joueur possède son propre marqueur mis à jour à chaque image sur sa position réelle, seuls les PNJ proches sont regroupés au barycentre avec un badge « +N », les pseudos ne s'affichent qu'au survol d'un marqueur et le zoom molette fait varier l'échelle sans jamais comprimer ni déformer les points, la géométrie ou le masque circulaire ; mini-échelle dynamique en studs synchronisée 1:1 avec le zoom."] = "Circular 348×348 minimap strictly confined to the disc (CanvasGroup + full radial clamping of markers, labels and geometry), with no heading arrow or stray cross: each player has their own marker updated every frame on their real position, only nearby NPCs are clustered at their centroid with a “+N” badge, usernames appear only when hovering a marker, and mouse-wheel zoom changes the scale without ever squashing or distorting dots, geometry or the circular mask; dynamic scale in studs synced 1:1 with zoom.",
+        ["Mini-carte circulaire 348×348 dont tout le rendu interne (fond, disque de portée, géométrie, anneaux, balayage, boussole, échelle, marqueurs, infobulles) est enfant d'un unique masque circulaire RadarClip (CanvasGroup + UICorner 50 % + ClipsDescendants) : aucun pixel ne dépasse du cercle et les éléments partiels sont coupés à la bordure sans jamais être comprimés ni déformés ; la géométrie est en plus masquée en cercle par le disque de portée 296 px (repli sans CanvasGroup : containment géométrique à taille réelle). Sans flèche d'orientation ni croix parasite : chaque joueur possède son propre marqueur mis à jour à chaque image sur sa position réelle, seuls les PNJ proches sont regroupés au barycentre avec un badge « +N », les pseudos ne s'affichent qu'au survol d'un marqueur et le zoom molette fait varier l'échelle sans jamais comprimer ni déformer les points ou la géométrie ; mini-échelle dynamique en studs synchronisée 1:1 avec le zoom."] = "Circular 348×348 minimap whose entire internal rendering (background, range disc, geometry, rings, sweep, compass, scale, markers, tooltips) is a child of a single circular mask, RadarClip (CanvasGroup + 50% UICorner + ClipsDescendants): no pixel ever spills outside the circle and partially visible elements are cut cleanly at the border without ever being squashed or distorted; geometry is additionally circle-masked by the 296 px range disc (fallback without CanvasGroup: full-size geometric containment). No heading arrow or stray cross: each player has their own marker updated every frame on their real position, only nearby NPCs are clustered at their centroid with a “+N” badge, usernames appear only when hovering a marker, and mouse-wheel zoom changes the scale without ever squashing or distorting dots or geometry; dynamic scale in studs synced 1:1 with zoom.",
         ["Lire l'environnement et la hiérarchie joueurs/PNJ avec une échelle de distance lisible (studs), une boussole N/E/S/O et un bip sonore désactivable."] = "Read the environment and the player/NPC hierarchy with a readable distance scale (studs), an N/E/S/W compass and a toggleable beep.",
         ["Overlay déplaçable (coin supérieur droit par défaut, hors menu)"] = "Movable overlay (top-right by default, outside the menu)",
         ["F6 (afficher/masquer) · Clic gauche maintenu sur la carte ou la poignée du titre (déplacer) · Molette sur le radar (zoom)"] = "F6 (show/hide) · Hold left click on the map or title handle (move) · Wheel on the radar (zoom)",
         ["Appuyer sur F6 pour ouvrir le radar ; cliquer gauche maintenu dans le disque (ou sur la poignée du titre) puis glisser pour déplacer la carte, survoler un marqueur pour afficher son pseudo (ou pseudo + « +N » pour un regroupement PNJ) et utiliser la molette pour ajuster la portée et la mini-échelle."] = "Press F6 to open the radar; hold left click inside the disc (or on the title handle) and drag to move the map, hover a marker to show its username (or username + \"+N\" for an NPC cluster) and use the mouse wheel to adjust range and scale.",
         ["Appuyer sur F6 pour fermer le radar ; la portée zoomée, le réglage sonore et la position du radar restent mémorisés en session."] = "Press F6 to close the radar; zoomed range, sound setting and radar position stay remembered for the session.",
-        ["Un marqueur par joueur, relu à chaque image depuis la position réelle du HumanoidRootPart (aucun lissage ni échantillonnage différé) ; seuls les PNJ sont regroupés, au barycentre de leurs positions projetées, les joueurs restant prioritaires dans la limite des 24 cibles. Le zoom ne change que l'échelle (tailles de marqueurs fixes, géométrie non rétrécie, débordement coupé par le masque circulaire). La position est mémorisée en session et re-bornée à la taille de l'écran ; aucun pseudo n'est affiché en permanence."] = "One marker per player, re-read every frame from the HumanoidRootPart's real position (no smoothing or delayed sampling); only NPCs are clustered, at the centroid of their projected positions, while players keep priority within the 24-target limit. Zoom only changes scale (fixed marker sizes, geometry never shrunk, overflow clipped by the circular mask). Position is remembered for the session and clamped to the screen size; no username is shown permanently.",
+        ["Un marqueur par joueur, relu à chaque image depuis la position réelle du HumanoidRootPart (aucun lissage ni échantillonnage différé) ; seuls les PNJ sont regroupés, au barycentre de leurs positions projetées, les joueurs restant prioritaires dans la limite des 24 cibles. Le zoom ne change que l'échelle (tailles de marqueurs fixes, géométrie non rétrécie) ; le débordement est coupé au pixel près par le masque circulaire RadarClip (CanvasGroup + UICorner 0.5, backdrop 348 px) et par le disque de portée 296 px pour la géométrie, sans jamais compresser les éléments (repli sans CanvasGroup : containment géométrique à taille réelle). La position est mémorisée en session et re-bornée à la taille de l'écran ; aucun pseudo n'est affiché en permanence."] = "One marker per player, re-read every frame from the HumanoidRootPart's real position (no smoothing or delayed sampling); only NPCs are clustered, at the centroid of their projected positions, while players keep priority within the 24-target limit. Zoom only changes scale (fixed marker sizes, geometry never shrunk); overflow is clipped pixel-exactly by the RadarClip circular mask (CanvasGroup + 0.5 UICorner, 348 px backdrop) and by the 296 px range disc for geometry, without ever squashing elements (fallback without CanvasGroup: full-size geometric containment). Position is remembered for the session and clamped to the screen size; no username is shown permanently.",
         ["Aimbot (Verrouillage caméra réactif & Head/UpperTorso)"] = "Aimbot (Responsive camera lock & Head/UpperTorso)",
         ["Verrouille et suit avec réactivité la tête (Head) ou le torse supérieur (UpperTorso) de la cible la plus proche du curseur lorsque le clic droit est maintenu, synchronisé via BindToRenderStep après CameraModule."] = "Locks onto and reactively follows the Head or UpperTorso of the target nearest to the cursor while right click is held, synced via BindToRenderStep after CameraModule.",
         ["Assurer un suivi caméra fluide et réactif sur cibles rapides, avec sélecteur Head / UpperTorso placé directement à côté du bouton AIMBOT."] = "Provide smooth, responsive camera tracking on fast targets, with a Head / UpperTorso selector right next to the AIMBOT button.",
@@ -5957,14 +5957,14 @@ Core.Documentation = (function()
         id = "radar_tactical",
         category = "radar_esp",
         name = "Radar spatial tactique & Échelle dynamique",
-        description = "Mini-carte circulaire 348×348 confinée strictement dans le disque (CanvasGroup + bornage radial complet des marqueurs, libellés et géométrie), sans flèche d'orientation ni croix parasite : chaque joueur possède son propre marqueur mis à jour à chaque image sur sa position réelle, seuls les PNJ proches sont regroupés au barycentre avec un badge « +N », les pseudos ne s'affichent qu'au survol d'un marqueur et le zoom molette fait varier l'échelle sans jamais comprimer ni déformer les points, la géométrie ou le masque circulaire ; mini-échelle dynamique en studs synchronisée 1:1 avec le zoom.",
+        description = "Mini-carte circulaire 348×348 dont tout le rendu interne (fond, disque de portée, géométrie, anneaux, balayage, boussole, échelle, marqueurs, infobulles) est enfant d'un unique masque circulaire RadarClip (CanvasGroup + UICorner 50 % + ClipsDescendants) : aucun pixel ne dépasse du cercle et les éléments partiels sont coupés à la bordure sans jamais être comprimés ni déformés ; la géométrie est en plus masquée en cercle par le disque de portée 296 px (repli sans CanvasGroup : containment géométrique à taille réelle). Sans flèche d'orientation ni croix parasite : chaque joueur possède son propre marqueur mis à jour à chaque image sur sa position réelle, seuls les PNJ proches sont regroupés au barycentre avec un badge « +N », les pseudos ne s'affichent qu'au survol d'un marqueur et le zoom molette fait varier l'échelle sans jamais comprimer ni déformer les points ou la géométrie ; mini-échelle dynamique en studs synchronisée 1:1 avec le zoom.",
         utility = "Lire l'environnement et la hiérarchie joueurs/PNJ avec une échelle de distance lisible (studs), une boussole N/E/S/O et un bip sonore désactivable.",
         location = "Overlay déplaçable (coin supérieur droit par défaut, hors menu)",
         shortcut = "F6 (afficher/masquer) · Clic gauche maintenu sur la carte ou la poignée du titre (déplacer) · Molette sur le radar (zoom)",
         activation = "Appuyer sur F6 pour ouvrir le radar ; cliquer gauche maintenu dans le disque (ou sur la poignée du titre) puis glisser pour déplacer la carte, survoler un marqueur pour afficher son pseudo (ou pseudo + « +N » pour un regroupement PNJ) et utiliser la molette pour ajuster la portée et la mini-échelle.",
         deactivation = "Appuyer sur F6 pour fermer le radar ; la portée zoomée, le réglage sonore et la position du radar restent mémorisés en session.",
         dependencies = "Modules.Radar, RunService, Players, Workspace, SoundService, UserInputService",
-        notes = "Un marqueur par joueur, relu à chaque image depuis la position réelle du HumanoidRootPart (aucun lissage ni échantillonnage différé) ; seuls les PNJ sont regroupés, au barycentre de leurs positions projetées, les joueurs restant prioritaires dans la limite des 24 cibles. Le zoom ne change que l'échelle (tailles de marqueurs fixes, géométrie non rétrécie, débordement coupé par le masque circulaire). La position est mémorisée en session et re-bornée à la taille de l'écran ; aucun pseudo n'est affiché en permanence.",
+        notes = "Un marqueur par joueur, relu à chaque image depuis la position réelle du HumanoidRootPart (aucun lissage ni échantillonnage différé) ; seuls les PNJ sont regroupés, au barycentre de leurs positions projetées, les joueurs restant prioritaires dans la limite des 24 cibles. Le zoom ne change que l'échelle (tailles de marqueurs fixes, géométrie non rétrécie) ; le débordement est coupé au pixel près par le masque circulaire RadarClip (CanvasGroup + UICorner 0.5, backdrop 348 px) et par le disque de portée 296 px pour la géométrie, sans jamais compresser les éléments (repli sans CanvasGroup : containment géométrique à taille réelle). La position est mémorisée en session et re-bornée à la taille de l'écran ; aucun pseudo n'est affiché en permanence.",
     })
     registerEntry({
         id = "aimbot_lock",
@@ -24617,61 +24617,79 @@ Modules.Radar = (function()
         Core.Runtime.TagInstance(radarGui)
         radarGui.Parent = pg
 
-        -- Enveloppe circulaire stricte 1:1
+        -- Enveloppe de positionnement 1:1, sans fond ni masque propre : tout le
+        -- rendu circulaire est porte par le conteneur de masque RadarClip.
         local shell = Instance.new("Frame")
         shell.Name = "RadarShell"
         shell.Size = UDim2.fromOffset(mapSize, mapSize)
         shell.Position = UDim2.fromOffset(0, 0)
         shell.AnchorPoint = Vector2.new(0, 0)
         shell.BackgroundColor3 = Color3.fromRGB(10, 11, 17)
-        shell.BackgroundTransparency = 0.06
+        shell.BackgroundTransparency = 1
         shell.BorderSizePixel = 0
-        shell.ClipsDescendants = true
+        shell.ClipsDescendants = false
         shell.Active = false
         shell.Parent = radarGui
         radarShell = shell
 
-        local shellCorner = Instance.new("UICorner")
-        shellCorner.CornerRadius = UDim.new(0.5, 0)
-        shellCorner.Parent = shell
-
-        -- Masque circulaire réel (CanvasGroup + UICorner 0.5, repli Frame + bornage mathématique)
-        local radar = nil
-        local okCanvas, canvasObj = pcall(function()
+        -- Un seul conteneur de masque circulaire (RadarClip) encapsule TOUT le
+        -- rendu de la minimap (fond, disque de portee, geometrie, anneaux,
+        -- balayage, boussole, echelle, marqueurs, infobulles). Sa propre
+        -- forme est arrondie en disque (UICorner 0.5) et CanvasGroup coupe
+        -- ses descendants au pixel pres sur cette courbe : rien ne peut
+        -- depasser du cercle, quelle que soit la position ou le zoom, sans
+        -- jamais retrecir les elements. Sans CanvasGroup (repli), le meme
+        -- conteneur clipse en carre et la geometrie est contenue par calcul.
+        local radarClip = nil
+        local clipIsCanvas = false
+        local okClip, clipObj = pcall(function()
             local cg = Instance.new("CanvasGroup")
-            cg.Name = "Radar"
+            cg.Name = "RadarClip"
             cg.Size = UDim2.fromScale(1, 1)
             cg.Position = UDim2.fromScale(0.5, 0.5)
             cg.AnchorPoint = Vector2.new(0.5, 0.5)
             cg.BackgroundColor3 = Color3.fromRGB(10, 11, 17)
-            cg.BackgroundTransparency = 0.04
+            cg.BackgroundTransparency = 0.098
             cg.GroupTransparency = 0
             cg.BorderSizePixel = 0
             cg.ClipsDescendants = true
             cg.ZIndex = 2
             return cg
         end)
-        if okCanvas and canvasObj then
-            radar = canvasObj
-            usingCanvasMask = true
+        if okClip and clipObj then
+            radarClip = clipObj
+            clipIsCanvas = true
         else
-            radar = Instance.new("Frame")
-            radar.Name = "Radar"
-            radar.Size = UDim2.fromScale(1, 1)
-            radar.Position = UDim2.fromScale(0.5, 0.5)
-            radar.AnchorPoint = Vector2.new(0.5, 0.5)
-            radar.BackgroundColor3 = Color3.fromRGB(10, 11, 17)
-            radar.BackgroundTransparency = 0.04
-            radar.BorderSizePixel = 0
-            radar.ClipsDescendants = true
-            radar.ZIndex = 2
-            usingCanvasMask = false
+            radarClip = Instance.new("Frame")
+            radarClip.Name = "RadarClip"
+            radarClip.Size = UDim2.fromScale(1, 1)
+            radarClip.Position = UDim2.fromScale(0.5, 0.5)
+            radarClip.AnchorPoint = Vector2.new(0.5, 0.5)
+            radarClip.BackgroundColor3 = Color3.fromRGB(10, 11, 17)
+            radarClip.BackgroundTransparency = 0.098
+            radarClip.BorderSizePixel = 0
+            radarClip.ClipsDescendants = true
+            radarClip.ZIndex = 2
+            clipIsCanvas = false
         end
-        radar.Parent = shell
+        radarClip.Parent = shell
 
-        local radarCorner = Instance.new("UICorner")
-        radarCorner.CornerRadius = UDim.new(0.5, 0)
-        radarCorner.Parent = radar
+        local radarClipCorner = Instance.new("UICorner")
+        radarClipCorner.CornerRadius = UDim.new(0.5, 0)
+        radarClipCorner.Parent = radarClip
+
+        -- Racine de contenu transparente, au meme repere 348x348 que le shell :
+        -- toutes les coordonnees existantes (centre a half, half) restent valables.
+        local radar = Instance.new("Frame")
+        radar.Name = "Radar"
+        radar.Size = UDim2.fromScale(1, 1)
+        radar.Position = UDim2.fromScale(0, 0)
+        radar.AnchorPoint = Vector2.new(0, 0)
+        radar.BackgroundTransparency = 1
+        radar.BorderSizePixel = 0
+        radar.ClipsDescendants = false
+        radar.ZIndex = 2
+        radar.Parent = radarClip
 
         -- Anneau de bordure au-dessus du disque clippé pour un contour net sans débordement
         local borderOverlay = Instance.new("Frame")
@@ -24735,6 +24753,7 @@ Modules.Radar = (function()
 
         -- Couche géométrique d'environnement confinée dans un disque dédié CanvasGroup/Frame
         local envLayer = nil
+        local envIsCanvas = false
         local okEnvCanvas, envCanvasObj = pcall(function()
             local cg = Instance.new("CanvasGroup")
             cg.Name = "EnvironmentLayer"
@@ -24750,6 +24769,7 @@ Modules.Radar = (function()
         end)
         if okEnvCanvas and envCanvasObj then
             envLayer = envCanvasObj
+            envIsCanvas = true
         else
             envLayer = Instance.new("Frame")
             envLayer.Name = "EnvironmentLayer"
@@ -24760,12 +24780,17 @@ Modules.Radar = (function()
             envLayer.BorderSizePixel = 0
             envLayer.ClipsDescendants = true
             envLayer.ZIndex = 3
+            envIsCanvas = false
         end
         envLayer.Parent = tacticalDisk
 
         local envCorner = Instance.new("UICorner")
         envCorner.CornerRadius = UDim.new(0.5, 0)
         envCorner.Parent = envLayer
+
+        -- Les deux etages doivent etre de vrais masques courbes pour garantir
+        -- une coupure circulaire de bout en bout ; sinon repli geometrique.
+        usingCanvasMask = clipIsCanvas and envIsCanvas
 
         table.clear(envPool)
         for i = 1, (cfg.MaxEnvParts or 45) do
@@ -25268,18 +25293,36 @@ Modules.Radar = (function()
 
                 -- Taille reelle uniquement : largeur/profondeur de la piece
                 -- multipliees par le meme pixel/stud que les marqueurs. Aucun
-                -- clamp ni retrecissement pres du bord : le zoom change
-                -- l'echelle, jamais les proportions, et le masque circulaire
-                -- du parent (ClipsDescendants + UICorner) coupe le debordement.
+                -- retrecissement pres du bord : le zoom change l'echelle,
+                -- jamais les proportions, et le masque circulaire du disque
+                -- (RadarClip + EnvironmentLayer, CanvasGroup + UICorner 0.5)
+                -- coupe proprement le debordement a la bordure.
                 local wPx = (tonumber(part.Size.X) or 0) * pxPerStud
                 local dPx = (tonumber(part.Size.Z) or 0) * pxPerStud
                 if wPx > 0 and dPx > 0 then
                     local radialDist = math.sqrt(dx * dx + dy * dy)
                     local halfExtent = math.sqrt(wPx * wPx + dPx * dPx) * 0.5
+                    local drawable = true
+
+                    -- Repli sans CanvasGroup (masque circulaire courbe
+                    -- indisponible) : la piece n'est affichee que si elle
+                    -- tient entierement dans le disque ; son centre est
+                    -- ramene au plus pres du bord SANS changer sa taille ni
+                    -- ses proportions (aucune compression, aucun debordement).
+                    if not usingCanvasMask then
+                        local maxCenter = displayRadius - halfExtent - 1
+                        if maxCenter < 0 then
+                            drawable = false
+                        elseif radialDist > maxCenter then
+                            local k = maxCenter / math.max(radialDist, 0.0001)
+                            dx = dx * k
+                            dy = dy * k
+                        end
+                    end
 
                     -- Une piece dont le centre est au-dela du rayon + sa
                     -- demi-diagonale ne peut pas intersecter le disque.
-                    if radialDist <= displayRadius + halfExtent then
+                    if drawable and radialDist <= displayRadius + halfExtent then
                         local partLook = cframe.LookVector
                         local lf = partLook:Dot(flatForward)
                         local lr = partLook:Dot(flatRight)
@@ -26364,6 +26407,10 @@ Modules.Radar = (function()
             displayRadius = displayRadius,
             isCircular = true,
             realCircularMask = usingCanvasMask,
+            circularClip = usingCanvasMask,
+            clipMode = usingCanvasMask and "CanvasGroup" or "FrameFallback",
+            clipRadiusPx = mapSize * 0.5,
+            clipContainer = "RadarClip",
             livePositions = true,
             playerClustering = false,
             headingDeg = lastHeadingDeg,
