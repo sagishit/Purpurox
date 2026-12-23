@@ -92,10 +92,13 @@
         toutes les 20 ms pendant ~0,4 a 1,25 s apres la sequence, vitesses
         remises a zero, Humanoid rendu). Resultat non garanti (propriete reseau, filtrage serveur,
         cibles ancrees, collisions entre joueurs desactivees cote serveur).
-      - ESP : bouton Infos independant a droite d ESP (etat espInfosEnabled,
-        defaut false) ; ESP seul = Highlight AlwaysOnTop, Infos ajoute/retire
-        le BillboardGui (pseudonyme, distance en studs, PV actuels / maximum)
-        sans toucher au Highlight ; preference retablie par ESP.
+      - ESP : a l'activation, toutes les informations joueur sont affichees
+        par defaut (Highlight AlwaysOnTop + BillboardGui pseudo, distance en
+        studs, PV actuels / maximum) sans reglage manuel ; le bouton Infos,
+        independant a droite d ESP (etat espInfosEnabled), permet ensuite de
+        retablir/retirer les etiquettes sans toucher au Highlight ; a la
+        desactivation tout est retire et l'etat Infos revient a OFF ; chaque
+        nouvelle activation reapply le defaut (toutes les infos).
       - Apercus de la Liste des joueurs : suivent le mode de camera Spy
         (1re / 3e personne) ; en 3e personne, clic gauche maintenu + souris
         oriente la camera de cet apercu uniquement (yaw / elevation propres) ;
@@ -2705,21 +2708,21 @@ Core.Localization = (function()
         ["Toujours actif sur la liste ; aucune déduction par pseudonyme ou comportement."] = "Always active on the list; no inference from nicknames or behaviour.",
         ["Reposant strictement sur IsFriendsWith, CreatorId, GetRankInGroup/GetRoleInGroup et attributs explicites."] = "Strictly based on IsFriendsWith, CreatorId, GetRankInGroup/GetRoleInGroup and explicit attributes.",
         ["ESP Joueurs & Étiquettes"] = "Player ESP & Labels",
-        ["Affiche un Highlight AlwaysOnTop sur chaque joueur ; le bouton Infos, placé à droite d'ESP, ajoute ou retire indépendamment un BillboardGui indiquant pseudonyme, distance en studs et points de vie (actuels / maximum)."] = "Displays an AlwaysOnTop Highlight on each player; the Info button, placed right of ESP, independently adds or removes a BillboardGui showing nickname, distance in studs and health (current / maximum).",
+        ["Affiche un Highlight AlwaysOnTop sur chaque joueur et, dès l'activation, un BillboardGui par joueur indiquant pseudonyme, distance en studs et points de vie (actuels / maximum) ; le bouton Infos, placé à droite d'ESP, permet ensuite de retirer ou rétablir ces étiquettes sans toucher au Highlight."] = "Displays an AlwaysOnTop Highlight on each player and, as soon as ESP is enabled, a BillboardGui per player showing nickname, distance in studs and health (current / maximum); the Info button, placed right of ESP, then removes or restores these labels without touching the Highlight.",
         ["Repérer l'emplacement, l'état de santé et les rôles MM2 des joueurs présents."] = "Spot the location, health and MM2 roles of present players.",
         ["Général > Perception & ciblage > ESP + [Infos]"] = "General > Perception & targeting > ESP + [Info]",
         ["F1"] = "F1",
-        ["Cliquer sur ESP : OFF ou appuyer sur F1 pour les contours ; le bouton Infos active ou désactive les étiquettes sans toucher aux contours."] = "Click ESP : OFF or press F1 for outlines; the Info button toggles labels without touching the outlines.",
-        ["Cliquer sur ESP : ON ou appuyer sur F1 pour détruire les surbrillances ; Infos OFF retire uniquement les étiquettes."] = "Click ESP : ON or press F1 to destroy the highlights; Info OFF removes only the labels.",
-        ["Se synchronise avec la cible verrouillée de l'Aimbot et les couleurs configurées dans la section MM2 ; Infos est mémorisé et restauré par ESP."] = "Synchronises with the Aimbot locked target and the colours configured in the MM2 section; Info is remembered and restored by ESP.",
+        ["Cliquer sur ESP : OFF ou appuyer sur F1 : contours et étiquettes (pseudo, distance, PV) s'affichent tous ensemble ; le bouton Infos retire ou rétablit ensuite les étiquettes sans toucher aux contours."] = "Click ESP : OFF or press F1: outlines and labels (nickname, distance, HP) appear together; the Info button then removes or restores the labels without touching the outlines.",
+        ["Cliquer sur ESP : ON ou appuyer sur F1 détruit surbrillances et étiquettes et remet l'état Infos à OFF ; Infos OFF retire uniquement les étiquettes."] = "Click ESP : ON or press F1 destroys highlights and labels and resets the Info state to OFF; Info OFF removes only the labels.",
+        ["Se synchronise avec la cible verrouillée de l'Aimbot et les couleurs configurées dans la section MM2 ; chaque activation de l'ESP réapplique le défaut « toutes les informations affichées » (aucune préférence n'est enregistrée sur disque), le bouton Infos restant modifiable pendant la session."] = "Synchronises with the Aimbot locked target and the colours configured in the MM2 section; each ESP activation re-applies the default (all information shown, no preference is saved to disk) while the Info button stays editable during the session.",
         ["Radar spatial tactique & Échelle dynamique"] = "Tactical spatial radar & dynamic scale",
-        ["Mini-carte circulaire 348×348 dont tout le rendu interne (fond, disque de portée, géométrie, anneaux, balayage, boussole, échelle, marqueurs, infobulles) est enfant d'un unique masque circulaire RadarClip (CanvasGroup + UICorner 50 % + ClipsDescendants) : aucun pixel ne dépasse du cercle et les éléments partiels sont coupés à la bordure sans jamais être comprimés ni déformés ; la géométrie est en plus masquée en cercle par le disque de portée 296 px (repli sans CanvasGroup : containment géométrique à taille réelle). Sans flèche d'orientation ni croix parasite : chaque joueur possède son propre marqueur mis à jour à chaque image sur sa position réelle, seuls les PNJ proches sont regroupés au barycentre avec un badge « +N », les pseudos ne s'affichent qu'au survol d'un marqueur et le zoom molette fait varier l'échelle sans jamais comprimer ni déformer les points ou la géométrie ; mini-échelle dynamique en studs synchronisée 1:1 avec le zoom."] = "Circular 348×348 minimap whose entire internal rendering (background, range disc, geometry, rings, sweep, compass, scale, markers, tooltips) is a child of a single circular mask, RadarClip (CanvasGroup + 50% UICorner + ClipsDescendants): no pixel ever spills outside the circle and partially visible elements are cut cleanly at the border without ever being squashed or distorted; geometry is additionally circle-masked by the 296 px range disc (fallback without CanvasGroup: full-size geometric containment). No heading arrow or stray cross: each player has their own marker updated every frame on their real position, only nearby NPCs are clustered at their centroid with a “+N” badge, usernames appear only when hovering a marker, and mouse-wheel zoom changes the scale without ever squashing or distorting dots or geometry; dynamic scale in studs synced 1:1 with zoom.",
+        ["Mini-carte circulaire 348×348 dont tout le rendu interne (fond, géométrie, balayage, boussole, échelle, marqueurs, infobulles) est enfant d'un unique masque circulaire RadarClip (CanvasGroup + UICorner 50 % + ClipsDescendants) : aucun pixel ne dépasse du cercle et les éléments partiels sont coupés à la bordure sans jamais être comprimés ni déformés ; aucun cercle concentrique intérieur (seul le contour extérieur délimite le radar) et aucun clip carré concurrent ne coupe la géométrie (TacticalDisk ne clipse pas ses enfants : le masque circulaire RadarClip découpe aussi la géométrie selon la courbe ; repli sans CanvasGroup : containment géométrique à taille réelle). Sans flèche d'orientation ni croix parasite : chaque joueur possède son propre marqueur mis à jour à chaque image sur sa position réelle, seuls les PNJ proches sont regroupés au barycentre avec un badge « +N », les pseudos ne s'affichent qu'au survol d'un marqueur et le zoom molette fait varier l'échelle sans jamais comprimer ni déformer les points ou la géométrie ; mini-échelle dynamique en studs synchronisée 1:1 avec le zoom."] = "Circular 348×348 minimap whose entire internal rendering (background, geometry, sweep, compass, scale, markers, tooltips) is a child of a single circular mask, RadarClip (CanvasGroup + 50% UICorner + ClipsDescendants): no pixel ever spills outside the circle and partially visible elements are cut cleanly at the border without ever being squashed or distorted; there is no inner concentric circle (only the outer outline delimits the radar) and no competing square clip cuts geometry (TacticalDisk does not clip its children: the circular RadarClip mask also cuts geometry along the curve; fallback without CanvasGroup: full-size geometric containment). No heading arrow or stray cross: each player has their own marker updated every frame on their real position, only nearby NPCs are clustered at their centroid with a “+N” badge, usernames appear only when hovering a marker, and mouse-wheel zoom changes the scale without ever squashing or distorting dots or geometry; dynamic scale in studs synced 1:1 with zoom.",
         ["Lire l'environnement et la hiérarchie joueurs/PNJ avec une échelle de distance lisible (studs), une boussole N/E/S/O et un bip sonore désactivable."] = "Read the environment and the player/NPC hierarchy with a readable distance scale (studs), an N/E/S/W compass and a toggleable beep.",
         ["Overlay déplaçable (coin supérieur droit par défaut, hors menu)"] = "Movable overlay (top-right by default, outside the menu)",
         ["F6 (afficher/masquer) · Clic gauche maintenu sur la carte ou la poignée du titre (déplacer) · Molette sur le radar (zoom)"] = "F6 (show/hide) · Hold left click on the map or title handle (move) · Wheel on the radar (zoom)",
         ["Appuyer sur F6 pour ouvrir le radar ; cliquer gauche maintenu dans le disque (ou sur la poignée du titre) puis glisser pour déplacer la carte, survoler un marqueur pour afficher son pseudo (ou pseudo + « +N » pour un regroupement PNJ) et utiliser la molette pour ajuster la portée et la mini-échelle."] = "Press F6 to open the radar; hold left click inside the disc (or on the title handle) and drag to move the map, hover a marker to show its username (or username + \"+N\" for an NPC cluster) and use the mouse wheel to adjust range and scale.",
         ["Appuyer sur F6 pour fermer le radar ; la portée zoomée, le réglage sonore et la position du radar restent mémorisés en session."] = "Press F6 to close the radar; zoomed range, sound setting and radar position stay remembered for the session.",
-        ["Un marqueur par joueur, relu à chaque image depuis la position réelle du HumanoidRootPart (aucun lissage ni échantillonnage différé) ; seuls les PNJ sont regroupés, au barycentre de leurs positions projetées, les joueurs restant prioritaires dans la limite des 24 cibles. Le zoom ne change que l'échelle (tailles de marqueurs fixes, géométrie non rétrécie) ; le débordement est coupé au pixel près par le masque circulaire RadarClip (CanvasGroup + UICorner 0.5, backdrop 348 px) et par le disque de portée 296 px pour la géométrie, sans jamais compresser les éléments (repli sans CanvasGroup : containment géométrique à taille réelle). La position est mémorisée en session et re-bornée à la taille de l'écran ; aucun pseudo n'est affiché en permanence."] = "One marker per player, re-read every frame from the HumanoidRootPart's real position (no smoothing or delayed sampling); only NPCs are clustered, at the centroid of their projected positions, while players keep priority within the 24-target limit. Zoom only changes scale (fixed marker sizes, geometry never shrunk); overflow is clipped pixel-exactly by the RadarClip circular mask (CanvasGroup + 0.5 UICorner, 348 px backdrop) and by the 296 px range disc for geometry, without ever squashing elements (fallback without CanvasGroup: full-size geometric containment). Position is remembered for the session and clamped to the screen size; no username is shown permanently.",
+        ["Un marqueur par joueur, relu à chaque image depuis la position réelle du HumanoidRootPart (aucun lissage ni échantillonnage différé) ; seuls les PNJ sont regroupés, au barycentre de leurs positions projetées, les joueurs restant prioritaires dans la limite des 24 cibles. Le zoom ne change que l'échelle (tailles de marqueurs fixes, géométrie non rétrécie) ; le débordement est coupé au pixel près par le masque circulaire RadarClip (CanvasGroup + UICorner 0.5, backdrop 348 px) sans clip carré concurrent (TacticalDisk.ClipsDescendants = false), y compris pour la géométrie, sans jamais compresser les éléments (repli sans CanvasGroup : containment géométrique à taille réelle). La position est mémorisée en session et re-bornée à la taille de l'écran ; aucun pseudo n'est affiché en permanence."] = "One marker per player, re-read every frame from the HumanoidRootPart's real position (no smoothing or delayed sampling); only NPCs are clustered, at the centroid of their projected positions, while players keep priority within the 24-target limit. Zoom only changes scale (fixed marker sizes, geometry never shrunk); overflow is clipped pixel-exactly by the RadarClip circular mask (CanvasGroup + 0.5 UICorner, 348 px backdrop) with no competing square clip (TacticalDisk.ClipsDescendants = false), including for geometry, without ever squashing elements (fallback without CanvasGroup: full-size geometric containment). Position is remembered for the session and clamped to the screen size; no username is shown permanently.",
         ["Aimbot (Verrouillage caméra réactif & Head/UpperTorso)"] = "Aimbot (Responsive camera lock & Head/UpperTorso)",
         ["Verrouille et suit avec réactivité la tête (Head) ou le torse supérieur (UpperTorso) de la cible la plus proche du curseur lorsque le clic droit est maintenu, synchronisé via BindToRenderStep après CameraModule."] = "Locks onto and reactively follows the Head or UpperTorso of the target nearest to the cursor while right click is held, synced via BindToRenderStep after CameraModule.",
         ["Assurer un suivi caméra fluide et réactif sur cibles rapides, avec sélecteur Head / UpperTorso placé directement à côté du bouton AIMBOT."] = "Provide smooth, responsive camera tracking on fast targets, with a Head / UpperTorso selector right next to the AIMBOT button.",
@@ -5963,27 +5966,27 @@ Core.Documentation = (function()
         id = "esp_players",
         category = "radar_esp",
         name = "ESP Joueurs & Étiquettes",
-        description = "Affiche un Highlight AlwaysOnTop sur chaque joueur ; le bouton Infos, placé à droite d'ESP, ajoute ou retire indépendamment un BillboardGui indiquant pseudonyme, distance en studs et points de vie (actuels / maximum).",
+        description = "Affiche un Highlight AlwaysOnTop sur chaque joueur et, dès l'activation, un BillboardGui par joueur indiquant pseudonyme, distance en studs et points de vie (actuels / maximum) ; le bouton Infos, placé à droite d'ESP, permet ensuite de retirer ou rétablir ces étiquettes sans toucher au Highlight.",
         utility = "Repérer l'emplacement, l'état de santé et les rôles MM2 des joueurs présents.",
         location = "Général > Perception & ciblage > ESP + [Infos]",
         shortcut = "F1",
-        activation = "Cliquer sur ESP : OFF ou appuyer sur F1 pour les contours ; le bouton Infos active ou désactive les étiquettes sans toucher aux contours.",
-        deactivation = "Cliquer sur ESP : ON ou appuyer sur F1 pour détruire les surbrillances ; Infos OFF retire uniquement les étiquettes.",
+        activation = "Cliquer sur ESP : OFF ou appuyer sur F1 : contours et étiquettes (pseudo, distance, PV) s'affichent tous ensemble ; le bouton Infos retire ou rétablit ensuite les étiquettes sans toucher aux contours.",
+        deactivation = "Cliquer sur ESP : ON ou appuyer sur F1 détruit surbrillances et étiquettes et remet l'état Infos à OFF ; Infos OFF retire uniquement les étiquettes.",
         dependencies = "Modules.ESP, Players, RunService, Workspace",
-        notes = "Se synchronise avec la cible verrouillée de l'Aimbot et les couleurs configurées dans la section MM2 ; Infos est mémorisé et restauré par ESP.",
+        notes = "Se synchronise avec la cible verrouillée de l'Aimbot et les couleurs configurées dans la section MM2 ; chaque activation de l'ESP réapplique le défaut « toutes les informations affichées » (aucune préférence n'est enregistrée sur disque), le bouton Infos restant modifiable pendant la session.",
     })
     registerEntry({
         id = "radar_tactical",
         category = "radar_esp",
         name = "Radar spatial tactique & Échelle dynamique",
-        description = "Mini-carte circulaire 348×348 dont tout le rendu interne (fond, disque de portée, géométrie, anneaux, balayage, boussole, échelle, marqueurs, infobulles) est enfant d'un unique masque circulaire RadarClip (CanvasGroup + UICorner 50 % + ClipsDescendants) : aucun pixel ne dépasse du cercle et les éléments partiels sont coupés à la bordure sans jamais être comprimés ni déformés ; la géométrie est en plus masquée en cercle par le disque de portée 296 px (repli sans CanvasGroup : containment géométrique à taille réelle). Sans flèche d'orientation ni croix parasite : chaque joueur possède son propre marqueur mis à jour à chaque image sur sa position réelle, seuls les PNJ proches sont regroupés au barycentre avec un badge « +N », les pseudos ne s'affichent qu'au survol d'un marqueur et le zoom molette fait varier l'échelle sans jamais comprimer ni déformer les points ou la géométrie ; mini-échelle dynamique en studs synchronisée 1:1 avec le zoom.",
+        description = "Mini-carte circulaire 348×348 dont tout le rendu interne (fond, géométrie, balayage, boussole, échelle, marqueurs, infobulles) est enfant d'un unique masque circulaire RadarClip (CanvasGroup + UICorner 50 % + ClipsDescendants) : aucun pixel ne dépasse du cercle et les éléments partiels sont coupés à la bordure sans jamais être comprimés ni déformés ; aucun cercle concentrique intérieur (seul le contour extérieur délimite le radar) et aucun clip carré concurrent ne coupe la géométrie (TacticalDisk ne clipse pas ses enfants : le masque circulaire RadarClip découpe aussi la géométrie selon la courbe ; repli sans CanvasGroup : containment géométrique à taille réelle). Sans flèche d'orientation ni croix parasite : chaque joueur possède son propre marqueur mis à jour à chaque image sur sa position réelle, seuls les PNJ proches sont regroupés au barycentre avec un badge « +N », les pseudos ne s'affichent qu'au survol d'un marqueur et le zoom molette fait varier l'échelle sans jamais comprimer ni déformer les points ou la géométrie ; mini-échelle dynamique en studs synchronisée 1:1 avec le zoom.",
         utility = "Lire l'environnement et la hiérarchie joueurs/PNJ avec une échelle de distance lisible (studs), une boussole N/E/S/O et un bip sonore désactivable.",
         location = "Overlay déplaçable (coin supérieur droit par défaut, hors menu)",
         shortcut = "F6 (afficher/masquer) · Clic gauche maintenu sur la carte ou la poignée du titre (déplacer) · Molette sur le radar (zoom)",
         activation = "Appuyer sur F6 pour ouvrir le radar ; cliquer gauche maintenu dans le disque (ou sur la poignée du titre) puis glisser pour déplacer la carte, survoler un marqueur pour afficher son pseudo (ou pseudo + « +N » pour un regroupement PNJ) et utiliser la molette pour ajuster la portée et la mini-échelle.",
         deactivation = "Appuyer sur F6 pour fermer le radar ; la portée zoomée, le réglage sonore et la position du radar restent mémorisés en session.",
         dependencies = "Modules.Radar, RunService, Players, Workspace, SoundService, UserInputService",
-        notes = "Un marqueur par joueur, relu à chaque image depuis la position réelle du HumanoidRootPart (aucun lissage ni échantillonnage différé) ; seuls les PNJ sont regroupés, au barycentre de leurs positions projetées, les joueurs restant prioritaires dans la limite des 24 cibles. Le zoom ne change que l'échelle (tailles de marqueurs fixes, géométrie non rétrécie) ; le débordement est coupé au pixel près par le masque circulaire RadarClip (CanvasGroup + UICorner 0.5, backdrop 348 px) et par le disque de portée 296 px pour la géométrie, sans jamais compresser les éléments (repli sans CanvasGroup : containment géométrique à taille réelle). La position est mémorisée en session et re-bornée à la taille de l'écran ; aucun pseudo n'est affiché en permanence.",
+        notes = "Un marqueur par joueur, relu à chaque image depuis la position réelle du HumanoidRootPart (aucun lissage ni échantillonnage différé) ; seuls les PNJ sont regroupés, au barycentre de leurs positions projetées, les joueurs restant prioritaires dans la limite des 24 cibles. Le zoom ne change que l'échelle (tailles de marqueurs fixes, géométrie non rétrécie) ; le débordement est coupé au pixel près par le masque circulaire RadarClip (CanvasGroup + UICorner 0.5, backdrop 348 px) sans clip carré concurrent (TacticalDisk.ClipsDescendants = false), y compris pour la géométrie, sans jamais compresser les éléments (repli sans CanvasGroup : containment géométrique à taille réelle). La position est mémorisée en session et re-bornée à la taille de l'écran ; aucun pseudo n'est affiché en permanence.",
     })
     registerEntry({
         id = "aimbot_lock",
@@ -17886,7 +17889,15 @@ Modules.ESP = (function()
         ctx.State.Set("espEnabled", true)
         espLastTextAt = 0
         createESPFolder()
-        updatePlayersESP()
+        -- Defaut a chaque activation : toutes les informations joueur
+        -- (etiquettes pseudo / distance / PV) sont affichees sans reglage
+        -- manuel. Aucune preference persistante n'existe pour l'ESP : le
+        -- bouton Infos reste modifiable pendant la session, puis le defaut
+        -- est reapply a l'activation suivante.
+        Mod.SetInfosEnabled(true)
+        -- Rendu immediat (sans attendre le throttle de 0,15 s) : etiquette
+        -- creee et remplie des la premiere image.
+        updatePlayersESP(true)
         startESPLoop()
 
         local el = UI.MainMenu.GetElements()
@@ -17906,6 +17917,12 @@ Modules.ESP = (function()
         ctx.Maid:CleanTask("ESPFolder")
         removeESP()
         espLastTextAt = 0
+        -- Etat Infos remis a son defaut OFF hors activation : le bouton Infos
+        -- ne reste jamais actif alors qu'aucune etiquette n'est affichee.
+        if ctx.State.Get("espInfosEnabled") == true then
+            ctx.State.Set("espInfosEnabled", false)
+        end
+        syncInfosButton()
 
         local el = UI.MainMenu.GetElements()
         local C = ctx.Config.UI.Colors
@@ -24684,6 +24701,7 @@ Modules.Radar = (function()
     local boundRuntimeId = nil
     local radarGui = nil
     local radarShell = nil
+    local radarClipRef = nil
     local radarInfoBar = nil
     local radarSound = nil
     local usingCanvasMask = false
@@ -24957,15 +24975,20 @@ Modules.Radar = (function()
         radarShell = shell
 
         -- UN SEUL CanvasGroup dans tout le radar : RadarClip. Il encapsule
-        -- TOUT le rendu interne (fond, disque de portee, geometrie, anneaux,
-        -- balayage, boussole, echelle, marqueurs, infobulles). Sa forme est
-        -- arrondie en disque (UICorner 0.5) et CanvasGroup aplatit puis coupe
-        -- ses descendants au pixel pres sur cette courbe : rien ne peut
-        -- depasser du cercle, quelle que soit la position ou le zoom, sans
-        -- jamais retrecir les elements.
-        -- IMPORTANT : aucun CanvasGroup ne doit etre imbrique sous celui-ci
+        -- TOUT le rendu interne (fond, disque de portee, geometrie, balayage,
+        -- boussole, echelle, marqueurs, infobulles). Sa forme est arrondie en
+        -- disque (UICorner 0.5) et CanvasGroup aplatit puis coupe ses
+        -- descendants au pixel pres sur cette courbe : rien ne peut depasser
+        -- du cercle, quelle que soit la position ou le zoom, sans jamais
+        -- retrecir les elements.
+        -- IMPORTANT 1 : aucun CanvasGroup ne doit etre imbrique sous celui-ci
         -- (EnvironmentLayer est un Frame simple) : un CanvasGroup interieur
         -- casse l'aplatissement et le masque, et laisse ses enfants deborder.
+        -- IMPORTANT 2 : aucun Frame descendant ne doit activer ClipsDescendants
+        -- (Roblox ne clippe un Frame qu'en rectangle, UICorner n'affecte pas
+        -- le clipping d'un Frame) : un tel clip carre couperait la geometrie
+        -- et les elements avant le masque circulaire (cause du cadrage carre
+        -- de l'ancien TacticalDisk.ClipsDescendants = true).
         -- Sans CanvasGroup (repli), RadarClip clipse en carre et la geometrie
         -- est contenue par calcul, sans compression.
         local radarClip = nil
@@ -25001,6 +25024,7 @@ Modules.Radar = (function()
             clipIsCanvas = false
         end
         radarClip.Parent = shell
+        radarClipRef = radarClip
 
         local radarClipCorner = Instance.new("UICorner")
         radarClipCorner.CornerRadius = UDim.new(0.5, 0)
@@ -25042,7 +25066,11 @@ Modules.Radar = (function()
         border.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
         border.Parent = borderOverlay
 
-        -- Disque tactique intérieur (confinement strict à displayRadius pour géométrie & repères)
+        -- Disque de fond intérieur (simple fond circulaire discret, sans
+        -- clipping) : ClipsDescendants reste FALSE car un Frame clippe en
+        -- rectangle (UICorner n'influence pas ClipsDescendants). C'etait la
+        -- source du cadrage carre : la geometrie etait coupee par un carre de
+        -- 296 px au lieu de suivre la courbe du masque RadarClip.
         local tacticalDisk = Instance.new("Frame")
         tacticalDisk.Name = "TacticalDisk"
         tacticalDisk.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -25051,7 +25079,7 @@ Modules.Radar = (function()
         tacticalDisk.BackgroundColor3 = Color3.fromRGB(13, 14, 22)
         tacticalDisk.BackgroundTransparency = 0.22
         tacticalDisk.BorderSizePixel = 0
-        tacticalDisk.ClipsDescendants = true
+        tacticalDisk.ClipsDescendants = false
         tacticalDisk.ZIndex = 2
         tacticalDisk.Parent = radar
 
@@ -25081,8 +25109,9 @@ Modules.Radar = (function()
 
         -- Couche geometrique d'environnement : Frame simple, JAMAIS un
         -- CanvasGroup (imbriquer un CanvasGroup sous RadarClip invalide le
-        -- masque circulaire). C'est le CanvasGroup unique RadarClip qui coupe
-        -- la geometrie a la bordure du cercle de la minimap.
+        -- masque circulaire) et JAMAIS clipante (ClipsDescendants = false) :
+        -- c'est le CanvasGroup unique RadarClip qui coupe la geometrie selon
+        -- la courbe circulaire exacte de la minimap.
         local envLayer = Instance.new("Frame")
         envLayer.Name = "EnvironmentLayer"
         envLayer.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -25123,30 +25152,9 @@ Modules.Radar = (function()
             envPool[i] = block
         end
 
-        -- Anneaux concentriques épurés (sans étiquettes « st » encombrantes)
-        local ringRadii = { math.round(displayRadius / 3), math.round((displayRadius * 2) / 3), displayRadius }
-        for idx, radius in ipairs(ringRadii) do
-            local diameter = radius * 2
-            local ring = Instance.new("Frame")
-            ring.Name = "RangeRing_" .. tostring(idx)
-            ring.Size = UDim2.fromOffset(diameter, diameter)
-            ring.AnchorPoint = Vector2.new(0.5, 0.5)
-            ring.Position = UDim2.fromScale(0.5, 0.5)
-            ring.BackgroundTransparency = 1
-            ring.BorderSizePixel = 0
-            ring.ZIndex = 4
-            ring.Parent = radar
-
-            local ringCorner = Instance.new("UICorner")
-            ringCorner.CornerRadius = UDim.new(1, 0)
-            ringCorner.Parent = ring
-
-            local ringStroke = Instance.new("UIStroke")
-            ringStroke.Color = idx == 3 and C.ELECTRIC_VIOLET or C.BORDER
-            ringStroke.Thickness = idx == 3 and 1.2 or 1
-            ringStroke.Transparency = idx == 3 and 0.34 or (idx == 2 and 0.58 or 0.68)
-            ringStroke.Parent = ring
-        end
+        -- Aucun cercle concentrique interieur (les anciens RangeRing_1..3
+        -- ont ete supprimes integralement) : seul le contour exterieur
+        -- RadarBorder/RadarBorderOverlay delimite le radar.
 
         -- Ligne de balayage rotative strictement bornée à displayRadius - 1
         local sweep = Instance.new("Frame")
@@ -26604,6 +26612,7 @@ Modules.Radar = (function()
             radarGui = nil
         end
         radarShell = nil
+        radarClipRef = nil
         radarInfoBar = nil
         radarDrag = nil
         radarLayout = nil
@@ -26698,6 +26707,22 @@ Modules.Radar = (function()
         local mapSize, _, displayRadius = getRadarMetrics()
         local activeRange = getActiveRange()
         local scaleStuds, scaleWidthPx = computeScaleBarSpec(activeRange, displayRadius)
+        -- Controle du masque : aucun clip carre concurrent sous RadarClip et
+        -- aucun cercle concentrique interieur (seul le contour exterieur).
+        local squareClips = 0
+        if radarClipRef then
+            for _, d in ipairs(radarClipRef:GetDescendants()) do
+                if d.ClipsDescendants == true then squareClips += 1 end
+            end
+        end
+        local innerRings = 0
+        if radarGui then
+            for _, d in ipairs(radarGui:GetDescendants()) do
+                if type(d.Name) == "string" and string.sub(d.Name, 1, 10) == "RangeRing_" then
+                    innerRings += 1
+                end
+            end
+        end
         return {
             hasGui = radarGui ~= nil and radarGui.Parent ~= nil,
             hasSound = radarSound ~= nil and radarSound.Parent ~= nil,
@@ -26717,6 +26742,9 @@ Modules.Radar = (function()
             clipMode = usingCanvasMask and "CanvasGroup" or "FrameFallback",
             clipRadiusPx = mapSize * 0.5,
             clipContainer = "RadarClip",
+            clipShape = "circle",
+            squareClippedDescendants = squareClips,
+            concentricRings = innerRings,
             livePositions = true,
             playerClustering = false,
             headingDeg = lastHeadingDeg,
