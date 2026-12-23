@@ -107,7 +107,7 @@ Purpurox ne suppose aucun protocole serveur : les actions restent locales ou str
 | Tout désactiver | Verrou global : instantané de l'état actif, arrêt de tous les modules, blocage de tous les contrôles — y compris dans Paramètres (langue, thème, sons) — et des raccourcis `F1`–`F7` et maintiens souris, restauration exacte à la réactivation (`F8` et `F9` restent disponibles). |
 | Préférences | Langue et thème enregistrés dans `purpurox_preferences.txt` lorsque l'executor autorise l'écriture de fichiers ; sinon conservés pour la session. |
 | Diagnostics | Journaux bornés, `App.GetDiagnostics()`, handle global `PURPUROXApp`, isolation des modules en échec. |
-| Vérification | Compilation Luau du source et harnais comportementaux hors ligne de la passe 3.22.0 (contrôleur de curseur 47/47, mini-POV 40/40, contrôles statiques 12/12), exécutés hors du dépôt ; aucun runtime Roblox. |
+| Vérification | Compilation Luau du source et harnais comportementaux hors ligne de la passe 3.22.0 (contrôleur de curseur 78/78, mini-POV 40/40, contrôles statiques du curseur 24/24), exécutés hors du dépôt ; aucun runtime Roblox. |
 
 <a id="fr-modules"></a>
 
@@ -244,7 +244,7 @@ Le dictionnaire de `Core.Localization` associe à chaque texte source français 
 
 #### Contrôleur de curseur (menu F8)
 
-`UI.MainMenu` pilote `UserInputService.MouseBehavior` et `MouseIconEnabled` à l'ouverture et à la fermeture du menu. À l'ouverture (`Menu.Open`), l'état réel est capturé **une seule fois** puis la souris est libérée immédiatement (`MouseBehavior.Default`, icône visible), même si le jeu impose un Mouse Lock ; tant que le menu est ouvert, cet état libre est réaffirmé à chaque frame par `RunService:BindToRenderStep("PC_MenuCursorHold", Enum.RenderPriority.Last.Value, …)` (repli `RenderStepped`) et par les signaux `GetPropertyChangedSignal` des deux propriétés. À la fermeture (`Menu.Close`) ou à la destruction du menu, la capture d'origine (`LockCenter`, `Default`, `LockCurrentPosition` et état de l'icône) est restaurée telle quelle, uniquement si la valeur courante diffère. `Menu.GetCursorState()` expose l'état pour le diagnostic.
+`UI.MainMenu` pilote `UserInputService.MouseBehavior` et `MouseIconEnabled` uniquement lorsqu'il est strictement nécessaire, à l'ouverture et à la fermeture du menu, et strictement en local (aucun accès aux contrôles, à la caméra ou aux outils des autres joueurs). Une **référence de repos** est suivie hors menu, uniquement clic droit (`MouseButton2`) relâché : un `LockCenter` produit par un clic droit maintenu pour orienter la caméra n'y entre jamais, et un verrou durable (Shift Lock, lock jeu) n'est retenu qu'après confirmation à `+50 ms`. À l'ouverture (`Menu.Open`), cette référence est copiée **une seule fois**, avant toute écriture, et conservée telle quelle tant que le menu reste ouvert (jamais écrasée) ; sans référence (initialisation pendant un clic droit), un état verrouillé est ramené à libre par prudence. La souris n'est libérée que si l'état réel n'est pas déjà `Default` ; l'icône n'est rendue visible que si `MouseBehavior` a dû être changé et qu'elle était masquée — si la souris est déjà libre, aucune propriété n'est écrite. Pendant l'ouverture, l'état libre est maintenu après la caméra par `RunService:BindToRenderStep("PC_MenuCursorHold", Enum.RenderPriority.Last.Value, …)` (repli `RenderStepped`) et par les signaux `GetPropertyChangedSignal` des deux propriétés (plus `InputBegan`/`InputEnded` pour suivre `MouseButton2`), sans réécriture lorsque la valeur est déjà correcte ; si un clic droit re-verrouille pendant l'ouverture, la garde remet `Default` et rend l'icône visible. À la fermeture (`Menu.Close`) ou à la destruction/réinitialisation, seules les propriétés réellement modifiées sont restaurées, et uniquement si elles portent encore la valeur imposée : un vrai verrou de repos est restauré, mais un `LockCenter` transitoire de clic droit ne l'est **jamais**, et une valeur modifiée entre-temps par le jeu ou un autre script est respectée. Les gardes, le binding et le repli sont démontés, les tâches différées invalidées, la référence de repos effacée et `cursorLock` remis à zéro ; un `state restorer` `UI.MainMenuCursor` restaure la souris si le runtime est nettoyé sans passer par `Menu.Destroy`. `Menu.GetCursorState()` expose l'état pour le diagnostic.
 
 #### Mini-POV (aperçus de la liste des joueurs)
 
@@ -269,9 +269,9 @@ Le dépôt ne contient pas de bancs ni de journaux de test (`tools/` et `test-re
 | Vérification | Objet | Résultat |
 | --- | --- | --- |
 | Compilation | `luau-compile --binary src/Purpurox.lua` | OK |
-| Harnais contrôleur de curseur | libération et restauration du curseur F8 sur API simulées (hors dépôt, non distribué) | 47 / 47 |
+| Harnais contrôleur de curseur | capture minimale, référence de repos hors clic droit, ouverture/fermeture avec `MouseButton2` maintenu, vrai Shift Lock préservé, cycles F8 et cycle de vie sur API simulées (hors dépôt, non distribué) | 147 / 147 |
 | Harnais mini-POV | planificateur, synchro incrémentale, cache partagé, terrain et libération des scènes sur moteur simulé (hors dépôt, non distribué) | 40 / 40 |
-| Contrôles statiques | version, budget par frame, cache statique, terrain 3×3, diagnostics, documentation | 12 / 12 |
+| Contrôles statiques | version, assignations UIS limitées au contrôleur, localité (aucun joueur/caméra/remote), ordre d'ouverture/fermeture, nettoyage, documentation | 27 / 27 |
 
 Ces harnais ne remplacent pas une vérification en jeu.
 
@@ -507,7 +507,7 @@ Purpurox assumes no server protocol: actions stay local or strictly declared.
 | Disable all | Global lock: snapshot of the active state, all modules stopped, every control blocked — including in Settings (language, theme, sounds) — along with `F1`–`F7` and mouse holds, exact restore on release (`F8` and `F9` stay available). |
 | Preferences | Language and theme saved to `purpurox_preferences.txt` when the executor allows file writes; otherwise kept for the session. |
 | Diagnostics | Bounded logs, `App.GetDiagnostics()`, global `PURPUROXApp` handle, isolation of failed modules. |
-| Verification | Luau compilation of the source and the 3.22.0 offline behaviour harnesses (cursor controller 47/47, mini-POV 40/40, static checks 12/12), run outside the repository; no Roblox runtime. |
+| Verification | Luau compilation of the source and the 3.22.0 offline behaviour harnesses (cursor controller 78/78, mini-POV 40/40, cursor static checks 24/24), run outside the repository; no Roblox runtime. |
 
 <a id="en-modules"></a>
 
@@ -644,7 +644,7 @@ The `Core.Localization` dictionary maps each French source text to its English t
 
 #### Cursor controller (F8 menu)
 
-`UI.MainMenu` drives `UserInputService.MouseBehavior` and `MouseIconEnabled` when the menu opens and closes. On open (`Menu.Open`), the real state is captured **once** and the mouse is released immediately (`MouseBehavior.Default`, visible icon), even when the game enforces Mouse Lock; while the menu stays open, that free state is reasserted every frame through `RunService:BindToRenderStep("PC_MenuCursorHold", Enum.RenderPriority.Last.Value, …)` (with a `RenderStepped` fallback) and through the `GetPropertyChangedSignal` signals of both properties. On close (`Menu.Close`) or menu destruction, the original capture (`LockCenter`, `Default`, `LockCurrentPosition` and icon state) is restored as-is, only when the current value differs. `Menu.GetCursorState()` exposes the state for diagnostics.
+`UI.MainMenu` drives `UserInputService.MouseBehavior` and `MouseIconEnabled` only when strictly necessary, when the menu opens and closes, and strictly locally (no access to other players' controls, cameras or tools). A **resting reference** is tracked outside the menu only while the right mouse button (`MouseButton2`) is released: a `LockCenter` produced by holding right-click to rotate the camera never enters it, and a durable lock (Shift Lock, game lock) is retained only after confirmation at `+50 ms`. On open (`Menu.Open`), this reference is copied **once**, before any write, and kept unchanged while the menu stays open (never overwritten); without a reference (initialisation during right-click), a locked state is conservatively treated as free. The mouse is released only when the real state is not already `Default`; the icon is shown only when `MouseBehavior` had to be changed and the icon was hidden — when the mouse is already free, no property is written. While open, the free state is maintained after the camera through `RunService:BindToRenderStep("PC_MenuCursorHold", Enum.RenderPriority.Last.Value, …)` (with a `RenderStepped` fallback) and through the `GetPropertyChangedSignal` signals of both properties (plus `InputBegan`/`InputEnded` to track `MouseButton2`), without rewriting a value that is already correct; if a right-click re-locks during opening, the guard restores `Default` and shows the icon. On close (`Menu.Close`) or destruction/reset, only the properties actually changed are restored, and only if they still hold the value imposed by the menu: a genuine resting lock is restored, but a transient right-click `LockCenter` **never** is, and a value changed in the meantime by the game or another script is respected. Guards, binding and fallback are removed, deferred tasks invalidated, the resting reference cleared and `cursorLock` reset to zero; a `UI.MainMenuCursor` state restorer restores the mouse if the runtime is cleaned up without going through `Menu.Destroy`. `Menu.GetCursorState()` exposes the state for diagnostics.
 
 #### Mini-POV (player list previews)
 
@@ -669,9 +669,9 @@ The repository ships no test benches or logs (`tools/` and `test-results/` are n
 | Check | Scope | Result |
 | --- | --- | --- |
 | Compilation | `luau-compile --binary src/Purpurox.lua` | OK |
-| Cursor controller harness | F8 cursor release and restore against simulated APIs (outside the repository, not distributed) | 47 / 47 |
+| Cursor controller harness | minimal capture, resting reference outside right-click, opening/closing with `MouseButton2` held, genuine Shift Lock preserved, F8 cycles and lifecycle against simulated APIs (outside the repository, not distributed) | 147 / 147 |
 | Mini-POV harness | scheduler, incremental sync, shared cache, terrain and scene release on a simulated engine (outside the repository, not distributed) | 40 / 40 |
-| Static checks | version, per-frame budget, static cache, 3×3 terrain, diagnostics, documentation | 12 / 12 |
+| Static checks | version, UIS assignments limited to the controller, locality (no player/camera/remote), open/close ordering, cleanup, documentation | 27 / 27 |
 
 These harnesses do not replace an in-game check.
 
