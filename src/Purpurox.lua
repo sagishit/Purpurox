@@ -40,7 +40,7 @@
         sidebar a 8 sections + separateur : General, Joueur, Tchat,
         Scan serveur, Documentation, MM2, School RP #FR, et Parametres epingle
         en bas ; controleur de curseur du menu F8).
-      - Documentation integree : 35 fiches bilingues FR/EN (8 categories),
+      - Documentation integree : 36 fiches bilingues FR/EN (8 categories),
         recherche bilingue, reconstruction a chaud au changement de langue
         ou de theme ; double-clic droit contextuel sur un element documente ->
         section Documentation en mode fiche unique + bouton Retour.
@@ -70,6 +70,12 @@
         verrou externe aupres du menu F8 ; pause menu ouvert, restauration
         conditionnelle de la base native a la desactivation, aucun acces
         Camera.CFrame/CameraType, aucun autre joueur touche.
+      - Controle du saut School RP : toggle « Pouvoir sauter » (etat
+        schoolRpCanJump, OFF par defaut) qui bloque l'etat natif
+        HumanoidStateType.Jumping du Humanoid local via SetStateEnabled
+        uniquement sur School RP #FR, sans toucher JumpPower/JumpHeight/
+        UseJumpPower ; restaure hors zone, conserve apres Respawn, respecte
+        une restriction preexistante du jeu/serveur (jamais reactivee par nous).
       - Apercus POV : planificateur a budget temps par frame, releve statique
         partage par cellule, scenes incrementales liberees hors ecran, section
         masquee ou menu ferme (details : docs/architecture.md, Mini-POV).
@@ -1116,6 +1122,7 @@ Core.Config = {
         mm2GunDropESPEnabled = true,
         mm2AutoGunPickupEnabled = false,
         schoolRpEnabled = false,
+        schoolRpCanJump = false,
         espAdminEnabled = true,
         cheatDetectionEnabled = false,
         jumpForceValue = 50,
@@ -2080,6 +2087,7 @@ Core.StateStore = (function()
         mm2GunDropESPEnabled = Core.Config.MM2.DefaultGunDropESP,
         mm2AutoGunPickupEnabled = Core.Config.MM2.DefaultAutoGunPickup,
         schoolRpEnabled = false,
+        schoolRpCanJump = false,
         headTrackingEnabled = false,
         mouseCameraEnabled = false,
         espAdminEnabled = true,
@@ -2172,6 +2180,7 @@ Core.StateStore = (function()
         state.espInfosEnabled = false
         state.mm2AutoGunPickupEnabled = false
         state.schoolRpEnabled = false
+        state.schoolRpCanJump = false
         state.invisibilityDisplacementActive = false
         state.invisibilityOriginalCFrame = nil
         state.followTarget = nil
@@ -3293,6 +3302,21 @@ Core.Localization = (function()
         ["ESP RÔLES SCHOOL RP"] = "SCHOOL RP ROLE ESP",
         ["ESP RÔLES SCHOOL RP : OFF"] = "SCHOOL RP ROLE ESP : OFF",
         ["ESP RÔLES SCHOOL RP : ON"] = "SCHOOL RP ROLE ESP : ON",
+        -- School RP #FR : controle du saut
+        ["POUVOIR SAUTER — CONTRÔLE DU SAUT"] = "ALLOW JUMPING — JUMP CONTROL",
+        ["POUVOIR SAUTER : OFF"] = "ALLOW JUMPING : OFF",
+        ["POUVOIR SAUTER : ON"] = "ALLOW JUMPING : ON",
+        ["Sur School RP #FR, le saut est bloqué par défaut à l'arrivée. Active ce toggle pour sauter normalement ; hors School RP, il n'a aucun effet."] = "On School RP #FR, jumping is blocked by default on arrival. Turn this toggle on to jump normally; outside School RP it has no effect.",
+        ["Saut bloqué sur School RP #FR"] = "Jumping blocked on School RP #FR",
+        ["Saut autorisé sur School RP #FR"] = "Jumping allowed on School RP #FR",
+        ["Saut autorisé — restriction du jeu respectée"] = "Jumping allowed — game restriction respected",
+        ["Restauration du saut impossible"] = "Could not restore jumping",
+        ["Saut normal hors School RP #FR"] = "Normal jumping outside School RP #FR",
+        ["Saut suspendu (Tout désactiver)"] = "Jumping suspended (Disable all)",
+        ["Module arrêté — saut normal"] = "Module stopped — normal jumping",
+        ["En attente du personnage"] = "Waiting for character",
+        ["Blocage du saut indisponible"] = "Jump blocking unavailable",
+        ["Bloque l'état natif Jumping du Humanoid local uniquement ; ne modifie ni la force de saut ni le serveur."] = "Blocks only the local Humanoid's native Jumping state; neither jump power nor the server is modified.",
         ["Désactivé par défaut. Le Highlight n'est appliqué qu'aux joueurs réellement visibles (jamais aux personnages transparents, incomplets ou à la position non fiable)."] = "Disabled by default. The Highlight is only applied to genuinely visible players (never to transparent or incomplete characters or unreliable positions).",
         ["RÔLES DÉTECTÉS (DONNÉES RÉPLIQUÉES)"] = "DETECTED ROLES (REPLICATED DATA)",
         ["Aucun rôle d'encadrement détecté pour le moment."] = "No supervisory role detected yet.",
@@ -3347,6 +3371,16 @@ Core.Localization = (function()
         ["Cliquer à nouveau sur le bouton ou activer Tout désactiver : Highlights et points rouges sont supprimés et l'état revient à OFF."] = "Click the button again or enable Disable all: Highlights and red dots are removed and the state returns to OFF.",
         ["Modules.SchoolRP, Core.PlayerProbe, Core.StateStore, Workspace, Players"] = "Modules.SchoolRP, Core.PlayerProbe, Core.StateStore, Workspace, Players",
         ["Détection uniquement par données répliquées côté client (Team, attributs joueur/équipe/personnage, StringValue, leaderstats) avec correspondance exacte des rôles ; le pseudo et le DisplayName ne sont jamais utilisés. Une correspondance partielle est classée « Incertain » et n'affiche aucun marqueur. Les quatre états de visibilité (Visible, Invisible, Incomplet, Indisponible) et un cache de rôles de 2,5 s limitent les faux positifs ; le mécanisme exact des rôles de School RP #FR n'est pas vérifiable hors du jeu."] = "Detection only from data replicated to the client (Team, player/team/character attributes, StringValue, leaderstats) with exact role matching; the username and DisplayName are never used. A partial match is classified as \"Uncertain\" and shows no marker. The four visibility states (Visible, Invisible, Incomplete, Unavailable) and a 2.5 s role cache limit false positives; the exact role mechanism of School RP #FR cannot be verified outside the game.",
+        -- Fiche documentation schoolrp_jump
+        ["School RP #FR — Pouvoir sauter"] = "School RP #FR — Allow jumping",
+        ["Toggle « Pouvoir sauter » de la section School RP : le saut est désactivé par défaut à l'arrivée sur School RP #FR (PlaceId 91529690383503), réactivable manuellement à tout moment, conservé après Respawn et sans effet hors de School RP."] = "Allow jumping toggle in the School RP section: jumping is disabled by default on arrival in School RP #FR (PlaceId 91529690383503), can be re-enabled manually at any time, is kept after Respawn and has no effect outside School RP.",
+        ["Empêcher par défaut le saut sur School RP #FR pour éviter le bug serveur signalé, tout en laissant le joueur réactiver le saut manuellement depuis l'interface."] = "Prevent jumping by default on School RP #FR to avoid the reported server bug, while letting the player re-enable jumping manually.",
+        ["Barre latérale > School RP #FR > carte Pouvoir sauter"] = "Sidebar > School RP #FR > Allow jumping card",
+        ["Aucun (bouton POUVOIR SAUTER : ON/OFF)"] = "None (ALLOW JUMPING : ON/OFF button)",
+        ["Le blocage est appliqué automatiquement dès l'arrivée sur School RP #FR. Cliquer sur POUVOIR SAUTER : OFF pour autoriser le saut (le bouton affiche ON)."] = "Blocking is applied automatically on arrival in School RP #FR. Click ALLOW JUMPING : OFF to allow jumping (the button shows ON).",
+        ["Cliquer sur POUVOIR SAUTER : ON pour bloquer à nouveau le saut, ou quitter School RP #FR : l'état natif est restauré automatiquement. Tout désactiver suspend le blocage puis le réapplique à la sortie du verrou selon le toggle."] = "Click ALLOW JUMPING : ON to block jumping again, or leave School RP #FR: the native state is restored automatically. Disable all suspends blocking and reapplies it on leaving the lock according to the toggle.",
+        ["Modules.SchoolRP, Humanoid (SetStateEnabled Jumping), Core.StateStore, Players, Workspace"] = "Modules.SchoolRP, Humanoid (SetStateEnabled Jumping), Core.StateStore, Players, Workspace",
+        ["Bloque uniquement l'état natif Enum.HumanoidStateType.Jumping du Humanoid local (aucune écriture de JumpPower, JumpHeight ou UseJumpPower, donc aucun conflit avec Force de saut). Si le jeu ou le serveur avait déjà désactivé Jumping, cette restriction est respectée et jamais réactivée par PURPUROX. Le serveur reste seul juge de la physique du saut."] = "Blocks only the local Humanoid's native Enum.HumanoidStateType.Jumping state (no write to JumpPower, JumpHeight or UseJumpPower, so no conflict with Jump power). If the game or server had already disabled Jumping, that restriction is respected and never re-enabled by PURPUROX. The server remains the sole authority on jump physics.",
         ["DOCUMENTATION"] = "DOCUMENTATION",
         ["SCAN SERVEUR"] = "SERVER SCAN",
         ["JOUEUR"] = "PLAYER",
@@ -6048,6 +6082,20 @@ Core.Documentation = (function()
         dependencies = "Modules.SchoolRP, Core.PlayerProbe, Core.StateStore, Workspace, Players",
         notes = "Détection uniquement par données répliquées côté client (Team, attributs joueur/équipe/personnage, StringValue, leaderstats) avec correspondance exacte des rôles ; le pseudo et le DisplayName ne sont jamais utilisés. Une correspondance partielle est classée « Incertain » et n'affiche aucun marqueur. Les quatre états de visibilité (Visible, Invisible, Incomplet, Indisponible) et un cache de rôles de 2,5 s limitent les faux positifs ; le mécanisme exact des rôles de School RP #FR n'est pas vérifiable hors du jeu.",
     })
+    -- 27 : School RP #FR — controle du saut
+    registerEntry({
+        id = "schoolrp_jump",
+        category = "schoolrp",
+        name = "School RP #FR — Pouvoir sauter",
+        description = "Toggle « Pouvoir sauter » de la section School RP : le saut est désactivé par défaut à l'arrivée sur School RP #FR (PlaceId 91529690383503), réactivable manuellement à tout moment, conservé après Respawn et sans effet hors de School RP.",
+        utility = "Empêcher par défaut le saut sur School RP #FR pour éviter le bug serveur signalé, tout en laissant le joueur réactiver le saut manuellement depuis l'interface.",
+        location = "Barre latérale > School RP #FR > carte Pouvoir sauter",
+        shortcut = "Aucun (bouton POUVOIR SAUTER : ON/OFF)",
+        activation = "Le blocage est appliqué automatiquement dès l'arrivée sur School RP #FR. Cliquer sur POUVOIR SAUTER : OFF pour autoriser le saut (le bouton affiche ON).",
+        deactivation = "Cliquer sur POUVOIR SAUTER : ON pour bloquer à nouveau le saut, ou quitter School RP #FR : l'état natif est restauré automatiquement. Tout désactiver suspend le blocage puis le réapplique à la sortie du verrou selon le toggle.",
+        dependencies = "Modules.SchoolRP, Humanoid (SetStateEnabled Jumping), Core.StateStore, Players, Workspace",
+        notes = "Bloque uniquement l'état natif Enum.HumanoidStateType.Jumping du Humanoid local (aucune écriture de JumpPower, JumpHeight ou UseJumpPower, donc aucun conflit avec Force de saut). Si le jeu ou le serveur avait déjà désactivé Jumping, cette restriction est respectée et jamais réactivée par PURPUROX. Le serveur reste seul juge de la physique du saut.",
+    })
     -- 26 : Raccourcis clavier
     registerEntry({
         id = "hotkeys_matrix",
@@ -7430,7 +7478,7 @@ UI.MainMenu = (function()
         "invisibilityButton", "clickTeleportButton", "headTrackingButton", "mouseCameraButton", "flyButton",
         "fovResetButton", "walkSpeedInput", "mm2ShowMurderButton", "mm2ShowSheriffButton",
         "mm2GunDropButton", "mm2AutoGunButton", "mm2JoinServerButton", "scanCheatToggleBtn",
-        "scanRefreshButton", "jumpForceInput", "schoolRpToggleButton",
+        "scanRefreshButton", "jumpForceInput", "schoolRpToggleButton", "schoolRpJumpButton",
     }
     local ALLOFF_SLIDER_KEYS = { "fovSlider", "flightSlider", "walkSlider", "jumpForceSlider" }
     local ALLOFF_KNOB_KEYS = { "fovKnob", "flightSliderKnob", "walkSliderKnob", "jumpForceSliderKnob" }
@@ -8253,6 +8301,8 @@ UI.MainMenu = (function()
         SchoolRPToggle = "schoolrp_esp_roles",
         SchoolRPDetectedCard = "schoolrp_esp_roles",
         SchoolRPInfoCard = "schoolrp_esp_roles",
+        SchoolRPJumpCard = "schoolrp_jump",
+        SchoolRPJumpToggle = "schoolrp_jump",
         -- Parametres
         SettingsLanguageCard = "settings_language",
         SettingsLangFrButton = "settings_language",
@@ -10163,11 +10213,76 @@ UI.MainMenu = (function()
         infoText.ZIndex = 7
         infoText.Parent = infoCard
 
+        -- Carte fonction : controle du saut (bloque par defaut sur School RP)
+        local jumpCard = createCard(container, "SchoolRPJumpCard", UDim2.fromOffset(24, 672), UDim2.fromOffset(803, 170), C.SURFACE)
+        local jumpTitle = Instance.new("TextLabel")
+        jumpTitle.Position = UDim2.fromOffset(18, 12)
+        jumpTitle.Size = UDim2.fromOffset(767, 20)
+        jumpTitle.BackgroundTransparency = 1
+        jumpTitle.Text = "POUVOIR SAUTER — CONTRÔLE DU SAUT"
+        jumpTitle.TextColor3 = C.WHITE
+        jumpTitle.Font = Enum.Font.GothamBold
+        jumpTitle.TextSize = 14
+        jumpTitle.TextXAlignment = Enum.TextXAlignment.Left
+        jumpTitle.ZIndex = 7
+        jumpTitle.Parent = jumpCard
+
+        local jumpDesc = Instance.new("TextLabel")
+        jumpDesc.Position = UDim2.fromOffset(18, 36)
+        jumpDesc.Size = UDim2.fromOffset(767, 34)
+        jumpDesc.BackgroundTransparency = 1
+        jumpDesc.Text = "Sur School RP #FR, le saut est bloqué par défaut à l'arrivée. Active ce toggle pour sauter normalement ; hors School RP, il n'a aucun effet."
+        jumpDesc.TextColor3 = C.MUTED
+        jumpDesc.Font = Enum.Font.Gotham
+        jumpDesc.TextSize = 12
+        jumpDesc.LineHeight = 1.22
+        jumpDesc.TextWrapped = true
+        jumpDesc.TextXAlignment = Enum.TextXAlignment.Left
+        jumpDesc.ZIndex = 7
+        jumpDesc.Parent = jumpCard
+
+        local jumpToggle = createToggleButton(
+            jumpCard,
+            "SchoolRPJumpToggle",
+            "POUVOIR SAUTER : OFF",
+            UDim2.fromOffset(18, 78),
+            UDim2.fromOffset(767, 42),
+            nil
+        )
+        jumpToggle.TextSize = 13
+
+        local jumpStatusLabel = Instance.new("TextLabel")
+        jumpStatusLabel.Name = "SchoolRPJumpStatusLabel"
+        jumpStatusLabel.Position = UDim2.fromOffset(18, 126)
+        jumpStatusLabel.Size = UDim2.fromOffset(767, 18)
+        jumpStatusLabel.BackgroundTransparency = 1
+        jumpStatusLabel.Text = "Saut bloqué sur School RP #FR"
+        jumpStatusLabel.TextColor3 = C.MUTED
+        jumpStatusLabel.Font = Enum.Font.Code
+        jumpStatusLabel.TextSize = 12
+        jumpStatusLabel.TextXAlignment = Enum.TextXAlignment.Left
+        jumpStatusLabel.ZIndex = 7
+        jumpStatusLabel.Parent = jumpCard
+
+        local jumpNote = Instance.new("TextLabel")
+        jumpNote.Position = UDim2.fromOffset(18, 146)
+        jumpNote.Size = UDim2.fromOffset(767, 16)
+        jumpNote.BackgroundTransparency = 1
+        jumpNote.Text = "Bloque l'état natif Jumping du Humanoid local uniquement ; ne modifie ni la force de saut ni le serveur."
+        jumpNote.TextColor3 = C.MUTED_DIM
+        jumpNote.Font = Enum.Font.Gotham
+        jumpNote.TextSize = 11
+        jumpNote.TextXAlignment = Enum.TextXAlignment.Left
+        jumpNote.ZIndex = 7
+        jumpNote.Parent = jumpCard
+
         elements.schoolRpEnvLabel = envLabel
         elements.schoolRpStatusLabel = statusLabel
         elements.schoolRpToggleButton = toggleBtn
         elements.schoolRpDetectedLabel = detectedLabel
         elements.schoolRpInfoCard = infoCard
+        elements.schoolRpJumpToggle = jumpToggle
+        elements.schoolRpJumpStatusLabel = jumpStatusLabel
     end
 
     local function buildSettingsSection(container)
@@ -27684,6 +27799,15 @@ Modules.SchoolRP = (function()
     local lastScanAt = 0
     local lastEventRefresh = 0
     local lastSuspensionReason = nil
+    -- Controle du saut (etat natif Enum.HumanoidStateType.Jumping du Humanoid local)
+    local jumpHumanoid = nil
+    local jumpOwned = false          -- true uniquement si NOUS avons desactive Jumping
+    local jumpBlockApplied = false   -- Jumping est bloque (par nous ou par le jeu/serveur)
+    local jumpImposing = false
+    local jumpApplyCount = 0
+    local jumpRestoreCount = 0
+    local jumpLastError = nil
+    local jumpObservedEnabled = nil  -- dernier GetStateEnabled(Jumping) observe
 
     local ACCENT_MAP = {
         ["à"] = "a", ["á"] = "a", ["â"] = "a", ["ã"] = "a", ["ä"] = "a", ["å"] = "a",
@@ -28190,6 +28314,52 @@ Modules.SchoolRP = (function()
             setLabelText(el.schoolRpToggleButton, tr(enabled and "ESP RÔLES SCHOOL RP : ON" or "ESP RÔLES SCHOOL RP : OFF"))
         end
 
+        local canJump = ctx.State.Get("schoolRpCanJump") == true
+        if el.schoolRpJumpToggle then
+            setLabelText(el.schoolRpJumpToggle, tr(canJump and "POUVOIR SAUTER : ON" or "POUVOIR SAUTER : OFF"))
+        end
+        if el.schoolRpJumpStatusLabel then
+            local C = ctx.Config.UI.Colors
+            local jumpText, jumpColor
+            if destroyed then
+                jumpText = "Module arrêté — saut normal"
+                jumpColor = C.MUTED
+            elseif Core.AllOff and Core.AllOff.IsActive() then
+                jumpText = "Saut suspendu (Tout désactiver)"
+                jumpColor = C.WARN_AMBER
+            elseif not running then
+                jumpText = "Module arrêté — saut normal"
+                jumpColor = C.MUTED
+            elseif not inTargetPlace then
+                jumpText = "Saut normal hors School RP #FR"
+                jumpColor = C.MUTED
+            elseif canJump then
+                if jumpObservedEnabled == false and jumpLastError ~= nil then
+                    jumpText = "Restauration du saut impossible"
+                    jumpColor = C.RED
+                elseif jumpObservedEnabled == false and not jumpOwned then
+                    jumpText = "Saut autorisé — restriction du jeu respectée"
+                    jumpColor = C.WARN_AMBER
+                else
+                    jumpText = "Saut autorisé sur School RP #FR"
+                    jumpColor = C.SUCCESS_GREEN
+                end
+            elseif jumpBlockApplied then
+                jumpText = "Saut bloqué sur School RP #FR"
+                jumpColor = jumpOwned and C.WARN_AMBER or C.MUTED
+            elseif jumpLastError ~= nil then
+                jumpText = "Blocage du saut indisponible"
+                jumpColor = C.RED
+            else
+                jumpText = "En attente du personnage"
+                jumpColor = C.MUTED
+            end
+            setLabelText(el.schoolRpJumpStatusLabel, tr(jumpText))
+            if el.schoolRpJumpStatusLabel.TextColor3 ~= jumpColor then
+                el.schoolRpJumpStatusLabel.TextColor3 = jumpColor
+            end
+        end
+
         if el.schoolRpDetectedLabel then
             local lang = Core.Localization and Core.Localization.GetLanguage and Core.Localization.GetLanguage() or "en"
             if detectedDirty or lastDetectedLang ~= lang or uiCache.detected == nil then
@@ -28202,6 +28372,251 @@ Modules.SchoolRP = (function()
                 lastDetectedLang = lang
             end
         end
+    end
+
+    -- -------------------------- CONTROLE DU SAUT --------------------------
+    -- Methode : etat natif Enum.HumanoidStateType.Jumping du Humanoid local
+    -- (Humanoid:SetStateEnabled). Aucune ecriture de JumpPower/JumpHeight/
+    -- UseJumpPower : aucun conflit avec Modules.JumpForce, le vol, le noclip,
+    -- la vitesse de marche ou le Respawn. Si le jeu/serveur a deja desactive
+    -- Jumping avant notre passage, cette restriction est respectee : l'etat
+    -- n'est pas marque comme notre et n'est jamais reactive par PURPUROX.
+
+    local function shouldBlockJump()
+        if not ctx or destroyed or not running then return false end
+        if not inTargetPlace then return false end
+        if ctx.State.Get("schoolRpCanJump") == true then return false end
+        if Core.AllOff and Core.AllOff.IsActive() then return false end
+        return true
+    end
+
+    local function getLocalHumanoid()
+        if not ctx then return nil end
+        local lp = ctx.Env and ctx.Env.LocalPlayer or nil
+        if not lp then
+            local Players = ctx.Services and ctx.Services.Players
+            if Players then
+                local okLp, player = pcall(function() return Players.LocalPlayer end)
+                if okLp then lp = player end
+            end
+        end
+        if not lp then return nil end
+        local okChar, char = pcall(function() return lp.Character end)
+        if not okChar or not char then return nil end
+        local okHum, hum = pcall(function() return char:FindFirstChildOfClass("Humanoid") end)
+        if not okHum then return nil end
+        return hum
+    end
+
+    local function cleanJumpGuard()
+        if ctx and ctx.Maid then
+            ctx.Maid:CleanTask("Signal_JumpGuard")
+        end
+    end
+
+    local function restoreJumpBlock(reason)
+        local hum = jumpHumanoid
+        local owned = jumpOwned
+        if not hum then
+            jumpBlockApplied = false
+            jumpOwned = false
+            jumpObservedEnabled = nil
+            return false
+        end
+        local okCurrent, current = pcall(function()
+            return hum:GetStateEnabled(Enum.HumanoidStateType.Jumping)
+        end)
+        if not okCurrent then
+            jumpBlockApplied = false
+            jumpOwned = false
+            jumpObservedEnabled = nil
+            jumpHumanoid = nil
+            cleanJumpGuard()
+            return false
+        end
+        jumpObservedEnabled = current == true
+        if not owned then
+            -- Restriction preexistante du jeu/serveur (ou jamais bloquee par nous).
+            jumpBlockApplied = false
+            return false
+        end
+        if current == true then
+            -- Le jeu a deja reactive Jumping : rien a forcer.
+            jumpOwned = false
+            jumpBlockApplied = false
+            jumpLastError = nil
+            return false
+        end
+        jumpImposing = true
+        local okSet, err = pcall(function()
+            hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
+        end)
+        jumpImposing = false
+        if okSet then
+            jumpOwned = false
+            jumpBlockApplied = false
+            jumpRestoreCount += 1
+            jumpObservedEnabled = true
+            jumpLastError = nil
+            if ctx.Diag and type(ctx.Diag.Info) == "function" then
+                ctx.Diag.Info("SchoolRP", "JUMP_RESTORE", "Saut restaure (" .. tostring(reason or "") .. ")")
+            end
+            return true
+        end
+        -- Echec : le saut reste bloque ; on conserve la propriete pour
+        -- pouvoir reessayer (et ne jamais forcer une valeur etrangere).
+        jumpLastError = tostring(err)
+        jumpOwned = true
+        jumpBlockApplied = true
+        if ctx.Diag and type(ctx.Diag.Warn) == "function" then
+            ctx.Diag.Warn("SchoolRP", "JUMP_RESTORE_FAIL", tostring(err))
+        end
+        return false
+    end
+
+    local attachJumpGuard
+
+    local function applyJumpPolicy(reason)
+        if not ctx or destroyed then return false end
+        local wantBlock = shouldBlockJump()
+        local hum = getLocalHumanoid()
+
+        if not wantBlock and jumpHumanoid == nil then
+            -- Rien a restaurer et politique inactive : aucune garde branchee.
+            -- On observe seulement l'etat natif sur School RP (UI honnete si
+            -- le jeu/serveur impose deja sa propre restriction).
+            jumpObservedEnabled = nil
+            if inTargetPlace and hum then
+                local okCur, cur = pcall(function()
+                    return hum:GetStateEnabled(Enum.HumanoidStateType.Jumping)
+                end)
+                if okCur then jumpObservedEnabled = cur == true end
+            end
+            syncUI()
+            return false
+        end
+
+        if jumpHumanoid ~= hum then
+            -- Changement de Humanoid : abandonner l'ancien sans lui ecrire.
+            if jumpHumanoid ~= nil then
+                jumpOwned = false
+                jumpBlockApplied = false
+            end
+            jumpHumanoid = hum
+            jumpObservedEnabled = nil
+            cleanJumpGuard()
+            if hum then attachJumpGuard(hum) end
+        end
+
+        if hum then
+            local okCurrent, current = pcall(function()
+                return hum:GetStateEnabled(Enum.HumanoidStateType.Jumping)
+            end)
+            if not okCurrent then
+                jumpHumanoid = nil
+                jumpObservedEnabled = nil
+                cleanJumpGuard()
+            else
+                jumpObservedEnabled = current == true
+                if wantBlock then
+                    if current == true then
+                        jumpImposing = true
+                        local okSet, err = pcall(function()
+                            hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+                        end)
+                        jumpImposing = false
+                        if okSet then
+                            jumpOwned = true
+                            jumpBlockApplied = true
+                            jumpLastError = nil
+                            jumpApplyCount += 1
+                            jumpObservedEnabled = false
+                            if ctx.Diag and type(ctx.Diag.Info) == "function" then
+                                ctx.Diag.Info("SchoolRP", "JUMP_BLOCK", "Saut bloque (" .. tostring(reason or "") .. ")")
+                            end
+                        else
+                            jumpLastError = tostring(err)
+                            jumpBlockApplied = false
+                            if ctx.Diag and type(ctx.Diag.Warn) == "function" then
+                                ctx.Diag.Warn("SchoolRP", "JUMP_BLOCK_FAIL", tostring(err))
+                            end
+                        end
+                    else
+                        -- Deja desactive : soit par nous (jumpOwned), soit par le
+                        -- jeu/serveur (restriction respectee, jamais reactivee).
+                        jumpBlockApplied = true
+                        jumpLastError = nil
+                    end
+                    syncUI()
+                    return wantBlock
+                end
+            end
+        end
+
+        if not wantBlock then
+            restoreJumpBlock(reason)
+            -- Politique inactive : on retire la garde et on cesse de suivre
+            -- ce Humanoid (jumpObservedEnabled garde la derniere observation).
+            cleanJumpGuard()
+            jumpHumanoid = nil
+        end
+        syncUI()
+        return false
+    end
+
+    local function onJumpGuardChanged(humanoid, state, enabled)
+        if not ctx or destroyed or not humanoid then return end
+        if jumpImposing then return end
+        if jumpHumanoid ~= humanoid then return end
+        if enabled == false then return end
+        local okState, jumpState = pcall(function() return Enum.HumanoidStateType.Jumping end)
+        if not okState or state ~= jumpState then return end
+        if not shouldBlockJump() then return end
+        -- Un script du jeu a reactive Jumping pendant notre blocage : on
+        -- reapplique immediatement (sans boucle : SetStateEnabled(false)
+        -- emet enabled=false, ignore ici).
+        ctx.Diag.SafeCall("SchoolRP", "JumpGuard", function()
+            if destroyed or not ctx then return end
+            if jumpImposing or jumpHumanoid ~= humanoid then return end
+            if not shouldBlockJump() then return end
+            jumpImposing = true
+            local okSet, err = pcall(function()
+                humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+            end)
+            jumpImposing = false
+            if okSet then
+                jumpOwned = true
+                jumpBlockApplied = true
+                jumpLastError = nil
+                jumpObservedEnabled = false
+                jumpApplyCount += 1
+                syncUI()
+            else
+                jumpLastError = tostring(err)
+                jumpBlockApplied = false
+                syncUI()
+            end
+        end)
+    end
+
+    attachJumpGuard = function(humanoid)
+        cleanJumpGuard()
+        if not ctx or not ctx.Maid or not humanoid then return end
+        pcall(function()
+            local sig = humanoid.StateEnabledChanged
+            if not sig then return end
+            ctx.Diag.SafeConnect(ctx.Maid, sig, "SchoolRP", "JumpGuard", function(state, enabled)
+                onJumpGuardChanged(humanoid, state, enabled)
+            end)
+        end)
+    end
+
+    local function clearJumpTracking()
+        jumpHumanoid = nil
+        jumpOwned = false
+        jumpBlockApplied = false
+        jumpObservedEnabled = nil
+        cleanJumpGuard()
     end
 
     -- ---------------------------- SCAN / SYNC ----------------------------
@@ -28378,6 +28793,8 @@ Modules.SchoolRP = (function()
                 ctx.Bus.Emit("SchoolRP:EnvironmentChanged", detected)
             end
         end
+        ctx.Diag.SafeCall("SchoolRP", "JumpPolicyEnv", applyJumpPolicy,
+            changed and "environment_changed" or "environment_check")
         return detected
     end
 
@@ -28420,21 +28837,25 @@ Modules.SchoolRP = (function()
 
     local function startEnvLoop()
         if not ctx or destroyed then return end
-        if not running or not isEnabled() then return end
+        if not running then return end
         if ctx.Maid and ctx.Maid:HasTask("SchoolRPEnvWatchLoop") then return end
         local runtimeToken = Core.Runtime and Core.Runtime.GetCurrentId() or nil
         local envThread = Core.Runtime.Spawn(function()
             local cfg = getConfig()
             local interval = tonumber(cfg.EnvCheckInterval) or 1.5
+            -- La surveillance d'environnement tourne des que le module est
+            -- demarre : elle ne depend plus du toggle ESP (schoolRpEnabled),
+            -- car le controle du saut doit fonctionner ESP OFF.
             while not destroyed and Core.Runtime.IsCurrentAlive(runtimeToken) do
                 task.wait(interval)
                 if destroyed or not Core.Runtime.IsCurrentAlive(runtimeToken) then break end
-                if ctx.State.Get("schoolRpEnabled") ~= true then break end
+                if not running then break end
                 local prev = inTargetPlace
                 ctx.Diag.SafeCall("SchoolRP", "EnvCheck", Mod.RefreshEnvironment)
                 if prev ~= inTargetPlace then
-                    -- Entrée/sortie de la zone cible : relance immédiate du scan.
-                    if ctx.State.Get("schoolRpEnabled") == true then
+                    -- Entree/sortie de la zone cible : relance immediate du scan
+                    -- si l'ESP est actif (le saut est deja resynchronise).
+                    if isEnabled() then
                         ctx.Diag.SafeCall("SchoolRP", "ZoneScan", Mod.RefreshNow)
                     end
                 end
@@ -28564,7 +28985,8 @@ Modules.SchoolRP = (function()
 
     local function suspendForOff(reason)
         stopScanLoop()
-        stopEnvLoop()
+        -- La boucle d'environnement reste active (controle du saut independant
+        -- du toggle ESP) ; elle est arretee par Stop/Destroy.
         unbindAllPlayers()
         clearAllHighlights()
         detectedList = {}
@@ -28613,6 +29035,30 @@ Modules.SchoolRP = (function()
         return Mod.SetEnabled(ctx.State.Get("schoolRpEnabled") ~= true, false)
     end
 
+    function Mod.SetJumpEnabled(enabled, silent)
+        if not ctx or destroyed then return false end
+        local nextVal = (enabled == true)
+        ctx.State.Set("schoolRpCanJump", nextVal)
+        ctx.Diag.SafeCall("SchoolRP", "JumpPolicy", applyJumpPolicy, "toggle")
+        syncUI()
+        if not silent then
+            local C = ctx.Config.UI.Colors
+            UI.Feedback.CyberFeedback(
+                "uiClick",
+                nextVal and "POUVOIR SAUTER : ON" or "POUVOIR SAUTER : OFF",
+                nextVal and (C.SUCCESS_GREEN or C.GREEN or Color3.fromRGB(60, 220, 130))
+                    or (C.WARN_AMBER or Color3.fromRGB(255, 180, 70)),
+                0.14
+            )
+        end
+        return nextVal
+    end
+
+    function Mod.ToggleJump()
+        if not ctx or destroyed then return false end
+        return Mod.SetJumpEnabled(ctx.State.Get("schoolRpCanJump") ~= true, false)
+    end
+
     function Mod.GetDetectedRoles()
         local out = {}
         for _, entry in ipairs(detectedList) do
@@ -28638,6 +29084,13 @@ Modules.SchoolRP = (function()
         loopActive = false
         boundRuntimeId = Core.Runtime and Core.Runtime.GetCurrentId() or nil
         ctx.State.Set("schoolRpEnabled", false)
+        -- Defaut : saut bloque sur School RP #FR a chaque chargement.
+        ctx.State.Set("schoolRpCanJump", false)
+        clearJumpTracking()
+        jumpImposing = false
+        jumpApplyCount = 0
+        jumpRestoreCount = 0
+        jumpLastError = nil
         clearAllHighlights()
         detectedList = {}
         detectedSignature = ""
@@ -28663,6 +29116,14 @@ Modules.SchoolRP = (function()
             end)
         end
 
+        if el.schoolRpJumpToggle then
+            ctx.Diag.SafeConnect(ctx.Maid, el.schoolRpJumpToggle.MouseButton1Click, "SchoolRP", "JumpToggleButton", function()
+                if not ctx or destroyed then return end
+                if Core.AllOff and Core.AllOff.IsActive() then return end
+                Mod.ToggleJump()
+            end)
+        end
+
         ctx.Maid:GiveTask(ctx.State.Subscribe("schoolRpEnabled", "SchoolRP", function()
             if not ctx or destroyed then return end
             if ctx.State.Get("schoolRpEnabled") ~= true then
@@ -28671,6 +29132,12 @@ Modules.SchoolRP = (function()
             syncUI()
         end), "SchoolRP_StateSub_schoolRpEnabled")
 
+        ctx.Maid:GiveTask(ctx.State.Subscribe("schoolRpCanJump", "SchoolRP", function()
+            if not ctx or destroyed then return end
+            ctx.Diag.SafeCall("SchoolRP", "JumpPolicyState", applyJumpPolicy, "state_changed")
+            syncUI()
+        end), "SchoolRP_StateSub_schoolRpCanJump")
+
         if Core.EventBus and type(Core.EventBus.On) == "function" then
             ctx.Maid:GiveTask(Core.EventBus.On("Locale:Changed", "SchoolRP", function()
                 if not ctx or destroyed then return end
@@ -28678,6 +29145,52 @@ Modules.SchoolRP = (function()
                 uiCache = {}
                 syncUI()
             end), "SchoolRP_LocaleChanged")
+            ctx.Maid:GiveTask(Core.EventBus.On("AllOff:Changed", "SchoolRP", function(isActive)
+                if not ctx or destroyed then return end
+                if isActive then
+                    -- Tout desactiver : le saut est restaure (Stop a deja ete appele).
+                    ctx.Diag.SafeCall("SchoolRP", "JumpPolicyAllOff", applyJumpPolicy, "alloff_on")
+                    syncUI()
+                    return
+                end
+                -- Sortie de Tout desactiver : AllOff.Deactivate n'a pas relance
+                -- Start, on remet le module en marche et on reapplique le saut.
+                running = true
+                boundRuntimeId = Core.Runtime and Core.Runtime.GetCurrentId() or boundRuntimeId
+                Mod.RefreshEnvironment()
+                startEnvLoop()
+                if isEnabled() then
+                    roleCache = {}
+                    bindAllPlayers()
+                    startScanLoop()
+                    Mod.RefreshNow()
+                end
+                ctx.Diag.SafeCall("SchoolRP", "JumpPolicyAllOff", applyJumpPolicy, "alloff_off")
+                syncUI()
+            end), "SchoolRP_AllOffChanged")
+        end
+
+        -- Suivi du personnage local : reappliquer le saut apres chaque Respawn.
+        local localPlayer = (ctx.Env and ctx.Env.LocalPlayer) or (Players and Players.LocalPlayer) or nil
+        if localPlayer then
+            ctx.Diag.SafeConnect(ctx.Maid, localPlayer.CharacterAdded, "SchoolRP", "LocalCharAdded", function()
+                if not ctx or destroyed then return end
+                -- Nouveau Humanoid : l'ancien est abandonne sans ecriture.
+                clearJumpTracking()
+                ctx.Diag.SafeCall("SchoolRP", "JumpPolicyChar", applyJumpPolicy, "character_added")
+                if Core.Runtime and type(Core.Runtime.Spawn) == "function" then
+                    Core.Runtime.Spawn(function()
+                        task.wait(0.1)
+                        if destroyed or not ctx then return end
+                        ctx.Diag.SafeCall("SchoolRP", "JumpPolicyRetry", applyJumpPolicy, "character_retry")
+                    end)
+                end
+            end)
+            ctx.Diag.SafeConnect(ctx.Maid, localPlayer.CharacterRemoving, "SchoolRP", "LocalCharRemoving", function()
+                if not ctx or destroyed then return end
+                clearJumpTracking()
+                syncUI()
+            end)
         end
 
         local Players = ctx.Services.Players
@@ -28703,6 +29216,8 @@ Modules.SchoolRP = (function()
         end
         if ctx.Bus and type(ctx.Bus.On) == "function" then
             local unsubChar = ctx.Bus.On("Character:Added", "SchoolRP", function(player)
+                if not ctx or destroyed then return end
+                ctx.Diag.SafeCall("SchoolRP", "JumpPolicyBus", applyJumpPolicy, "character_added")
                 if isEnabled() then
                     if player then bindPlayer(player) end
                     requestRefresh()
@@ -28723,9 +29238,10 @@ Modules.SchoolRP = (function()
         running = true
         boundRuntimeId = Core.Runtime and Core.Runtime.GetCurrentId() or boundRuntimeId
         Mod.RefreshEnvironment()
+        startEnvLoop()
+        ctx.Diag.SafeCall("SchoolRP", "JumpPolicyStart", applyJumpPolicy, "module_started")
         if isEnabled() then
             bindAllPlayers()
-            startEnvLoop()
             startScanLoop()
             Mod.RefreshNow()
         else
@@ -28738,6 +29254,7 @@ Modules.SchoolRP = (function()
         running = false
         stopScanLoop()
         stopEnvLoop()
+        ctx.Diag.SafeCall("SchoolRP", "JumpPolicyStop", applyJumpPolicy, "module_stopped")
         if ctx and not destroyed then
             ctx.State.Set("schoolRpEnabled", false)
         end
@@ -28746,8 +29263,12 @@ Modules.SchoolRP = (function()
     end
 
     function Mod.Destroy()
-        destroyed = true
         running = false
+        if not destroyed then
+            restoreJumpBlock("destroyed")
+            cleanJumpGuard()
+        end
+        destroyed = true
         stopScanLoop()
         stopEnvLoop()
         if ctx and ctx.Maid then
@@ -28764,6 +29285,11 @@ Modules.SchoolRP = (function()
         confirmedCount = 0
         scanCount = 0
         lastScanAt = 0
+        clearJumpTracking()
+        jumpApplyCount = 0
+        jumpRestoreCount = 0
+        jumpLastError = nil
+        jumpImposing = false
     end
 
     function Mod.GetStatus()
@@ -28776,6 +29302,9 @@ Modules.SchoolRP = (function()
             highlightedCount = highlightedCount,
             redDotCount = redDotCount,
             confirmedCount = confirmedCount,
+            canJump = ctx and ctx.State.Get("schoolRpCanJump") == true or false,
+            jumpBlockApplied = jumpBlockApplied,
+            jumpOwned = jumpOwned,
             scanInterval = tonumber(getConfig().ScanInterval) or 0.75,
             placeId = (function()
                 local ok, id = pcall(function() return game.PlaceId end)
@@ -28810,6 +29339,16 @@ Modules.SchoolRP = (function()
                 return n
             end)(),
             enabled = ctx and ctx.State.Get("schoolRpEnabled") == true or false,
+            canJump = ctx and ctx.State.Get("schoolRpCanJump") == true or false,
+            jumpBlockApplied = jumpBlockApplied,
+            jumpOwned = jumpOwned,
+            jumpImposing = jumpImposing,
+            jumpObservedEnabled = jumpObservedEnabled,
+            jumpApplyCount = jumpApplyCount,
+            jumpRestoreCount = jumpRestoreCount,
+            jumpLastError = jumpLastError,
+            jumpGuardActive = ctx and ctx.Maid and ctx.Maid:HasTask("Signal_JumpGuard") or false,
+            jumpPolicy = "Etat natif Enum.HumanoidStateType.Jumping du Humanoid local uniquement (SetStateEnabled) ; aucune ecriture JumpPower/JumpHeight/UseJumpPower ; restriction preexistante du jeu/serveur respectee et jamais reactivee",
             placeId = (function()
                 local ok, id = pcall(function() return game.PlaceId end)
                 return ok and id or nil
