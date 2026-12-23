@@ -7,7 +7,7 @@
 <img src="https://img.shields.io/badge/LANGAGE-LuaU-8B5CF6?style=flat-square&logo=lua&logoColor=white" alt="LuaU">
 <img src="https://img.shields.io/badge/VERSION-3.22.0-5141A8?style=flat-square" alt="Version 3.22.0">
 <img src="https://img.shields.io/badge/BUILD-PURPUROX__3__22__0__SURVEILLANCE__V41-5141A8?style=flat-square" alt="Build PURPUROX_3_22_0_SURVEILLANCE_V41">
-<img src="https://img.shields.io/badge/MODULES-25-6D4AE0?style=flat-square" alt="25 modules">
+<img src="https://img.shields.io/badge/MODULES-26-6D4AE0?style=flat-square" alt="26 modules">
 
 [Français](#fr) · [English](#en)
 
@@ -66,7 +66,7 @@
 
 ### Présentation
 
-Purpurox est une application LuaU monofichier pour Roblox : un panneau de contrôle unique (1080 × 720) qui réunit 25 modules autonomes, un centre de documentation bilingue intégré et deux thèmes complets. La modularité est portée par des services et des registres internes, de sorte que l'ensemble se charge en un seul fichier, [`src/Purpurox.lua`](src/Purpurox.lua), sans aucune dépendance externe.
+Purpurox est une application LuaU monofichier pour Roblox : un panneau de contrôle unique (1080 × 720) qui réunit 26 modules autonomes, un centre de documentation bilingue intégré et deux thèmes complets. La modularité est portée par des services et des registres internes, de sorte que l'ensemble se charge en un seul fichier, [`src/Purpurox.lua`](src/Purpurox.lua), sans aucune dépendance externe.
 
 | Métadonnée | Valeur |
 | --- | --- |
@@ -76,9 +76,9 @@ Purpurox est une application LuaU monofichier pour Roblox : un panneau de contr�
 | Signature de build | `PURPUROX_3_22_0_SURVEILLANCE_V41` |
 | Date de build | 2026-12-21 |
 | Langage | LuaU (Roblox) |
-| Modules enregistrés | 25 |
+| Modules enregistrés | 26 |
 | Sections du menu | 8 + séparateur visuel (Paramètres épinglé en bas) |
-| Documentation intégrée | 34 fiches FR/EN, 8 catégories |
+| Documentation intégrée | 35 fiches FR/EN, 8 catégories |
 
 <a id="fr-objectif"></a>
 
@@ -99,25 +99,26 @@ Purpurox ne suppose aucun protocole serveur : les actions restent locales ou str
 
 | Domaine | Ce que propose Purpurox |
 | --- | --- |
-| Modules | 25 modules enregistrés, 8 sections de navigation ; activation indépendante, dépendances déclarées, récupération possible d'un module en échec. |
-| Documentation | Centre de documentation intégré : 34 fiches en 8 catégories, recherche FR/EN, champs détaillés (utilité, emplacement, conditions, paramètres clés, limites), reconstruction à chaud au changement de langue ou de thème ; double-clic droit sur un élément documenté (deux clics droits sur le même élément dans 0,40 s ; carte, bouton, champ, y compris MM2 et School RP) → fiche correspondante affichée seule avec retour vers la section d'origine. |
+| Modules | 26 modules enregistrés, 8 sections de navigation ; activation indépendante, dépendances déclarées, récupération possible d'un module en échec. |
+| Documentation | Centre de documentation intégré : 35 fiches en 8 catégories, recherche FR/EN, champs détaillés (utilité, emplacement, conditions, paramètres clés, limites), reconstruction à chaud au changement de langue ou de thème ; double-clic droit sur un élément documenté (deux clics droits sur le même élément dans 0,40 s ; carte, bouton, champ, y compris MM2 et School RP) → fiche correspondante affichée seule avec retour vers la section d'origine. |
 | Thèmes | Palettes sombre (défaut) et claire définies dans `Core.Config.UI.Palettes` (49 rôles chacune), copiées dans la table partagée `UI.Colors` ; bascule à chaud et préférence persistée. |
 | ESP | Palette dédiée et fixe — blanc pour le contour et le texte, rose-rouge pour le remplissage — hors des palettes de thème : une bascule sombre ↔ clair ne la retinte jamais. |
-| Langues | Interface FR/EN complète (913 entrées et des règles de substitution pour les textes formatés) ; changement immédiat, sans rechargement. |
+| Langues | Interface FR/EN complète (931 entrées et des règles de substitution pour les textes formatés) ; changement immédiat, sans rechargement. |
 | Tout désactiver | Verrou global : instantané de l'état actif, arrêt de tous les modules, blocage de tous les contrôles — y compris dans Paramètres (langue, thème, sons) — et des raccourcis `F1`–`F7` et maintiens souris, restauration exacte à la réactivation (`F8` et `F9` restent disponibles). |
 | Préférences | Langue et thème enregistrés dans `purpurox_preferences.txt` lorsque l'executor autorise l'écriture de fichiers ; sinon conservés pour la session. |
 | Diagnostics | Journaux bornés, `App.GetDiagnostics()`, handle global `PURPUROXApp`, isolation des modules en échec. |
-| Vérification | Compilation Luau du source et harnais comportementaux hors ligne de la passe 3.22.0 (contrôleur de curseur 78/78, mini-POV 40/40, contrôles statiques du curseur 24/24), exécutés hors du dépôt ; aucun runtime Roblox. |
+| Vérification | Compilation Luau du source et harnais comportementaux hors ligne de la passe 3.22.0 (contrôleur de curseur 147/147, caméra à la souris 111/111, mini-POV 40/40, contrôles statiques d'intégration 92/92), exécutés hors du dépôt ; aucun runtime Roblox. |
 
 <a id="fr-modules"></a>
 
 ### Organisation des modules
 
-Les 25 modules sont enregistrés auprès de `Core.ModuleManager` avec leurs services requis, leurs dépendances et leur état initial. Chaque fiche du centre de documentation intégré (section Documentation) précise l'utilité, l'emplacement, l'activation, les conditions et les limites ; les éléments ci-dessous en donnent l'essentiel.
+Les 26 modules sont enregistrés auprès de `Core.ModuleManager` avec leurs services requis, leurs dépendances et leur état initial. Chaque fiche du centre de documentation intégré (section Documentation) précise l'utilité, l'emplacement, l'activation, les conditions et les limites ; les éléments ci-dessous en donnent l'essentiel.
 
 **Caméra & visée**
 
 - **`CameraFOV`** — règle le champ de vision entre 40° et 120° (défaut 70°) et le maintient à chaque image, en dernier dans l'ordre de rendu (`RenderPriority.Last`).
+- **`MouseCamera`** — « Caméra à la souris » (section Général) : fait suivre la caméra aux mouvements de la souris sans clic droit en imposant l'état natif de Roblox (`MouseBehavior = LockCenter`, icône masquée) uniquement hors menu F8 ; n'écrit jamais `Camera.CFrame` ni `CameraType` et ne touche à aucun joueur ni remote. Son verrou est déclaré comme externe auprès du contrôleur de curseur F8 : le menu reste seul propriétaire de la souris tant qu'il est ouvert, puis le module reprend la main à la fermeture s'il est toujours actif. OFF, `Tout désactiver`, destruction ou rechargement retirent boucle, gardes et verrou et restaurent la base native capturée avant activation — jamais un `LockCenter` transitoire de clic droit, et un verrou natif préexistant (Shift Lock) est préservé. Limite : l'effet réel du `LockCenter` sur la caméra native, le Shift Lock et les scripts tiers reste à confirmer en jeu.
 - **`Aimbot`** — suit la tête ou le torse supérieur de la cible la plus proche du curseur tant que le clic droit est maintenu. Ignoré lorsque Tout désactiver est actif ; verrouillé en MM2 sans Gun.
 - **`HeadTracking`** — oriente uniquement le `Motor6D` Neck vers la caméra (R6 et R15), avec limites anatomiques et transitions douces ; synchronisation serveur optionnelle.
 
@@ -189,10 +190,10 @@ Le code est organisé en trois couches — `Core` (services), `UI` (interface) e
 | `Core.Theme` | palettes centralisées, application à chaud, événement `Theme:Changed` |
 | `Core.Localization` | dictionnaire FR→EN, `T`/`Translate`/`TranslateTo`/`SetLanguage`/`RefreshGui`, événement `Locale:Changed` |
 | `Core.AllOff` | verrou global Tout désactiver : instantané, activation, verrouillage de tous les contrôles, restauration |
-| `Core.Documentation` | registre des 34 fiches bilingues |
+| `Core.Documentation` | registre des 35 fiches bilingues |
 | `UI.Feedback` / `UI.MainMenu` | sons, notifications, construction du menu, rafraîchissement thème/langue, contrôleur de curseur du menu |
 
-`App.Bootstrap()` enchaîne : Runtime → Environnement → validation de la configuration → services → interface → enregistrement des 25 modules → `InitAll`.
+`App.Bootstrap()` enchaîne : Runtime → Environnement → validation de la configuration → services → interface → enregistrement des 26 modules → `InitAll`.
 
 #### Contrat d'un module
 
@@ -244,7 +245,7 @@ Le dictionnaire de `Core.Localization` associe à chaque texte source français 
 
 #### Contrôleur de curseur (menu F8)
 
-`UI.MainMenu` pilote `UserInputService.MouseBehavior` et `MouseIconEnabled` uniquement lorsqu'il est strictement nécessaire, à l'ouverture et à la fermeture du menu, et strictement en local (aucun accès aux contrôles, à la caméra ou aux outils des autres joueurs). Une **référence de repos** est suivie hors menu, uniquement clic droit (`MouseButton2`) relâché : un `LockCenter` produit par un clic droit maintenu pour orienter la caméra n'y entre jamais, et un verrou durable (Shift Lock, lock jeu) n'est retenu qu'après confirmation à `+50 ms`. À l'ouverture (`Menu.Open`), cette référence est copiée **une seule fois**, avant toute écriture, et conservée telle quelle tant que le menu reste ouvert (jamais écrasée) ; sans référence (initialisation pendant un clic droit), un état verrouillé est ramené à libre par prudence. La souris n'est libérée que si l'état réel n'est pas déjà `Default` ; l'icône n'est rendue visible que si `MouseBehavior` a dû être changé et qu'elle était masquée — si la souris est déjà libre, aucune propriété n'est écrite. Pendant l'ouverture, l'état libre est maintenu après la caméra par `RunService:BindToRenderStep("PC_MenuCursorHold", Enum.RenderPriority.Last.Value, …)` (repli `RenderStepped`) et par les signaux `GetPropertyChangedSignal` des deux propriétés (plus `InputBegan`/`InputEnded` pour suivre `MouseButton2`), sans réécriture lorsque la valeur est déjà correcte ; si un clic droit re-verrouille pendant l'ouverture, la garde remet `Default` et rend l'icône visible. À la fermeture (`Menu.Close`) ou à la destruction/réinitialisation, seules les propriétés réellement modifiées sont restaurées, et uniquement si elles portent encore la valeur imposée : un vrai verrou de repos est restauré, mais un `LockCenter` transitoire de clic droit ne l'est **jamais**, et une valeur modifiée entre-temps par le jeu ou un autre script est respectée. Les gardes, le binding et le repli sont démontés, les tâches différées invalidées, la référence de repos effacée et `cursorLock` remis à zéro ; un `state restorer` `UI.MainMenuCursor` restaure la souris si le runtime est nettoyé sans passer par `Menu.Destroy`. `Menu.GetCursorState()` expose l'état pour le diagnostic.
+`UI.MainMenu` pilote `UserInputService.MouseBehavior` et `MouseIconEnabled` uniquement lorsqu'il est strictement nécessaire, à l'ouverture et à la fermeture du menu, et strictement en local (aucun accès aux contrôles, à la caméra ou aux outils des autres joueurs). Une **référence de repos** est suivie hors menu, uniquement clic droit (`MouseButton2`) relâché : un `LockCenter` produit par un clic droit maintenu pour orienter la caméra n'y entre jamais, et un verrou durable (Shift Lock, lock jeu) n'est retenu qu'après confirmation à `+50 ms`. À l'ouverture (`Menu.Open`), cette référence est copiée **une seule fois**, avant toute écriture, et conservée telle quelle tant que le menu reste ouvert (jamais écrasée) ; sans référence (initialisation pendant un clic droit), un état verrouillé est ramené à libre par prudence. La souris n'est libérée que si l'état réel n'est pas déjà `Default` ; l'icône n'est rendue visible que si `MouseBehavior` a dû être changé et qu'elle était masquée — si la souris est déjà libre, aucune propriété n'est écrite. Pendant l'ouverture, l'état libre est maintenu après la caméra par `RunService:BindToRenderStep("PC_MenuCursorHold", Enum.RenderPriority.Last.Value, …)` (repli `RenderStepped`) et par les signaux `GetPropertyChangedSignal` des deux propriétés (plus `InputBegan`/`InputEnded` pour suivre `MouseButton2`), sans réécriture lorsque la valeur est déjà correcte ; si un clic droit re-verrouille pendant l'ouverture, la garde remet `Default` et rend l'icône visible. À la fermeture (`Menu.Close`) ou à la destruction/réinitialisation, seules les propriétés réellement modifiées sont restaurées, et uniquement si elles portent encore la valeur imposée : un vrai verrou de repos est restauré, mais un `LockCenter` transitoire de clic droit ne l'est **jamais**, et une valeur modifiée entre-temps par le jeu ou un autre script est respectée. Les gardes, le binding et le repli sont démontés, les tâches différées invalidées, la référence de repos effacée et `cursorLock` remis à zéro ; un `state restorer` `UI.MainMenuCursor` restaure la souris si le runtime est nettoyé sans passer par `Menu.Destroy`. Un verrou volontaire déclaré par un module externe (`Menu.SetExternalCursorLock`, utilisé par `Modules.MouseCamera`) n'entre jamais dans la référence de repos et gèle les observations pendant sa durée ; la capture d'ouverture s'appuie sur la base native d'avant le module, et `Menu.GetRestingCursorState()` / `Menu.IsCursorManaged()` permettent au module de suspendre sa boucle menu ouvert puis de reprendre proprement à la fermeture. `Menu.GetCursorState()` expose l'état pour le diagnostic, y compris `externalLock`.
 
 #### Mini-POV (aperçus de la liste des joueurs)
 
@@ -270,8 +271,9 @@ Le dépôt ne contient pas de bancs ni de journaux de test (`tools/` et `test-re
 | --- | --- | --- |
 | Compilation | `luau-compile --binary src/Purpurox.lua` | OK |
 | Harnais contrôleur de curseur | capture minimale, référence de repos hors clic droit, ouverture/fermeture avec `MouseButton2` maintenu, vrai Shift Lock préservé, cycles F8 et cycle de vie sur API simulées (hors dépôt, non distribué) | 147 / 147 |
+| Harnais caméra à la souris | activation/désactivation, verrou natif préexistant préservé, clic droit transitoire jamais retenu, menu ouvert/fermé pendant l'activation, rechargement, conflits F8/Tout désactiver, restauration native, erreurs et repli, absence de fuite/latence, sur API simulées et vrai contrôleur F8 coopératif (hors dépôt, non distribué) | 111 / 111 |
 | Harnais mini-POV | planificateur, synchro incrémentale, cache partagé, terrain et libération des scènes sur moteur simulé (hors dépôt, non distribué) | 40 / 40 |
-| Contrôles statiques | version, assignations UIS limitées au contrôleur, localité (aucun joueur/caméra/remote), ordre d'ouverture/fermeture, nettoyage, documentation | 27 / 27 |
+| Contrôles statiques | version, assignations UIS limitées au contrôleur F8 et au module caméra, localité (aucun joueur/caméra/remote dans le module), ordre d'ouverture/fermeture, nettoyage, documentation, cohérence des compteurs | 92 / 92 |
 
 Ces harnais ne remplacent pas une vérification en jeu.
 
@@ -307,12 +309,12 @@ Le menu enregistre huit sections de navigation plus un séparateur visuel ; **Pa
 | `players` | Joueur / Player | Liste, aperçus POV en direct, mode Spy, action KILL |
 | `chat` | Tchat / Chat | Message libre, envoi unique ou en boucle, messages rapides |
 | `server_scan` | Scan serveur / Server scan | Diagnostics observables côté client et détection défensive |
-| `commands` | Documentation / Documentation | Centre de documentation bilingue (34 fiches, recherche) |
+| `commands` | Documentation / Documentation | Centre de documentation bilingue (35 fiches, recherche) |
 | `mm2` | MM2 / MM2 | ESP des rôles MM2, Gun Drop, Auto Gun Récup |
 | `schoolrp` | School RP #FR / School RP #FR | ESP des rôles d'encadrement (surveillants, direction), indépendant de MM2 |
 | `settings` | Paramètres / Settings *(épinglé)* | Langue, thème, Tout désactiver, sons de l'interface, préférences enregistrées |
 
-La section `commands` héberge le centre de documentation : 34 fiches dans 8 catégories (general 3, movement 5, players 7, radar_esp 5, mm2 5, schoolrp 1, hotkeys 1, settings 7), recherche bilingue FR/EN et reconstruction à chaud au changement de langue ou de thème. Un double-clic droit sur un élément documenté ouvre directement la fiche correspondante.
+La section `commands` héberge le centre de documentation : 35 fiches dans 8 catégories (general 4, movement 5, players 7, radar_esp 5, mm2 5, schoolrp 1, hotkeys 1, settings 7), recherche bilingue FR/EN et reconstruction à chaud au changement de langue ou de thème. Un double-clic droit sur un élément documenté ouvre directement la fiche correspondante.
 
 #### Raccourcis clavier
 
@@ -401,7 +403,7 @@ Ces valeurs vivent dans `Core.Config.ESP.Colors` et restent fixes quel que soit 
 ### Sécurité et limitations
 
 - **Usage autorisé uniquement** — Purpurox est un projet indépendant, sans lien avec Roblox Corporation. Utilisez-le exclusivement dans une expérience que vous possédez ou pour laquelle vous êtes autorisé, et à vos propres risques.
-- **Vérification hors jeu** — cette version est vérifiée par compilation Luau et harnais hors ligne ; le rendu réel des thèmes, les entrées clavier/souris (dont F9 face à la console Roblox), le Mouse Lock, la fluidité GPU des aperçus POV, la persistance des fichiers et le comportement serveur restent à confirmer dans Roblox.
+- **Vérification hors jeu** — cette version est vérifiée par compilation Luau et harnais hors ligne ; le rendu réel des thèmes, les entrées clavier/souris (dont F9 face à la console Roblox), le Mouse Lock et le contrôle de caméra par `MouseBehavior = LockCenter` (caméra native, Shift Lock, scripts tiers), la fluidité GPU des aperçus POV, la persistance des fichiers et le comportement serveur restent à confirmer dans Roblox.
 - **Scan serveur** — le scan n'affiche que ce qui est observable côté client ; il ne peut pas établir l'implémentation privée d'un serveur.
 - **Synchronisation distante** — un `RemoteEvent` au nom attendu peut ne correspondre à aucun gestionnaire serveur compatible.
 - **Préférences** — la persistance fichier dépend des capacités de l'executor ; à défaut, les choix restent propres à la session.
@@ -435,7 +437,7 @@ Le détail version par version est consigné dans [`CHANGELOG.md`](CHANGELOG.md)
 
 | Version | Apport principal |
 | --- | --- |
-| `3.22.0` | Mini-POV : planificateur à budget temps par frame, scènes incrémentales, cache statique partagé, terrain 3×3, libération des scènes hors écran ou menu fermé |
+| `3.22.0` | Mini-POV : planificateur à budget temps par frame, scènes incrémentales, cache statique partagé, terrain 3×3, libération des scènes hors écran ou menu fermé ; caméra à la souris sans clic droit (Général) coordonnée avec le contrôleur de curseur F8 |
 | `3.21.0` | Menu F8 : libération immédiate du curseur même sous Mouse Lock et restauration fidèle à la fermeture |
 | `3.19.0` | Verrou global réel (tous contrôles, y compris Paramètres), F9, radar simplifié déplaçable, documentation par double-clic droit, module School RP #FR |
 | `3.18.0` | Palettes centralisées sombre + claire, ESP à palette fixe, identité Purpurox sur tous les identifiants écrits, bouton Infos dans l'ESP, aperçus POV 1re/3e personne |
@@ -448,8 +450,8 @@ Le détail version par version est consigné dans [`CHANGELOG.md`](CHANGELOG.md)
 
 | Chemin | Contenu |
 | --- | --- |
-| [`src/Purpurox.lua`](src/Purpurox.lua) | application complète : Core, interface, 25 modules, documentation intégrée (34 fiches) |
-| [`docs/architecture.md`](docs/architecture.md) | cartographie des services, contrat de module, guide d'extension, contrôleur de curseur F8, mini-POV |
+| [`src/Purpurox.lua`](src/Purpurox.lua) | application complète : Core, interface, 26 modules, documentation intégrée (35 fiches) |
+| [`docs/architecture.md`](docs/architecture.md) | cartographie des services, contrat de module, guide d'extension, contrôleur de curseur F8, caméra à la souris, mini-POV |
 | [`CHANGELOG.md`](CHANGELOG.md) | historique versionné |
 
 - **Étendre le projet** — l'ajout d'un module, d'une fiche de documentation ou d'un texte traduit suit une procédure décrite dans `docs/architecture.md`.
@@ -466,7 +468,7 @@ Le détail version par version est consigné dans [`CHANGELOG.md`](CHANGELOG.md)
 
 ### Overview
 
-Purpurox is a single-file LuaU application for Roblox: one control panel (1080 × 720) that brings together 25 self-contained modules, an integrated bilingual documentation centre and two complete themes. Modularity is carried by internal services and registries, so the whole project loads from a single file, [`src/Purpurox.lua`](src/Purpurox.lua), with no external dependency.
+Purpurox is a single-file LuaU application for Roblox: one control panel (1080 × 720) that brings together 26 self-contained modules, an integrated bilingual documentation centre and two complete themes. Modularity is carried by internal services and registries, so the whole project loads from a single file, [`src/Purpurox.lua`](src/Purpurox.lua), with no external dependency.
 
 | Metadata | Value |
 | --- | --- |
@@ -476,9 +478,9 @@ Purpurox is a single-file LuaU application for Roblox: one control panel (1080 �
 | Build signature | `PURPUROX_3_22_0_SURVEILLANCE_V41` |
 | Build date | 2026-12-21 |
 | Language | LuaU (Roblox) |
-| Registered modules | 25 |
+| Registered modules | 26 |
 | Menu sections | 8 + visual separator (Settings pinned at the bottom) |
-| Built-in documentation | 34 sheets FR/EN, 8 categories |
+| Built-in documentation | 35 sheets FR/EN, 8 categories |
 
 <a id="en-purpose"></a>
 
@@ -499,25 +501,26 @@ Purpurox assumes no server protocol: actions stay local or strictly declared.
 
 | Area | What Purpurox provides |
 | --- | --- |
-| Modules | 25 registered modules across 8 navigation sections; independent activation, declared dependencies, recovery of a failed module. |
-| Documentation | Built-in documentation centre: 34 sheets in 8 categories, FR/EN search, detailed fields (utility, location, conditions, key parameters, limits), rebuilt live on language or theme change; double right-click on a documented element (two right-clicks on the same element within 0.40 s; card, button, field, including MM2 and School RP) → that single sheet with a back button to the original section. |
+| Modules | 26 registered modules across 8 navigation sections; independent activation, declared dependencies, recovery of a failed module. |
+| Documentation | Built-in documentation centre: 35 sheets in 8 categories, FR/EN search, detailed fields (utility, location, conditions, key parameters, limits), rebuilt live on language or theme change; double right-click on a documented element (two right-clicks on the same element within 0.40 s; card, button, field, including MM2 and School RP) → that single sheet with a back button to the original section. |
 | Themes | Dark (default) and light palettes defined in `Core.Config.UI.Palettes` (49 roles each) and copied into the shared `UI.Colors` table; live switch and persisted preference. |
 | ESP | Dedicated fixed palette — white for outline and text, rose-red for fill — kept outside theme palettes: switching dark ↔ light never retints it. |
-| Languages | Complete FR/EN interface (913 entries plus substitution rules for formatted texts); immediate switch, no reload. |
+| Languages | Complete FR/EN interface (931 entries plus substitution rules for formatted texts); immediate switch, no reload. |
 | Disable all | Global lock: snapshot of the active state, all modules stopped, every control blocked — including in Settings (language, theme, sounds) — along with `F1`–`F7` and mouse holds, exact restore on release (`F8` and `F9` stay available). |
 | Preferences | Language and theme saved to `purpurox_preferences.txt` when the executor allows file writes; otherwise kept for the session. |
 | Diagnostics | Bounded logs, `App.GetDiagnostics()`, global `PURPUROXApp` handle, isolation of failed modules. |
-| Verification | Luau compilation of the source and the 3.22.0 offline behaviour harnesses (cursor controller 78/78, mini-POV 40/40, cursor static checks 24/24), run outside the repository; no Roblox runtime. |
+| Verification | Luau compilation of the source and the 3.22.0 offline behaviour harnesses (cursor controller 147/147, mouse camera 111/111, mini-POV 40/40, integration static checks 92/92), run outside the repository; no Roblox runtime. |
 
 <a id="en-modules"></a>
 
 ### Module organisation
 
-All 25 modules are registered with `Core.ModuleManager` along with their required services, dependencies and initial state. Each sheet in the built-in documentation centre (Documentation section) details utility, location, activation, conditions and limits; the summary below covers the essentials.
+All 26 modules are registered with `Core.ModuleManager` along with their required services, dependencies and initial state. Each sheet in the built-in documentation centre (Documentation section) details utility, location, activation, conditions and limits; the summary below covers the essentials.
 
 **Camera & aiming**
 
 - **`CameraFOV`** — sets the field of view between 40° and 120° (default 70°) and keeps it applied every frame, last in the render order (`RenderPriority.Last`).
+- **`MouseCamera`** — "Mouse camera" (General section): makes the camera follow mouse movement without right-click by enforcing Roblox's native state (`MouseBehavior = LockCenter`, hidden icon) only outside the F8 menu; never writes `Camera.CFrame` or `CameraType` and never touches any player or remote. Its lock is declared as external to the F8 cursor controller: the menu alone owns the mouse while open, then the module takes over again on close if still active. OFF, `Disable all`, destruction or reload remove the loop, guards and lock and restore the native baseline captured before activation — never a transient right-click `LockCenter`, and a pre-existing native lock (Shift Lock) is preserved. Limit: the actual effect of `LockCenter` on the native camera, Shift Lock and third-party scripts still has to be confirmed in game.
 - **`Aimbot`** — tracks the head or upper torso of the target closest to the cursor while the right mouse button is held. Ignored while Disable all is active; locked in MM2 without the Gun.
 - **`HeadTracking`** — rotates only the `Motor6D` Neck towards the camera (R6 and R15), with anatomical limits and smooth transitions; optional server synchronisation.
 
@@ -589,10 +592,10 @@ The code is organised into three layers — `Core` (services), `UI` (interface) 
 | `Core.Theme` | centralised palettes, live application, `Theme:Changed` event |
 | `Core.Localization` | FR→EN dictionary, `T`/`Translate`/`TranslateTo`/`SetLanguage`/`RefreshGui`, `Locale:Changed` event |
 | `Core.AllOff` | global Disable-all lock: snapshot, activation, locking of every control, restore |
-| `Core.Documentation` | registry of the 34 bilingual sheets |
+| `Core.Documentation` | registry of the 35 bilingual sheets |
 | `UI.Feedback` / `UI.MainMenu` | sounds, notifications, menu construction, theme/language refresh, menu cursor controller |
 
-`App.Bootstrap()` runs: Runtime → Environment → config validation → services → UI → registration of the 25 modules → `InitAll`.
+`App.Bootstrap()` runs: Runtime → Environment → config validation → services → UI → registration of the 26 modules → `InitAll`.
 
 #### Module contract
 
@@ -644,7 +647,7 @@ The `Core.Localization` dictionary maps each French source text to its English t
 
 #### Cursor controller (F8 menu)
 
-`UI.MainMenu` drives `UserInputService.MouseBehavior` and `MouseIconEnabled` only when strictly necessary, when the menu opens and closes, and strictly locally (no access to other players' controls, cameras or tools). A **resting reference** is tracked outside the menu only while the right mouse button (`MouseButton2`) is released: a `LockCenter` produced by holding right-click to rotate the camera never enters it, and a durable lock (Shift Lock, game lock) is retained only after confirmation at `+50 ms`. On open (`Menu.Open`), this reference is copied **once**, before any write, and kept unchanged while the menu stays open (never overwritten); without a reference (initialisation during right-click), a locked state is conservatively treated as free. The mouse is released only when the real state is not already `Default`; the icon is shown only when `MouseBehavior` had to be changed and the icon was hidden — when the mouse is already free, no property is written. While open, the free state is maintained after the camera through `RunService:BindToRenderStep("PC_MenuCursorHold", Enum.RenderPriority.Last.Value, …)` (with a `RenderStepped` fallback) and through the `GetPropertyChangedSignal` signals of both properties (plus `InputBegan`/`InputEnded` to track `MouseButton2`), without rewriting a value that is already correct; if a right-click re-locks during opening, the guard restores `Default` and shows the icon. On close (`Menu.Close`) or destruction/reset, only the properties actually changed are restored, and only if they still hold the value imposed by the menu: a genuine resting lock is restored, but a transient right-click `LockCenter` **never** is, and a value changed in the meantime by the game or another script is respected. Guards, binding and fallback are removed, deferred tasks invalidated, the resting reference cleared and `cursorLock` reset to zero; a `UI.MainMenuCursor` state restorer restores the mouse if the runtime is cleaned up without going through `Menu.Destroy`. `Menu.GetCursorState()` exposes the state for diagnostics.
+`UI.MainMenu` drives `UserInputService.MouseBehavior` and `MouseIconEnabled` only when strictly necessary, when the menu opens and closes, and strictly locally (no access to other players' controls, cameras or tools). A **resting reference** is tracked outside the menu only while the right mouse button (`MouseButton2`) is released: a `LockCenter` produced by holding right-click to rotate the camera never enters it, and a durable lock (Shift Lock, game lock) is retained only after confirmation at `+50 ms`. On open (`Menu.Open`), this reference is copied **once**, before any write, and kept unchanged while the menu stays open (never overwritten); without a reference (initialisation during right-click), a locked state is conservatively treated as free. The mouse is released only when the real state is not already `Default`; the icon is shown only when `MouseBehavior` had to be changed and the icon was hidden — when the mouse is already free, no property is written. While open, the free state is maintained after the camera through `RunService:BindToRenderStep("PC_MenuCursorHold", Enum.RenderPriority.Last.Value, …)` (with a `RenderStepped` fallback) and through the `GetPropertyChangedSignal` signals of both properties (plus `InputBegan`/`InputEnded` to track `MouseButton2`), without rewriting a value that is already correct; if a right-click re-locks during opening, the guard restores `Default` and shows the icon. On close (`Menu.Close`) or destruction/reset, only the properties actually changed are restored, and only if they still hold the value imposed by the menu: a genuine resting lock is restored, but a transient right-click `LockCenter` **never** is, and a value changed in the meantime by the game or another script is respected. Guards, binding and fallback are removed, deferred tasks invalidated, the resting reference cleared and `cursorLock` reset to zero; a `UI.MainMenuCursor` state restorer restores the mouse if the runtime is cleaned up without going through `Menu.Destroy`. A voluntary lock declared by an external module (`Menu.SetExternalCursorLock`, used by `Modules.MouseCamera`) never enters the resting reference and freezes observations while it is active; the opening capture relies on the native baseline from before the module, and `Menu.GetRestingCursorState()` / `Menu.IsCursorManaged()` let the module pause while the menu is open and resume cleanly on close. `Menu.GetCursorState()` exposes the state for diagnostics, including `externalLock`.
 
 #### Mini-POV (player list previews)
 
@@ -670,8 +673,9 @@ The repository ships no test benches or logs (`tools/` and `test-results/` are n
 | --- | --- | --- |
 | Compilation | `luau-compile --binary src/Purpurox.lua` | OK |
 | Cursor controller harness | minimal capture, resting reference outside right-click, opening/closing with `MouseButton2` held, genuine Shift Lock preserved, F8 cycles and lifecycle against simulated APIs (outside the repository, not distributed) | 147 / 147 |
+| Mouse camera harness | activation/deactivation, pre-existing native lock preserved, transient right-click never retained, menu open/closed during activation, reload, F8/Disable all conflicts, native restore, errors and fallback, no leak/latency, against simulated APIs and the real cooperative F8 controller (outside the repository, not distributed) | 111 / 111 |
 | Mini-POV harness | scheduler, incremental sync, shared cache, terrain and scene release on a simulated engine (outside the repository, not distributed) | 40 / 40 |
-| Static checks | version, UIS assignments limited to the controller, locality (no player/camera/remote), open/close ordering, cleanup, documentation | 27 / 27 |
+| Static checks | version, UIS assignments limited to the F8 controller and the camera module, locality (no player/camera/remote in the module), open/close ordering, cleanup, documentation, counter consistency | 92 / 92 |
 
 These harnesses do not replace an in-game check.
 
@@ -707,12 +711,12 @@ The menu registers eight navigation sections plus a visual separator; **Settings
 | `players` | Joueur / Player | Player list, live POV previews, Spy mode, KILL action |
 | `chat` | Tchat / Chat | Free message, single send or loop, quick messages |
 | `server_scan` | Scan serveur / Server scan | Client-observable diagnostics and defensive detection |
-| `commands` | Documentation / Documentation | Bilingual documentation centre (34 sheets, search) |
+| `commands` | Documentation / Documentation | Bilingual documentation centre (35 sheets, search) |
 | `mm2` | MM2 / MM2 | MM2 role ESP, Gun Drop, Auto Gun Pickup |
 | `schoolrp` | School RP #FR / School RP #FR | Supervisory role ESP (supervisors, management), independent from MM2 |
 | `settings` | Paramètres / Settings *(pinned)* | Language, theme, Disable all, interface sounds, saved preferences |
 
-The `commands` section hosts the documentation centre: 34 sheets across 8 categories (general 3, movement 5, players 7, radar_esp 5, mm2 5, schoolrp 1, hotkeys 1, settings 7), with FR/EN search and live rebuilding on language or theme change. A double right-click on a documented element opens the matching sheet directly.
+The `commands` section hosts the documentation centre: 35 sheets across 8 categories (general 4, movement 5, players 7, radar_esp 5, mm2 5, schoolrp 1, hotkeys 1, settings 7), with FR/EN search and live rebuilding on language or theme change. A double right-click on a documented element opens the matching sheet directly.
 
 #### Keyboard shortcuts
 
@@ -801,7 +805,7 @@ These values live in `Core.Config.ESP.Colors` and stay fixed regardless of the t
 ### Security and limitations
 
 - **Authorised use only** — Purpurox is an independent project, not affiliated with Roblox Corporation. Use it only in an experience you own or are authorised to use it in, and at your own risk.
-- **Off-game verification** — this release is verified through Luau compilation and offline harnesses; actual theme rendering, keyboard/mouse input (including F9 versus the Roblox console), Mouse Lock, GPU smoothness of the POV previews, file persistence and server behaviour remain to be confirmed in Roblox.
+- **Off-game verification** — this release is verified through Luau compilation and offline harnesses; actual theme rendering, keyboard/mouse input (including F9 versus the Roblox console), Mouse Lock and camera control through `MouseBehavior = LockCenter` (native camera, Shift Lock, third-party scripts), GPU smoothness of the POV previews, file persistence and server behaviour remain to be confirmed in Roblox.
 - **Server scan** — the scan only shows what the client can observe; it cannot establish a server's private implementation.
 - **Remote synchronisation** — a `RemoteEvent` with an expected name may not match any compatible server handler.
 - **Preferences** — file persistence depends on the executor's capabilities; otherwise choices stay session-only.
@@ -835,7 +839,7 @@ Version-by-version details are recorded in [`CHANGELOG.md`](CHANGELOG.md). Recen
 
 | Version | Main contribution |
 | --- | --- |
-| `3.22.0` | Mini-POV: per-frame time-budgeted scheduler, incremental scenes, shared static cache, 3×3 terrain, release of scenes when off-screen or when the menu is closed |
+| `3.22.0` | Mini-POV: per-frame time-budgeted scheduler, incremental scenes, shared static cache, 3×3 terrain, release of scenes when off-screen or when the menu is closed; mouse camera without right-click (General) coordinated with the F8 cursor controller |
 | `3.21.0` | F8 menu: immediate cursor release even under Mouse Lock and faithful restore on close |
 | `3.19.0` | Real global lock (every control, including Settings), F9, simplified movable radar, double right-click documentation, School RP #FR module |
 | `3.18.0` | Centralised dark + light palettes, fixed ESP palette, Purpurox identity on every written identifier, Info button in ESP, 1st/3rd-person POV previews |
@@ -848,8 +852,8 @@ Version-by-version details are recorded in [`CHANGELOG.md`](CHANGELOG.md). Recen
 
 | Path | Content |
 | --- | --- |
-| [`src/Purpurox.lua`](src/Purpurox.lua) | full application: Core, UI, 25 modules, built-in documentation (34 sheets) |
-| [`docs/architecture.md`](docs/architecture.md) | service map, module contract, extension guide, F8 cursor controller, mini-POV |
+| [`src/Purpurox.lua`](src/Purpurox.lua) | full application: Core, UI, 26 modules, built-in documentation (35 sheets) |
+| [`docs/architecture.md`](docs/architecture.md) | service map, module contract, extension guide, F8 cursor controller, mouse camera, mini-POV |
 | [`CHANGELOG.md`](CHANGELOG.md) | versioned history |
 
 - **Extending the project** — adding a module, a documentation sheet or a translated string follows a procedure described in `docs/architecture.md`.
