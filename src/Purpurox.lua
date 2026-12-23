@@ -950,6 +950,9 @@ Core.Config = {
         ScanInterval = 0.12,
         NpcScanInterval = 1.0,
         EnvScanInterval = 0.6,
+        -- Lissage du cap (rad/s) : rotation fluide des marqueurs, sans saut
+        -- lors d'un passage par le nord ; les demi-tours brusques sont recales.
+        HeadingSmoothing = 30,
         MaxEnvParts = 45,
         MinEnvSize = 3.5,
         -- Densite (regroupement visuel, aucun joueur supprime)
@@ -2691,13 +2694,13 @@ Core.Localization = (function()
         ["Cliquer sur ESP : ON ou appuyer sur F1 pour détruire les surbrillances ; Infos OFF retire uniquement les étiquettes."] = "Click ESP : ON or press F1 to destroy the highlights; Info OFF removes only the labels.",
         ["Se synchronise avec la cible verrouillée de l'Aimbot et les couleurs configurées dans la section MM2 ; Infos est mémorisé et restauré par ESP."] = "Synchronises with the Aimbot locked target and the colours configured in the MM2 section; Info is remembered and restored by ESP.",
         ["Radar spatial tactique & Échelle dynamique"] = "Tactical spatial radar & dynamic scale",
-        ["Mini-carte circulaire 348×348 confinée strictement dans le disque (CanvasGroup + bornage radial complet des marqueurs, libellés et géométrie), sans flèche d'orientation ni croix parasite, avec pseudos affichés uniquement au survol d'un marqueur et une mini-échelle dynamique en studs synchronisée 1:1 avec le zoom molette."] = "Circular 348×348 minimap strictly confined to the disc (CanvasGroup + full radial clamping of markers, labels and geometry), with no heading arrow or stray cross, usernames shown only when hovering a marker, and a dynamic scale in studs synced 1:1 with mouse-wheel zoom.",
+        ["Mini-carte circulaire 348×348 confinée strictement dans le disque (CanvasGroup + bornage radial complet des marqueurs, libellés et géométrie), sans flèche d'orientation ni croix parasite : chaque joueur possède son propre marqueur mis à jour à chaque image sur sa position réelle, seuls les PNJ proches sont regroupés au barycentre avec un badge « +N », les pseudos ne s'affichent qu'au survol d'un marqueur et le zoom molette fait varier l'échelle sans jamais comprimer ni déformer les points, la géométrie ou le masque circulaire ; mini-échelle dynamique en studs synchronisée 1:1 avec le zoom."] = "Circular 348×348 minimap strictly confined to the disc (CanvasGroup + full radial clamping of markers, labels and geometry), with no heading arrow or stray cross: each player has their own marker updated every frame on their real position, only nearby NPCs are clustered at their centroid with a “+N” badge, usernames appear only when hovering a marker, and mouse-wheel zoom changes the scale without ever squashing or distorting dots, geometry or the circular mask; dynamic scale in studs synced 1:1 with zoom.",
         ["Lire l'environnement et la hiérarchie joueurs/PNJ avec une échelle de distance lisible (studs), une boussole N/E/S/O et un bip sonore désactivable."] = "Read the environment and the player/NPC hierarchy with a readable distance scale (studs), an N/E/S/W compass and a toggleable beep.",
         ["Overlay déplaçable (coin supérieur droit par défaut, hors menu)"] = "Movable overlay (top-right by default, outside the menu)",
-        ["F6 (afficher/masquer) · Molette sur le radar (zoom) · Glisser la poignée du titre (déplacer)"] = "F6 (show/hide) · Wheel on the radar (zoom) · Drag the title handle (move)",
-        ["Appuyer sur F6 pour ouvrir le radar ; glisser la poignée du titre pour le déplacer, survoler un marqueur pour afficher son pseudo (ou pseudo + « +N » pour un regroupement) et utiliser la molette pour ajuster la portée et la mini-échelle."] = "Press F6 to open the radar; drag the title handle to move it, hover a marker to show its username (or username + \"+N\" for a cluster) and use the mouse wheel to adjust range and scale.",
+        ["F6 (afficher/masquer) · Clic gauche maintenu sur la carte ou la poignée du titre (déplacer) · Molette sur le radar (zoom)"] = "F6 (show/hide) · Hold left click on the map or title handle (move) · Wheel on the radar (zoom)",
+        ["Appuyer sur F6 pour ouvrir le radar ; cliquer gauche maintenu dans le disque (ou sur la poignée du titre) puis glisser pour déplacer la carte, survoler un marqueur pour afficher son pseudo (ou pseudo + « +N » pour un regroupement PNJ) et utiliser la molette pour ajuster la portée et la mini-échelle."] = "Press F6 to open the radar; hold left click inside the disc (or on the title handle) and drag to move the map, hover a marker to show its username (or username + \"+N\" for an NPC cluster) and use the mouse wheel to adjust range and scale.",
         ["Appuyer sur F6 pour fermer le radar ; la portée zoomée, le réglage sonore et la position du radar restent mémorisés en session."] = "Press F6 to close the radar; zoomed range, sound setting and radar position stay remembered for the session.",
-        ["La mini-échelle interne et les positions des points partagent exactement le même ratio pixel/stud. La position est re-bornée automatiquement à la taille de l'écran ; aucun pseudo n'est affiché en permanence."] = "The internal scale and the dot positions share exactly the same pixel/stud ratio. The position is automatically clamped to the screen size; no username is shown permanently.",
+        ["Un marqueur par joueur, relu à chaque image depuis la position réelle du HumanoidRootPart (aucun lissage ni échantillonnage différé) ; seuls les PNJ sont regroupés, au barycentre de leurs positions projetées, les joueurs restant prioritaires dans la limite des 24 cibles. Le zoom ne change que l'échelle (tailles de marqueurs fixes, géométrie non rétrécie, débordement coupé par le masque circulaire). La position est mémorisée en session et re-bornée à la taille de l'écran ; aucun pseudo n'est affiché en permanence."] = "One marker per player, re-read every frame from the HumanoidRootPart's real position (no smoothing or delayed sampling); only NPCs are clustered, at the centroid of their projected positions, while players keep priority within the 24-target limit. Zoom only changes scale (fixed marker sizes, geometry never shrunk, overflow clipped by the circular mask). Position is remembered for the session and clamped to the screen size; no username is shown permanently.",
         ["Aimbot (Verrouillage caméra réactif & Head/UpperTorso)"] = "Aimbot (Responsive camera lock & Head/UpperTorso)",
         ["Verrouille et suit avec réactivité la tête (Head) ou le torse supérieur (UpperTorso) de la cible la plus proche du curseur lorsque le clic droit est maintenu, synchronisé via BindToRenderStep après CameraModule."] = "Locks onto and reactively follows the Head or UpperTorso of the target nearest to the cursor while right click is held, synced via BindToRenderStep after CameraModule.",
         ["Assurer un suivi caméra fluide et réactif sur cibles rapides, avec sélecteur Head / UpperTorso placé directement à côté du bouton AIMBOT."] = "Provide smooth, responsive camera tracking on fast targets, with a Head / UpperTorso selector right next to the AIMBOT button.",
@@ -5954,14 +5957,14 @@ Core.Documentation = (function()
         id = "radar_tactical",
         category = "radar_esp",
         name = "Radar spatial tactique & Échelle dynamique",
-        description = "Mini-carte circulaire 348×348 confinée strictement dans le disque (CanvasGroup + bornage radial complet des marqueurs, libellés et géométrie), sans flèche d'orientation ni croix parasite, avec pseudos affichés uniquement au survol d'un marqueur et une mini-échelle dynamique en studs synchronisée 1:1 avec le zoom molette.",
+        description = "Mini-carte circulaire 348×348 confinée strictement dans le disque (CanvasGroup + bornage radial complet des marqueurs, libellés et géométrie), sans flèche d'orientation ni croix parasite : chaque joueur possède son propre marqueur mis à jour à chaque image sur sa position réelle, seuls les PNJ proches sont regroupés au barycentre avec un badge « +N », les pseudos ne s'affichent qu'au survol d'un marqueur et le zoom molette fait varier l'échelle sans jamais comprimer ni déformer les points, la géométrie ou le masque circulaire ; mini-échelle dynamique en studs synchronisée 1:1 avec le zoom.",
         utility = "Lire l'environnement et la hiérarchie joueurs/PNJ avec une échelle de distance lisible (studs), une boussole N/E/S/O et un bip sonore désactivable.",
         location = "Overlay déplaçable (coin supérieur droit par défaut, hors menu)",
-        shortcut = "F6 (afficher/masquer) · Molette sur le radar (zoom) · Glisser la poignée du titre (déplacer)",
-        activation = "Appuyer sur F6 pour ouvrir le radar ; glisser la poignée du titre pour le déplacer, survoler un marqueur pour afficher son pseudo (ou pseudo + « +N » pour un regroupement) et utiliser la molette pour ajuster la portée et la mini-échelle.",
+        shortcut = "F6 (afficher/masquer) · Clic gauche maintenu sur la carte ou la poignée du titre (déplacer) · Molette sur le radar (zoom)",
+        activation = "Appuyer sur F6 pour ouvrir le radar ; cliquer gauche maintenu dans le disque (ou sur la poignée du titre) puis glisser pour déplacer la carte, survoler un marqueur pour afficher son pseudo (ou pseudo + « +N » pour un regroupement PNJ) et utiliser la molette pour ajuster la portée et la mini-échelle.",
         deactivation = "Appuyer sur F6 pour fermer le radar ; la portée zoomée, le réglage sonore et la position du radar restent mémorisés en session.",
         dependencies = "Modules.Radar, RunService, Players, Workspace, SoundService, UserInputService",
-        notes = "La mini-échelle interne et les positions des points partagent exactement le même ratio pixel/stud. La position est re-bornée automatiquement à la taille de l'écran ; aucun pseudo n'est affiché en permanence.",
+        notes = "Un marqueur par joueur, relu à chaque image depuis la position réelle du HumanoidRootPart (aucun lissage ni échantillonnage différé) ; seuls les PNJ sont regroupés, au barycentre de leurs positions projetées, les joueurs restant prioritaires dans la limite des 24 cibles. Le zoom ne change que l'échelle (tailles de marqueurs fixes, géométrie non rétrécie, débordement coupé par le masque circulaire). La position est mémorisée en session et re-bornée à la taille de l'écran ; aucun pseudo n'est affiché en permanence.",
     })
     registerEntry({
         id = "aimbot_lock",
@@ -24375,6 +24378,12 @@ Modules.Radar = (function()
     local lastFlatRight = nil
     local lastActiveTargets = {}
     local lastEnvCount = 0
+    local lastShownEnvCount = -1
+    -- Cap affiche (angle en radians, lisse sur le chemin le plus court) : la
+    -- rotation de la camera ne fait plus sauter tous les marqueurs d'un coup.
+    local displayHeading = nil
+    local headingReady = false
+    local lastHeadingDeg = 0
     -- Radar deplacable : position choisie par l'utilisateur (coin haut-gauche
     -- du shell en pixels). Conservee entre fermeture/reouverture et re-bornee
     -- a chaque changement de taille de viewport (compatibilite resolution).
@@ -24442,6 +24451,26 @@ Modules.Radar = (function()
         return offset, false
     end
 
+    -- Position finie d'un HumanoidRootPart encore attache au Workspace.
+    -- Toute valeur non finie ou reference detruite est ignoree : aucun marqueur
+    -- n'est calcule depuis une position perimee.
+    local function readRootPosition(root)
+        if not root or root.Parent == nil then return nil end
+        local ok, pos = pcall(function() return root.Position end)
+        if not ok or typeof(pos) ~= "Vector3" then return nil end
+        local x, y, z = pos.X, pos.Y, pos.Z
+        if x ~= x or y ~= y or z ~= z then return nil end
+        if math.abs(x) == math.huge or math.abs(y) == math.huge or math.abs(z) == math.huge then return nil end
+        if math.abs(x) > 1e9 or math.abs(y) > 1e9 or math.abs(z) > 1e9 then return nil end
+        return pos
+    end
+
+    local function wrapAngle(angle)
+        while angle > math.pi do angle -= math.pi * 2 end
+        while angle < -math.pi do angle += math.pi * 2 end
+        return angle
+    end
+
     local function computeScaleBarSpec(activeRange, displayRadius)
         local pxPerStud = displayRadius / math.max(activeRange, 1)
         local candidates = { 5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 125, 150 }
@@ -24471,9 +24500,10 @@ Modules.Radar = (function()
         return nil
     end
 
-    -- Re-applique la position du radar (shell + barre d'infos) en la bornant au
-    -- viewport courant. Sans position memorisee : ancrage par defaut en haut a
-    -- droite (equivalent de l'ancien UDim2.new(1, -22, 0, 22)).
+    -- Re-applique la position du radar (shell + surface de deplacement + barre
+    -- d'infos) en la bornant au viewport courant. Sans position memorisee :
+    -- ancrage par defaut en haut a droite. Les offsets restent flottants pour
+    -- un glisser pixel-exact, sans arrondi ni derive cumulee.
     local function applyRadarLayout()
         if not radarLayout then return end
         local L = radarLayout
@@ -24497,11 +24527,15 @@ Modules.Radar = (function()
             x = math.max(0, viewW - margin - L.mapSize)
             y = math.clamp(margin, 0, maxY)
         end
-        L.shell.Position = UDim2.fromOffset(math.round(x), math.round(y))
+        L.shell.Position = UDim2.fromOffset(x, y)
+        if L.surface and L.surface.Parent then
+            L.surface.Position = UDim2.fromOffset(x, y)
+            L.surface.Size = UDim2.fromOffset(L.mapSize, L.mapSize)
+        end
         if L.infoBar and L.infoBar.Parent then
             local barX = math.clamp(x + math.floor((L.mapSize - L.barW) / 2), 0, math.max(0, viewW - L.barW))
             local barY = math.clamp(y + L.mapSize + 8, 0, math.max(0, viewH - L.barH))
-            L.infoBar.Position = UDim2.fromOffset(math.round(barX), math.round(barY))
+            L.infoBar.Position = UDim2.fromOffset(barX, barY)
         end
         L.x = x
         L.y = y
@@ -24509,6 +24543,42 @@ Modules.Radar = (function()
         L.viewH = viewH
     end
 
+    local function isInsideRadarCircle(pointerX, pointerY)
+        if not radarShell or not radarShell.Parent then return false end
+        local absPos = radarShell.AbsolutePosition
+        local absSize = radarShell.AbsoluteSize
+        local radius = math.min(absSize.X, absSize.Y) * 0.5
+        local dx = pointerX - (absPos.X + absSize.X * 0.5)
+        local dy = pointerY - (absPos.Y + absSize.Y * 0.5)
+        return (dx * dx + dy * dy) <= radius * radius
+    end
+
+    -- Debut de saisie : uniquement clic gauche ou toucher, jamais pendant un
+    -- glisser deja actif. Depuis la surface de la carte, le point doit etre
+    -- dans le disque (les coins transparents du carre ne saisissent pas).
+    local function beginRadarDrag(input, fromSurface)
+        if radarDrag or not radarLayout or not input then return false end
+        local inputType = input.UserInputType
+        if inputType ~= Enum.UserInputType.MouseButton1 and inputType ~= Enum.UserInputType.Touch then
+            return false
+        end
+        local px = input.Position and input.Position.X or 0
+        local py = input.Position and input.Position.Y or 0
+        if fromSurface and not isInsideRadarCircle(px, py) then return false end
+        local L = radarLayout
+        savedRadarPos = { x = L.x or 0, y = L.y or 0 }
+        radarDrag = {
+            startMouseX = px,
+            startMouseY = py,
+            startX = savedRadarPos.x,
+            startY = savedRadarPos.y,
+            pointer = (inputType == Enum.UserInputType.Touch) and input or nil,
+        }
+        return true
+    end
+
+    -- Deplacement relatif au point de depart (jamais incremental) : aucun
+    -- decalage entre le curseur et la carte, meme apres un bornage au bord.
     local function updateRadarDrag(inputPosition)
         if not radarDrag or not savedRadarPos or not radarLayout then return end
         local viewW, viewH = getRadarViewport()
@@ -24516,11 +24586,15 @@ Modules.Radar = (function()
         local totalH = radarLayout.mapSize + 8 + radarLayout.barH
         local maxX = math.max(0, viewW - radarLayout.mapSize)
         local maxY = math.max(0, viewH - totalH)
-        local nx = savedRadarPos.x + (inputPosition.X - radarDrag.startMouseX)
-        local ny = savedRadarPos.y + (inputPosition.Y - radarDrag.startMouseY)
+        local nx = radarDrag.startX + (inputPosition.X - radarDrag.startMouseX)
+        local ny = radarDrag.startY + (inputPosition.Y - radarDrag.startMouseY)
         savedRadarPos.x = math.clamp(nx, 0, maxX)
         savedRadarPos.y = math.clamp(ny, 0, maxY)
         applyRadarLayout()
+    end
+
+    local function endRadarDrag()
+        radarDrag = nil
     end
 
     local function createRadarUI()
@@ -24553,7 +24627,7 @@ Modules.Radar = (function()
         shell.BackgroundTransparency = 0.06
         shell.BorderSizePixel = 0
         shell.ClipsDescendants = true
-        shell.Active = true
+        shell.Active = false
         shell.Parent = radarGui
         radarShell = shell
 
@@ -25032,9 +25106,25 @@ Modules.Radar = (function()
         coordsLabel.ZIndex = 5
         coordsLabel.Parent = infoBar
 
+        -- Surface de saisie transparente couvrant tout le disque. Placee
+        -- au-dessus du disque (ZIndex 3) et sous la barre d'infos (ZIndex 4),
+        -- elle capte clic gauche / toucher sans jamais intercepter le bouton
+        -- SON ni les controles de la barre. Le survol des marqueurs est teste
+        -- mathematiquement dans la boucle de rendu (aucun MouseEnter requis).
+        local moveSurface = Instance.new("Frame")
+        moveSurface.Name = "RadarMoveSurface"
+        moveSurface.Position = UDim2.fromOffset(0, 0)
+        moveSurface.Size = UDim2.fromOffset(mapSize, mapSize)
+        moveSurface.BackgroundTransparency = 1
+        moveSurface.BorderSizePixel = 0
+        moveSurface.Active = true
+        moveSurface.ZIndex = 3
+        moveSurface.Parent = radarGui
+
         radarLayout = {
             gui = radarGui,
             shell = shell,
+            surface = moveSurface,
             infoBar = infoBar,
             mapSize = mapSize,
             barW = barW,
@@ -25062,6 +25152,7 @@ Modules.Radar = (function()
 
         return {
             shell = shell,
+            surface = moveSurface,
             radar = radar,
             border = border,
             sweepLine = sweepLine,
@@ -25153,6 +25244,15 @@ Modules.Radar = (function()
         return true
     end
 
+    local function elevBandOf(deltaY, cfg)
+        local near = tonumber(cfg.AltitudeNear) or 6
+        local mid = tonumber(cfg.AltitudeMid) or 24
+        local ady = math.abs(deltaY or 0)
+        if ady <= near then return 0 end
+        if ady <= mid then return 1 end
+        return 2
+    end
+
     local function updateEnvironmentGeometry(origin, flatForward, flatRight, activeRange)
         local _, _, displayRadius = getRadarMetrics()
         local pxPerStud = displayRadius / math.max(activeRange, 1)
@@ -25161,44 +25261,43 @@ Modules.Radar = (function()
         for _, part in ipairs(cachedEnvParts) do
             if activeIndex >= #envPool then break end
             if part and part.Parent then
-                local offset = part.Position - origin
-                local forwardDist = offset:Dot(flatForward)
-                local rightDist = offset:Dot(flatRight)
-                local dx = rightDist * pxPerStud
-                local dy = -forwardDist * pxPerStud
-                local radialDist = math.sqrt(dx * dx + dy * dy)
+                local cframe = part.CFrame
+                local offset = cframe.Position - origin
+                local dx = offset:Dot(flatRight) * pxPerStud
+                local dy = -offset:Dot(flatForward) * pxPerStud
 
-                local wPx = math.clamp(part.Size.X * pxPerStud, 3, 96)
-                local dPx = math.clamp(part.Size.Z * pxPerStud, 3, 96)
-                local halfExtent = math.sqrt(wPx * wPx + dPx * dPx) * 0.5
+                -- Taille reelle uniquement : largeur/profondeur de la piece
+                -- multipliees par le meme pixel/stud que les marqueurs. Aucun
+                -- clamp ni retrecissement pres du bord : le zoom change
+                -- l'echelle, jamais les proportions, et le masque circulaire
+                -- du parent (ClipsDescendants + UICorner) coupe le debordement.
+                local wPx = (tonumber(part.Size.X) or 0) * pxPerStud
+                local dPx = (tonumber(part.Size.Z) or 0) * pxPerStud
+                if wPx > 0 and dPx > 0 then
+                    local radialDist = math.sqrt(dx * dx + dy * dy)
+                    local halfExtent = math.sqrt(wPx * wPx + dPx * dPx) * 0.5
 
-                -- Filtrage circulaire strict dans TacticalDisk (displayRadius)
-                if radialDist <= (displayRadius + halfExtent * 0.45) then
-                    local maxClearance = math.max(4, (displayRadius - radialDist) * 2)
-                    if radialDist > (displayRadius - 8) then
-                        wPx = math.min(wPx, math.max(4, maxClearance + 14))
-                        dPx = math.min(dPx, math.max(4, maxClearance + 14))
-                    end
-                    local px = displayRadius + dx
-                    local py = displayRadius + dy
-                    activeIndex += 1
-                    local block = envPool[activeIndex]
-                    if block then
-                        local partLook = part.CFrame.LookVector
-                        local flatPartLook = Vector3.new(partLook.X, 0, partLook.Z)
+                    -- Une piece dont le centre est au-dela du rayon + sa
+                    -- demi-diagonale ne peut pas intersecter le disque.
+                    if radialDist <= displayRadius + halfExtent then
+                        local partLook = cframe.LookVector
+                        local lf = partLook:Dot(flatForward)
+                        local lr = partLook:Dot(flatRight)
                         local rotDeg = 0
-                        if flatPartLook.Magnitude > 0.001 then
-                            flatPartLook = flatPartLook.Unit
-                            local lf = flatPartLook:Dot(flatForward)
-                            local lr = flatPartLook:Dot(flatRight)
+                        if (lf * lf + lr * lr) > 0.000001 then
                             rotDeg = math.deg(math.atan2(lr, lf))
                         end
-
-                        block.Position = UDim2.fromOffset(px, py)
-                        block.Size = UDim2.fromOffset(wPx, dPx)
-                        block.Rotation = rotDeg
-                        block.BackgroundTransparency = part.CanCollide and 0.28 or 0.56
-                        block.Visible = true
+                        local px = displayRadius + dx
+                        local py = displayRadius + dy
+                        activeIndex += 1
+                        local block = envPool[activeIndex]
+                        if block then
+                            block.Position = UDim2.fromOffset(px, py)
+                            block.Size = UDim2.fromOffset(math.max(wPx, 1), math.max(dPx, 1))
+                            block.Rotation = rotDeg
+                            block.BackgroundTransparency = part.CanCollide and 0.28 or 0.56
+                            block.Visible = true
+                        end
                     end
                 end
             end
@@ -25218,10 +25317,6 @@ Modules.Radar = (function()
         local marker = radarDots[root]
         if marker and marker.frame and marker.frame.Parent then
             marker.isPlayer = isPlayer
-            marker.frame.BackgroundColor3 = isPlayer
-                and Color3.fromRGB(242, 74, 118)
-                or Color3.fromRGB(212, 168, 86)
-            marker.frame.ZIndex = isPlayer and 12 or 8
             marker.label.ZIndex = isPlayer and 13 or 9
             return marker
         end
@@ -25238,8 +25333,10 @@ Modules.Radar = (function()
         frame.BackgroundTransparency = isPlayer and 0 or 0.22
         frame.BorderSizePixel = 0
         frame.ZIndex = isPlayer and 12 or 8
-        -- Actif : indispensable pour recevoir MouseEnter / MouseLeave (survol).
-        frame.Active = true
+        -- Le survol est calcule dans la boucle de rendu a partir de la position
+        -- reelle du pointeur : aucun evenement souris par marqueur, aucune
+        -- connexion supplementaire, et la surface de deplacement reste libre.
+        frame.Active = false
         frame.Parent = radar
 
         local dotCorner = Instance.new("UICorner")
@@ -25295,21 +25392,11 @@ Modules.Radar = (function()
             elevSign = 0,
             hovered = false,
             hoverable = false,
+            hitRadius = dotSize * 0.5 + 3,
+            dotSize = dotSize,
+            labelTextCache = nil,
         }
         radarDots[root] = marker
-
-        -- Survol : affiche l'infobulle (pseudo, ou pseudo + « +N » pour un
-        -- regroupement). Les joueurs invisibles ne sont jamais survoles.
-        frame.MouseEnter:Connect(function()
-            marker.hovered = true
-            if marker.hoverable and marker.label then
-                marker.label.Visible = true
-            end
-        end)
-        frame.MouseLeave:Connect(function()
-            marker.hovered = false
-            if marker.label then marker.label.Visible = false end
-        end)
         return marker
     end
 
@@ -25345,6 +25432,10 @@ Modules.Radar = (function()
         label.TextXAlignment = (sideSign < 0) and Enum.TextXAlignment.Right or Enum.TextXAlignment.Left
     end
 
+    -- Un joueur = un marqueur, toujours visible et positionne sur sa position
+    -- REELLE lue a chaque image (aucun echantillonnage differe, aucun lissage
+    -- qui prendrait du retard). Seuls les PNJ sont regroupes, autour du
+    -- barycentre de leurs positions projetees, pour limiter l'encombrement.
     local function updateRadarDots(radar, targets, origin, flatForward, flatRight, deltaTime, activeRange, instantSnap)
         local cfg = ctx.Config.Radar
         local C = ctx.Config.UI.Colors
@@ -25353,198 +25444,191 @@ Modules.Radar = (function()
         local center = Vector2.new(half, half)
         local pxPerStud = displayRadius / math.max(activeRange, 1)
         local clusterRadius = math.max(8, tonumber(cfg.ClusterRadiusPx) or 20)
+        -- Marge radiale : le centre du marqueur reste assez loin du bord pour
+        -- que le plus grand point (17 px) et son contour tiennent dans le disque.
+        local edgeRadius = math.max(12, displayRadius - 11)
 
-        -- 1) Projection de tous les joueurs (aucun n'est supprime ici).
+        -- 1) Projection des positions courantes, dans le repere du radar :
+        --    +X = droite de la camera, -Y = direction de la camera.
         local projected = {}
         for _, target in ipairs(targets) do
             local root = target.root
-            if root and root.Parent then
-                local offset = root.Position - origin
+            local rootPos = readRootPosition(root)
+            if rootPos then
+                local offset = rootPos - origin
                 local fwd = offset:Dot(flatForward)
                 local right = offset:Dot(flatRight)
                 local raw = Vector2.new(right, -fwd) * pxPerStud
-                local clampedRaw, wasClamped = clampOffsetInsideCircle(raw, math.max(12, displayRadius - 8))
+                local clampedRaw, wasClamped = clampOffsetInsideCircle(raw, edgeRadius)
                 projected[#projected + 1] = {
-                    target = target, root = root,
+                    target = target,
+                    root = root,
                     pos = center + clampedRaw,
+                    x = clampedRaw.X,
+                    y = clampedRaw.Y,
                     clamped = wasClamped,
                     deltaY = offset.Y,
                     dist3d = offset.Magnitude,
+                    isPlayer = target.isPlayer == true,
                     invisible = target.invisible == true,
                 }
             end
         end
-        -- Priorite : joueurs d'abord, puis les plus proches (stabilite des clusters).
-        table.sort(projected, function(a, b)
-            if a.target.isPlayer ~= b.target.isPlayer then return a.target.isPlayer end
-            return a.dist3d < b.dist3d
-        end)
 
-        -- 2) Regroupement glouton : repre de cluster = premier membre (fixe ce
-        --    rendu, evite les clignotements entre frames). Les altitudes
-        --    differentes ne fusionnent pas (bandes : meme niveau de profondeur).
-        local function elevBandOf(dy)
-            local near = tonumber(cfg.AltitudeNear) or 6
-            local mid = tonumber(cfg.AltitudeMid) or 24
-            local ady = math.abs(dy)
-            if ady <= near then return 0 end
-            if ady <= mid then return 1 end
-            return 2
-        end
-        local clusters = {}
+        local seen = {}
+        local renderItems = {}
+        local reps = {}
+
+        -- 2a) Joueurs : un marqueur individuel par joueur, jamais masque par un
+        --      regroupement et jamais represente par un autre joueur.
         for _, p in ipairs(projected) do
-            local band = elevBandOf(p.deltaY)
-            local sign = p.deltaY > 6 and 1 or (p.deltaY < -6 and -1 or 0)
-            if p.invisible then
-                -- Joueur invisible : marqueur individuel, jamais regroupe avec
-                -- un marqueur normal ni avec un autre joueur.
-                clusters[#clusters + 1] = { rep = p, members = { p }, band = band, sign = sign, invisible = true }
-                continue
-            end
-            local found = nil
-            for _, cl in ipairs(clusters) do
-                if not cl.invisible and cl.band == band and cl.sign == sign
-                    and (cl.rep.pos - p.pos).Magnitude <= clusterRadius then
-                    found = cl
-                    break
-                end
-            end
-            if found then
-                found.members[#found.members + 1] = p
-            else
-                clusters[#clusters + 1] = { rep = p, members = { p }, band = band, sign = sign }
+            seen[p.root] = true
+            if p.isPlayer then
+                local item = {
+                    target = p.target, root = p.root,
+                    x = p.x, y = p.y,
+                    deltaY = p.deltaY, dist3d = p.dist3d,
+                    clamped = p.clamped, invisible = p.invisible,
+                    isPlayer = true, count = 1,
+                }
+                renderItems[#renderItems + 1] = item
+                reps[p.root] = item
             end
         end
-        -- Densite extreme : elargir legerement le rayon evite un ecran de pastilles.
-        if #clusters > (cfg.MaxTargets or 24) * 2 then
-            clusterRadius = clusterRadius * (tonumber(cfg.ClusterRadiusDenseMultiplier) or 1.35)
-            clusters = {}
-            for _, p in ipairs(projected) do
-                local band = elevBandOf(p.deltaY)
+
+        -- 2b) PNJ : regroupement par bande d'altitude autour du barycentre.
+        local npcClusters = {}
+        for _, p in ipairs(projected) do
+            if not p.isPlayer then
+                local band = elevBandOf(p.deltaY, cfg)
                 local sign = p.deltaY > 6 and 1 or (p.deltaY < -6 and -1 or 0)
-                if p.invisible then
-                    clusters[#clusters + 1] = { rep = p, members = { p }, band = band, sign = sign, invisible = true }
-                    continue
-                end
                 local found = nil
-                for _, cl in ipairs(clusters) do
-                    if not cl.invisible and cl.band == band and cl.sign == sign
-                        and (cl.rep.pos - p.pos).Magnitude <= clusterRadius then
+                for _, cl in ipairs(npcClusters) do
+                    if cl.band == band and cl.sign == sign
+                        and (cl.anchor - p.pos).Magnitude <= clusterRadius then
                         found = cl
                         break
                     end
                 end
-                if found then
-                    found.members[#found.members + 1] = p
-                else
-                    clusters[#clusters + 1] = { rep = p, members = { p }, band = band, sign = sign }
+                if not found then
+                    found = {
+                        rep = p, band = band, sign = sign, anchor = p.pos,
+                        count = 0, sumX = 0, sumY = 0, sumDeltaY = 0, sumDist = 0,
+                        clamped = false,
+                    }
+                    npcClusters[#npcClusters + 1] = found
                 end
+                local c = found.count + 1
+                found.count = c
+                found.sumX += p.x
+                found.sumY += p.y
+                found.sumDeltaY += p.deltaY
+                found.sumDist += p.dist3d
+                found.clamped = found.clamped or p.clamped
             end
         end
-
-        -- 3) Rendu : un marqueur par cluster ; tous les joueurs existent dans
-        --    `projected`, seuls les etiquettes sont rationnees (plus proches).
-        local seen = {}
-        local repRoots = {}
-        for _, cl in ipairs(clusters) do
-            repRoots[cl.rep.root] = true
+        for _, cl in ipairs(npcClusters) do
+            local count = cl.count
+            local item = {
+                target = cl.rep.target, root = cl.rep.root,
+                x = cl.sumX / count, y = cl.sumY / count,
+                deltaY = cl.sumDeltaY / count, dist3d = cl.sumDist / count,
+                clamped = cl.clamped, invisible = false,
+                isPlayer = false, count = count,
+            }
+            renderItems[#renderItems + 1] = item
+            reps[cl.rep.root] = item
         end
-        -- CORRECTIF marqueurs figes : un membre non representant ne doit plus
-        -- garder un marqueur visible a son ancienne position (cas typique :
-        -- joueurs hors portee clampes sur le bord, regroupes). On masque son
-        -- frame/label/pastille sans le detruire (pool reutilisable) et on
-        -- journalise le passage a l'etat cache, une seule fois par transition.
+
+        -- 3) Membres de regroupement PNJ non representants : masques sans
+        --    destruction (pool reutilisable) et sans ecriture de position.
         for _, p in ipairs(projected) do
-            seen[p.root] = true
-            if not repRoots[p.root] then
+            if not p.isPlayer and not reps[p.root] then
                 local m = radarDots[p.root]
                 if m and m.frame and m.frame.Parent then
                     if m.rendered then
                         ctx.Diag.Debug("Radar", "MARKER_HIDDEN",
-                            "marqueur masque (membre de cluster) : " .. tostring(p.target.name or "?"))
+                            "marqueur PNJ masque (membre de regroupement) : " .. tostring(p.target.name or "?"))
                     end
                     m.frame.Visible = false
                     m.hovered = false
+                    m.rendered = false
                     if m.label then m.label.Visible = false end
                     if m.countLabel then m.countLabel.Visible = false end
-                    m.rendered = false
                 end
             end
         end
-        for _, cl in ipairs(clusters) do
-            local rep = cl.rep
-            local target = rep.target
-            for _, m in ipairs(cl.members) do seen[m.root] = true end
-            local marker = getRadarMarker(rep.root, radar, target.name or "CIBLE", target.isPlayer)
-            local isClosePlayer = target.isPlayer and rep.dist3d < closeDist
-            local isInvisible = target.invisible == true or cl.invisible == true
-            local count = #cl.members
-            local dotSize = isClosePlayer and 13 or (target.isPlayer and 11 or 6)
+
+        -- 4) Rendu : position exacte de la cible courante (ou barycentre PNJ),
+        --    taille de point fixe en pixels quelle que soit la portee.
+        for _, item in ipairs(renderItems) do
+            local target = item.target
+            local marker = getRadarMarker(item.root, radar, target.name or "CIBLE", item.isPlayer)
+            local isClosePlayer = item.isPlayer and item.dist3d < closeDist
+            local isInvisible = item.invisible == true
+            local count = item.count
+            local dotSize = isClosePlayer and 13 or (item.isPlayer and 11 or 6)
             if isInvisible then
                 dotSize = 7
             elseif count > 1 then
-                dotSize = math.min(dotSize + 4, 17)
+                dotSize = math.min(dotSize + 4, 15)
             end
             local maxDotRadius = math.max(12, displayRadius - dotSize * 0.5 - 2)
 
-            local targetPosition = rep.pos
-            local wasRendered = marker.rendered == true
-            if instantSnap or not wasRendered then
-                -- Le marqueur etait masque (membre de cluster) ou vient d'etre
-                -- cree/remplace : repartir de la position courante du joueur,
-                -- jamais de l'ancienne position ou il etait reste fige.
-                local snappedRel = clampOffsetInsideCircle(targetPosition - center, maxDotRadius)
-                marker.position = center + snappedRel
-            else
-                local alpha = 1 - math.exp(-math.max(deltaTime, 0) * 18)
-                local lerped = marker.position:Lerp(targetPosition, alpha)
-                local lerpedRel = clampOffsetInsideCircle(lerped - center, maxDotRadius)
-                marker.position = center + lerpedRel
-            end
+            local targetPosition = center + Vector2.new(item.x, item.y)
+            local finalRel, edgeClamped = clampOffsetInsideCircle(targetPosition - center, maxDotRadius)
+            local clamped = item.clamped or edgeClamped
+            marker.position = center + finalRel
+            marker.dotSize = dotSize
+            marker.hitRadius = dotSize * 0.5 + 3
             marker.frame.Position = UDim2.fromOffset(marker.position.X, marker.position.Y)
-            marker.frame.Size = UDim2.fromOffset(dotSize, dotSize)
+            if marker.lastDotSize ~= dotSize then
+                marker.frame.Size = UDim2.fromOffset(dotSize, dotSize)
+                marker.lastDotSize = dotSize
+            end
 
             -- Couleur de profondeur : base selon type/proximite, attenuee par |deltaY|.
-            local base = target.isPlayer
+            local base = item.isPlayer
                 and (isClosePlayer and Color3.fromRGB(255, 64, 92) or Color3.fromRGB(242, 74, 118))
                 or Color3.fromRGB(212, 168, 86)
-            local col, fadeT = altitudeColor(base, rep.deltaY)
+            local col, fadeT = altitudeColor(base, item.deltaY)
             if isInvisible then
-                -- Petit point lumineux distinctif (cyan clair, sans etiquette),
-                -- jamais confondu avec un marqueur normal ni un PNJ.
                 marker.frame.BackgroundColor3 = Color3.fromRGB(150, 242, 255)
-                marker.frame.BackgroundTransparency = rep.clamped and 0.26 or 0.04
+                marker.frame.BackgroundTransparency = clamped and 0.26 or 0.04
                 marker.frame.ZIndex = 15
                 marker.stroke.Color = Color3.fromRGB(240, 253, 255)
                 marker.stroke.Transparency = 0.04
                 marker.stroke.Thickness = 1.6
-            elseif target.isPlayer then
+            elseif item.isPlayer then
                 marker.frame.BackgroundColor3 = col
-                marker.frame.BackgroundTransparency = (rep.clamped and 0.20 or 0) + fadeT * 0.35
+                marker.frame.BackgroundTransparency = (clamped and 0.20 or 0) + fadeT * 0.35
                 marker.frame.ZIndex = 12
-                marker.stroke.Color = rep.clamped and C.ELECTRIC_VIOLET_SOFT
+                marker.stroke.Color = clamped and C.ELECTRIC_VIOLET_SOFT
                     or (isClosePlayer and Color3.fromRGB(255, 234, 238) or Color3.fromRGB(255, 255, 255))
                 marker.stroke.Transparency = 0.10
                 marker.stroke.Thickness = 1.4
                 marker.label.TextColor3 = isClosePlayer
                     and Color3.fromRGB(255, 198, 206)
-                    or (rep.clamped and C.ELECTRIC_VIOLET_SOFT or Color3.fromRGB(246, 247, 255))
+                    or (clamped and C.ELECTRIC_VIOLET_SOFT or Color3.fromRGB(246, 247, 255))
             else
                 marker.frame.BackgroundColor3 = col
-                marker.frame.BackgroundTransparency = (rep.clamped and 0.42 or 0.22) + fadeT * 0.3
+                marker.frame.BackgroundTransparency = (clamped and 0.42 or 0.22) + fadeT * 0.3
                 marker.frame.ZIndex = 8
-                marker.stroke.Color = rep.clamped and C.ELECTRIC_VIOLET_SOFT or Color3.fromRGB(245, 214, 152)
+                marker.stroke.Color = clamped and C.ELECTRIC_VIOLET_SOFT or Color3.fromRGB(245, 214, 152)
                 marker.stroke.Transparency = 0.34
                 marker.stroke.Thickness = 1
-                marker.label.TextColor3 = rep.clamped and C.MUTED or Color3.fromRGB(224, 198, 142)
+                marker.label.TextColor3 = clamped and C.MUTED or Color3.fromRGB(224, 198, 142)
             end
 
             local shortName = tostring(target.name or "CIBLE")
             if #shortName > 14 then shortName = string.sub(shortName, 1, 13) .. "…" end
-            -- Infobulle : pseudo seul, ou pseudo + « +N » (autres membres du cluster).
             local labelText = count > 1 and (shortName .. "  +" .. tostring(count - 1)) or shortName
+            if marker.labelTextCache ~= labelText then
+                marker.label.Text = labelText
+                marker.labelTextCache = labelText
+            end
 
-            -- Pastille de comptage du cluster (cree une fois, reutilisee).
+            -- Pastille de comptage des regroupements PNJ (creee une fois, reutilisee).
             if count > 1 then
                 if not marker.countLabel or not marker.countLabel.Parent then
                     local badge = Instance.new("TextLabel")
@@ -25563,51 +25647,43 @@ Modules.Radar = (function()
                     badge.Parent = marker.frame
                     marker.countLabel = badge
                 end
-                marker.countLabel.Text = tostring(count)
-                marker.countLabel.Position = UDim2.fromScale(1, 0)
-                marker.countLabel.Size = UDim2.fromOffset(16, 16)
-                marker.countLabel.Visible = true
-            elseif marker.countLabel then
+                local countText = tostring(count)
+                if marker.countLabel.Text ~= countText then marker.countLabel.Text = countText end
+                if marker.countLabel.Visible ~= true then marker.countLabel.Visible = true end
+            elseif marker.countLabel and marker.countLabel.Visible then
                 marker.countLabel.Visible = false
             end
 
-            marker.label.Text = labelText
-            marker.hoverable = (not isInvisible) and (target.isPlayer or count > 1)
-            local showLabel = marker.hoverable and marker.hovered == true
-            if showLabel then
-                placeLabelInsideCircle(marker.label, marker.position, center, displayRadius, dotSize, labelText)
-            end
-            marker.label.Visible = showLabel
+            marker.hoverable = (not isInvisible) and (item.isPlayer or count > 1)
             marker.frame.Visible = true
             marker.rendered = true
-            do
-                local prevEdge = marker.edgeState
-                local curEdge
-                if rep.clamped then
-                    curEdge = "MARKER_CLAMPED"
-                elseif prevEdge == "MARKER_CLAMPED" then
-                    curEdge = "MARKER_REENTERED_RANGE"
-                elseif not wasRendered and marker.everRendered then
-                    curEdge = "MARKER_REENTERED_RANGE"
-                else
-                    curEdge = "MARKER_UPDATED"
-                end
-                if curEdge == "MARKER_CLAMPED" and prevEdge ~= "MARKER_CLAMPED" then
-                    ctx.Diag.Debug("Radar", "MARKER_CLAMPED",
-                        "hors portee, maintenu sur le bord : " .. tostring(target.name or "?"))
-                elseif curEdge == "MARKER_REENTERED_RANGE" and prevEdge ~= "MARKER_REENTERED_RANGE" then
-                    ctx.Diag.Debug("Radar", "MARKER_REENTERED_RANGE",
-                        "retour en zone : " .. tostring(target.name or "?"))
-                end
-                marker.edgeState = curEdge
-                marker.everRendered = true
+            marker.everRendered = true
+
+            local prevEdge = marker.edgeState
+            local curEdge
+            if clamped then
+                curEdge = "MARKER_CLAMPED"
+            elseif prevEdge == "MARKER_CLAMPED" then
+                curEdge = "MARKER_REENTERED_RANGE"
+            else
+                curEdge = "MARKER_UPDATED"
             end
+            if curEdge == "MARKER_CLAMPED" and prevEdge ~= "MARKER_CLAMPED" then
+                ctx.Diag.Debug("Radar", "MARKER_CLAMPED",
+                    "hors portee, maintenu sur le bord : " .. tostring(target.name or "?"))
+            elseif curEdge == "MARKER_REENTERED_RANGE" and prevEdge ~= "MARKER_REENTERED_RANGE" then
+                ctx.Diag.Debug("Radar", "MARKER_REENTERED_RANGE",
+                    "retour en zone : " .. tostring(target.name or "?"))
+            end
+            marker.edgeState = curEdge
             marker.clusterCount = count
-            marker.clusterY = rep.deltaY
-            marker.elevBand = cl.band
-            marker.elevSign = cl.sign
+            marker.clusterY = item.deltaY
+            marker.elevBand = elevBandOf(item.deltaY, cfg)
+            marker.elevSign = item.deltaY > 6 and 1 or (item.deltaY < -6 and -1 or 0)
         end
 
+        -- 5) Cibles absentes (joueur parti, personnage detruit, PNJ mort ou
+        --    hors liste) : destruction immediate, aucune retention en memoire.
         for root, marker in pairs(radarDots) do
             if not seen[root] then
                 ctx.Diag.Debug("Radar", "MARKER_DESTROYED",
@@ -25620,12 +25696,66 @@ Modules.Radar = (function()
         end
     end
 
+    -- Survol calcule par image : le marqueur le plus proche du pointeur dans le
+    -- disque affiche son infobulle. Aucun evenement MouseEnter par marqueur,
+    -- aucun pseudo permanent, aucune infobulle pendant un deplacement.
+    local function updateRadarHover(center, displayRadius)
+        local UIS = ctx.Services and ctx.Services.UserInputService
+        local mouse = nil
+        if UIS and not radarDrag and radarShell and radarShell.Parent then
+            local ok, loc = pcall(function() return UIS:GetMouseLocation() end)
+            if ok then mouse = loc end
+        end
+        local lx, ly = 0, 0
+        local inside = false
+        if mouse then
+            local absPos = radarShell.AbsolutePosition
+            lx = mouse.X - absPos.X
+            ly = mouse.Y - absPos.Y
+            local dx = lx - center.X
+            local dy = ly - center.Y
+            inside = (dx * dx + dy * dy) <= displayRadius * displayRadius
+        end
+
+        local best = nil
+        local bestDist = math.huge
+        if inside then
+            for _, m in pairs(radarDots) do
+                if m.rendered and m.hoverable and m.frame and m.frame.Visible then
+                    local dx = m.position.X - lx
+                    local dy = m.position.Y - ly
+                    local d2 = dx * dx + dy * dy
+                    local hr = m.hitRadius or 7
+                    if d2 <= hr * hr and d2 < bestDist then
+                        best = m
+                        bestDist = d2
+                    end
+                end
+            end
+        end
+
+        for _, m in pairs(radarDots) do
+            local hovered = (m == best)
+            if m.hovered ~= hovered then m.hovered = hovered end
+            local show = hovered and m.hoverable and m.rendered and m.label ~= nil
+            if show then
+                placeLabelInsideCircle(m.label, m.position, center, displayRadius, m.dotSize or 11, m.labelTextCache or "")
+            end
+            if m.label and m.label.Visible ~= show then m.label.Visible = show end
+        end
+    end
+
     function Mod.StartRadar()
         if not ctx or ctx.State.Get("radarEnabled") then return end
         ctx.State.Set("radarEnabled", true)
         radarUpdateTimer = 10
         sweepAngleDeg = 0
         envScanTimer = 10
+        displayHeading = nil
+        headingReady = false
+        lastHeadingDeg = 0
+        lastShownEnvCount = -1
+        radarDrag = nil
         local npcScanTimer = 10
         local cachedNPCs = {}
         local activeTargets = {}
@@ -25651,6 +25781,7 @@ Modules.Radar = (function()
         local scaleBarFrame = ui.scaleBarFrame
         local geoStatusLabel = ui.geoStatusLabel
         local dragHandle = ui.dragHandle
+        local moveSurface = ui.surface
         local compassLabels = ui.compassLabels
         local C = ctx.Config.UI.Colors
         local cfg = ctx.Config.Radar
@@ -25712,20 +25843,17 @@ Modules.Radar = (function()
             end)
         end
 
+        -- Saisie directe : clic gauche maintenu n'importe ou dans le disque, ou
+        -- sur la poignee du titre conservee. Le bouton SON, place dans la barre
+        -- au-dessus de la surface, n'entre jamais dans le disque de saisie.
         if dragHandle then
             ctx.Diag.SafeConnect(ctx.Maid, dragHandle.InputBegan, "Radar", "RadarDragBegan", function(input)
-                if input.UserInputType ~= Enum.UserInputType.MouseButton1
-                    and input.UserInputType ~= Enum.UserInputType.Touch then
-                    return
-                end
-                if not radarLayout then return end
-                -- Point de depart = position courante reelle (meme si l'ancrage
-                -- par defaut n'a jamais ete memorise).
-                savedRadarPos = { x = radarLayout.x or 0, y = radarLayout.y or 0 }
-                radarDrag = {
-                    startMouseX = input.Position.X,
-                    startMouseY = input.Position.Y,
-                }
+                beginRadarDrag(input, false)
+            end)
+        end
+        if moveSurface then
+            ctx.Diag.SafeConnect(ctx.Maid, moveSurface.InputBegan, "Radar", "RadarDragSurfaceBegan", function(input)
+                beginRadarDrag(input, true)
             end)
         end
 
@@ -25733,17 +25861,24 @@ Modules.Radar = (function()
         if UIS then
             ctx.Diag.SafeConnect(ctx.Maid, UIS.InputChanged, "Radar", "RadarDragMove", function(input)
                 if not radarDrag then return end
-                if input.UserInputType == Enum.UserInputType.MouseMovement
-                    or input.UserInputType == Enum.UserInputType.Touch then
-                    updateRadarDrag(input.Position)
+                local inputType = input.UserInputType
+                if inputType == Enum.UserInputType.MouseMovement then
+                    if radarDrag.pointer == nil then updateRadarDrag(input.Position) end
+                elseif inputType == Enum.UserInputType.Touch then
+                    if radarDrag.pointer == input then updateRadarDrag(input.Position) end
                 end
             end)
             ctx.Diag.SafeConnect(ctx.Maid, UIS.InputEnded, "Radar", "RadarDragEnd", function(input)
                 if not radarDrag then return end
-                if input.UserInputType == Enum.UserInputType.MouseButton1
-                    or input.UserInputType == Enum.UserInputType.Touch then
-                    radarDrag = nil
+                local inputType = input.UserInputType
+                if inputType == Enum.UserInputType.MouseButton1 and radarDrag.pointer == nil then
+                    endRadarDrag()
+                elseif inputType == Enum.UserInputType.Touch and radarDrag.pointer == input then
+                    endRadarDrag()
                 end
+            end)
+            ctx.Diag.SafeConnect(ctx.Maid, UIS.WindowFocusReleased, "Radar", "RadarDragFocusLost", function()
+                if radarDrag then endRadarDrag() end
             end)
             ctx.Diag.SafeConnect(ctx.Maid, UIS.InputChanged, "Radar", "RadarWheelZoom", function(input)
                 if not ctx.State.Get("radarEnabled") or not radarShell or not radarShell.Parent then
@@ -25752,12 +25887,11 @@ Modules.Radar = (function()
                 if input.UserInputType ~= Enum.UserInputType.MouseWheel then
                     return
                 end
+                -- Le zoom est ignore pendant un deplacement : aucun conflit entre
+                -- les deux gestes, aucune reinterpretation de la molette.
+                if radarDrag then return end
                 local pos = UIS:GetMouseLocation()
-                local absPos = radarShell.AbsolutePosition
-                local absSize = radarShell.AbsoluteSize
-                local circleCenter = absPos + absSize * 0.5
-                local circleRadius = math.min(absSize.X, absSize.Y) * 0.5
-                local insideCircle = (pos - circleCenter).Magnitude <= circleRadius
+                local insideCircle = isInsideRadarCircle(pos.X, pos.Y)
                 local insideBar = false
                 if radarInfoBar and radarInfoBar.Parent then
                     local ibPos = radarInfoBar.AbsolutePosition
@@ -25772,7 +25906,7 @@ Modules.Radar = (function()
                 local dz = input.Position and input.Position.Z or 0
                 if dz == 0 then return end
 
-                local step = cfg.ZoomStep or 15
+                local step = tonumber(cfg.ZoomStep) or 15
                 local minR = cfg.MinRange or 30
                 local maxR = cfg.MaxRange or 350
                 local curR = getActiveRange()
@@ -25786,15 +25920,13 @@ Modules.Radar = (function()
                 if nextR ~= curR then
                     ctx.State.Set("radarRange", nextR)
                     syncZoomReadouts(nextR)
+                    -- Le prochain rendu (image suivante) projette toutes les
+                    -- positions avec la nouvelle echelle ; aucun recalcul partiel
+                    -- depuis un instantane perime, aucune deformation transitoire.
                     envScanTimer = 10
+                    table.clear(cachedEnvParts)
                     radarUpdateTimer = 10
-                    if lastRenderOrigin and lastFlatForward and lastFlatRight and radar and radar.Parent then
-                        local count = updateEnvironmentGeometry(lastRenderOrigin, lastFlatForward, lastFlatRight, nextR)
-                        if geoStatusLabel and geoStatusLabel.Parent then
-                            geoStatusLabel.Text = Core.Localization.Translate(count > 0 and string.format("GÉO : %d", count) or "GÉO : 0")
-                        end
-                        updateRadarDots(radar, lastActiveTargets, lastRenderOrigin, lastFlatForward, lastFlatRight, 0, nextR, true)
-                    end
+                    npcScanTimer = 10
                 end
             end)
         end
@@ -25804,6 +25936,30 @@ Modules.Radar = (function()
         local RunService = ctx.Services.RunService
         local Players = ctx.Services.Players
         local Workspace = ctx.Services.Workspace
+
+        -- Reapparition locale : le repere, le cache NPC et les compteurs
+        -- repartent proprement ; le radar reste ouvert (ResetOnSpawn = false).
+        do
+            local lp = ctx.Env.LocalPlayer
+            if lp then
+                ctx.Diag.SafeConnect(ctx.Maid, lp.CharacterAdded, "Radar", "RadarLocalCharacter", function()
+                    displayHeading = nil
+                    headingReady = false
+                    lastRenderOrigin = nil
+                    lastFlatForward = nil
+                    lastFlatRight = nil
+                    lastShownEnvCount = -1
+                    envScanTimer = 10
+                    radarUpdateTimer = 10
+                    npcScanTimer = 10
+                    table.clear(activeTargets)
+                    table.clear(cachedNPCs)
+                    table.clear(cachedEnvParts)
+                    -- Tout marqueur encore affiche sera retire au prochain rendu
+                    -- (racines de l'ancien personnage invalides ou cibles rescanees).
+                end)
+            end
+        end
 
         if RunService then
             ctx.Diag.SafeConnect(ctx.Maid, RunService.RenderStepped, "Radar", "RadarRenderStepped", function(deltaTime)
@@ -25815,7 +25971,7 @@ Modules.Radar = (function()
 
                 -- Compatibilite resolution : re-borne le radar si le viewport change.
                 do
-                    local camNow = ctx.Services.Workspace and ctx.Services.Workspace.CurrentCamera
+                    local camNow = Workspace and Workspace.CurrentCamera
                     local vsNow = camNow and camNow.ViewportSize
                     if vsNow and radarLayout and (radarLayout.viewW ~= vsNow.X or radarLayout.viewH ~= vsNow.Y) then
                         applyRadarLayout()
@@ -25827,11 +25983,9 @@ Modules.Radar = (function()
                 sweepAngleDeg = (sweepAngleDeg + deltaTime * (tonumber(cfg.SweepSpeedDeg) or 85)) % 360
                 sweep.Rotation = sweepAngleDeg
 
-                -- Bip unique par tour complet du scanner (3.14.0) : declenche par
-                -- le rebouclage reel de l'angle de la barre rouge, donc sur la
-                -- meme reference temporelle que l'animation. Un changement de
-                -- SweepSpeedDeg adapte automatiquement le rythme. Volume, pitch
-                -- et intervalle sont constants ; la distance n'a aucune influence.
+                -- Bip unique par tour complet du scanner : declenche par le
+                -- rebouclage reel de l'angle de la barre, sur la meme reference
+                -- temporelle que l'animation.
                 if sweepAngleDeg < previousSweepAngleDeg then
                     if isSoundEnabled() and radarSound then
                         if radarSound.IsPlaying then radarSound:Stop() end
@@ -25847,40 +26001,75 @@ Modules.Radar = (function()
                 local character = lp and lp.Character
                 local localRoot = character and character:FindFirstChild("HumanoidRootPart")
                 local camera = Workspace and Workspace.CurrentCamera
-                if not localRoot or not camera then return end
+                local localPos = readRootPosition(localRoot)
+                if not localPos or not camera then
+                    local _, idleHalf, idleRadius = getRadarMetrics()
+                    updateRadarHover(Vector2.new(idleHalf, idleHalf), idleRadius)
+                    return
+                end
 
+                -- Cap : angle de la camera projete au sol, sans passage par zero
+                -- (chemin angulaire le plus court). Un demi-tour instantane ou
+                -- un changement de personnage recale directement le cap.
                 local look = camera.CFrame.LookVector
-                local flatForward = Vector3.new(look.X, 0, look.Z)
-                if flatForward.Magnitude < 0.001 then
-                    flatForward = Vector3.new(localRoot.CFrame.LookVector.X, 0, localRoot.CFrame.LookVector.Z)
-                    if flatForward.Magnitude < 0.001 then
-                        flatForward = Vector3.new(0, 0, -1)
+                local horizSq = look.X * look.X + look.Z * look.Z
+                local headingTarget
+                if horizSq > 0.000001 then
+                    headingTarget = math.atan2(look.X, -look.Z)
+                elseif displayHeading then
+                    headingTarget = displayHeading
+                else
+                    local charLook = localRoot.CFrame.LookVector
+                    local charSq = charLook.X * charLook.X + charLook.Z * charLook.Z
+                    if charSq > 0.000001 then
+                        headingTarget = math.atan2(charLook.X, -charLook.Z)
+                    else
+                        headingTarget = 0
                     end
                 end
-                flatForward = flatForward.Unit
-                local flatRight = flatForward:Cross(Vector3.new(0, 1, 0)).Unit
+                if not headingReady then
+                    displayHeading = headingTarget
+                    headingReady = true
+                else
+                    local deltaHeading = wrapAngle(headingTarget - displayHeading)
+                    if math.abs(deltaHeading) > math.rad(150) then
+                        -- Rotation volontaire brutale (teleportation camera) :
+                        -- calage immediat plutot qu'un long balayage trompeur.
+                        displayHeading = headingTarget
+                    else
+                        local rate = tonumber(cfg.HeadingSmoothing) or 30
+                        local alpha = 1 - math.exp(-math.max(deltaTime, 0) * rate)
+                        displayHeading = displayHeading + deltaHeading * alpha
+                    end
+                end
+                local flatForward = Vector3.new(math.sin(displayHeading), 0, -math.cos(displayHeading))
+                local flatRight = Vector3.new(math.cos(displayHeading), 0, math.sin(displayHeading))
 
-                lastRenderOrigin = localRoot.Position
+                lastRenderOrigin = localPos
                 lastFlatForward = flatForward
                 lastFlatRight = flatRight
 
-                local _, half, _, compassRadius = getRadarMetrics()
+                local _, half, displayRadius, compassRadius = getRadarMetrics()
+                local center = Vector2.new(half, half)
                 for _, item in ipairs(compassLabels) do
                     local f = item.worldDir:Dot(flatForward)
                     local r = item.worldDir:Dot(flatRight)
                     item.label.Position = UDim2.fromOffset(half + r * compassRadius, half - f * compassRadius)
                 end
+                lastHeadingDeg = math.floor((math.deg(displayHeading) + 360) % 360 + 0.5)
 
-                local headingDeg = math.round((math.deg(math.atan2(flatForward.X, -flatForward.Z)) + 360) % 360)
-                coordsLabel.Text = string.format(
-                    "CAP %03d°  ·  X %.0f  Z %.0f",
-                    headingDeg,
-                    localRoot.Position.X,
-                    localRoot.Position.Z
-                )
+                local scanInterval = tonumber(cfg.ScanInterval) or 0.12
+                local envInterval = tonumber(cfg.EnvScanInterval) or 0.6
+                local npcInterval = tonumber(cfg.NpcScanInterval) or 1.0
+                local scanDue = radarUpdateTimer >= scanInterval
+                local envDue = envScanTimer >= envInterval
+                local npcDue = scanDue and (npcScanTimer + scanInterval >= npcInterval)
 
-                local playerCharacters = {}
-                if Players then
+                -- Table d'exclusion construite uniquement quand un scan en a
+                -- besoin (plus d'allocation par image).
+                local playerCharacters = nil
+                if (envDue or npcDue) and Players then
+                    playerCharacters = {}
                     for _, targetPlayer in ipairs(Players:GetPlayers()) do
                         if targetPlayer.Character then
                             playerCharacters[targetPlayer.Character] = true
@@ -25888,83 +26077,112 @@ Modules.Radar = (function()
                     end
                 end
 
-                if envScanTimer >= (cfg.EnvScanInterval or 0.6) then
+                if envDue then
                     envScanTimer = 0
-                    scanEnvironmentParts(localRoot.Position, character, playerCharacters, activeRange)
+                    scanEnvironmentParts(localPos, character, playerCharacters or {}, activeRange)
                 end
 
-                if radarUpdateTimer >= cfg.ScanInterval then
+                if scanDue then
                     radarUpdateTimer = 0
                     local targets = {}
                     local playerCount = 0
                     local npcCount = 0
 
-                    -- Collecte de tous les joueurs actifs ; les joueurs hors portée restent bornés sur le périmètre avec direction exacte
+                    -- Joueurs : metadonnees (visibilite, pseudo) actualisees au
+                    -- rythme du scan ; la position, elle, est relue a chaque image.
                     if Players then
                         for _, targetPlayer in ipairs(Players:GetPlayers()) do
                             if targetPlayer ~= lp and targetPlayer.Character then
                                 local model = targetPlayer.Character
-                                -- Cohérence ESP/Radar : "incomplete"/"unavailable" =
-                                -- aucun marqueur ; "invisible" = position fiable mais
-                                -- point lumineux distinctif (jamais un marqueur normal).
                                 local visibilityState, root, humanoid = Core.PlayerProbe.GetVisibilityState(model, Workspace)
                                 if (visibilityState == "visible" or visibilityState == "invisible") and root and humanoid then
-                                    local distance = (root.Position - localRoot.Position).Magnitude
-                                    playerCount += 1
-                                    table.insert(targets, {
-                                        root = root,
-                                        distance = distance,
-                                        name = targetPlayer.DisplayName or targetPlayer.Name,
-                                        isPlayer = true,
-                                        invisible = (visibilityState == "invisible"),
-                                    })
+                                    local rootPos = readRootPosition(root)
+                                    if rootPos then
+                                        local distance = (rootPos - localPos).Magnitude
+                                        playerCount += 1
+                                        table.insert(targets, {
+                                            root = root,
+                                            distance = distance,
+                                            name = targetPlayer.DisplayName or targetPlayer.Name,
+                                            isPlayer = true,
+                                            invisible = (visibilityState == "invisible"),
+                                        })
+                                    end
                                 end
                             end
                         end
                     end
 
-                    npcScanTimer += cfg.ScanInterval
-                    if npcScanTimer >= cfg.NpcScanInterval and Workspace then
+                    if npcDue then
                         npcScanTimer = 0
                         table.clear(cachedNPCs)
-                        for _, model in ipairs(Workspace:GetDescendants()) do
-                            if model:IsA("Model") and model ~= character and not playerCharacters[model] then
-                                local humanoid = model:FindFirstChildOfClass("Humanoid")
-                                local root = model:FindFirstChild("HumanoidRootPart")
-                                if humanoid and root and humanoid.Health > 0 then
-                                    table.insert(cachedNPCs, { model = model, humanoid = humanoid, root = root })
+                        if Workspace and playerCharacters then
+                            for _, model in ipairs(Workspace:GetDescendants()) do
+                                if model:IsA("Model") and model ~= character and not playerCharacters[model] then
+                                    local humanoid = model:FindFirstChildOfClass("Humanoid")
+                                    local root = model:FindFirstChild("HumanoidRootPart")
+                                    if humanoid and root and humanoid.Health > 0 then
+                                        table.insert(cachedNPCs, { model = model, humanoid = humanoid, root = root })
+                                    end
+                                end
+                            end
+                        end
+                    else
+                        npcScanTimer += scanInterval
+                    end
+
+                    if npcDue or #cachedNPCs > 0 then
+                        for _, npc in ipairs(cachedNPCs) do
+                            if npc.model.Parent and npc.root.Parent and npc.humanoid.Parent
+                                and npc.humanoid.Health > 0 and not (playerCharacters and playerCharacters[npc.model]) then
+                                local npcPos = readRootPosition(npc.root)
+                                if npcPos then
+                                    local distance = (npcPos - localPos).Magnitude
+                                    if distance <= activeRange then
+                                        npcCount += 1
+                                        table.insert(targets, {
+                                            root = npc.root,
+                                            distance = distance,
+                                            name = npc.model.Name,
+                                            isPlayer = false,
+                                        })
+                                    end
                                 end
                             end
                         end
                     end
 
-                    for _, npc in ipairs(cachedNPCs) do
-                        if npc.model.Parent and npc.root.Parent and npc.humanoid.Parent
-                            and npc.humanoid.Health > 0 and not playerCharacters[npc.model] then
-                            local distance = (npc.root.Position - localRoot.Position).Magnitude
-                            if distance <= activeRange then
-                                npcCount += 1
-                                table.insert(targets, {
-                                    root = npc.root,
-                                    distance = distance,
-                                    name = npc.model.Name,
-                                    isPlayer = false,
-                                })
-                            end
-                        end
-                    end
-
-                    table.sort(targets, function(a, b) return a.distance < b.distance end)
-                    while #targets > cfg.MaxTargets do table.remove(targets) end
+                    -- Priorite aux joueurs, puis aux plus proches ; limite
+                    -- appliquee en dernier pour ne jamais evincer un joueur
+                    -- au profit d'un PNJ plus proche.
+                    table.sort(targets, function(a, b)
+                        if a.isPlayer ~= b.isPlayer then return a.isPlayer end
+                        return a.distance < b.distance
+                    end)
+                    while #targets > (cfg.MaxTargets or 24) do table.remove(targets) end
                     activeTargets = targets
                     lastActiveTargets = targets
 
                     local nearestPlayerDist = nil
                     for _, t in ipairs(activeTargets) do
-                        if t.isPlayer and t.root and t.root.Parent then
-                            nearestPlayerDist = (t.root.Position - localRoot.Position).Magnitude
-                            break
+                        if t.isPlayer then
+                            local tPos = readRootPosition(t.root)
+                            if tPos then
+                                nearestPlayerDist = (tPos - localPos).Magnitude
+                                break
+                            end
                         end
+                    end
+
+                    -- Lecture du cap / des coordonnees au rythme du scan (pas de
+                    -- formatage de chaine ni d'ecriture UI a chaque image).
+                    if coordsLabel and coordsLabel.Parent then
+                        coordsLabel.Text = string.format(
+                            "CAP %03d°  ·  X %.0f  Z %.0f",
+                            lastHeadingDeg,
+                            localPos.X,
+                            localPos.Z
+                        )
                     end
 
                     local closeDist = cfg.CloseAlertDistance or 10
@@ -25993,11 +26211,14 @@ Modules.Radar = (function()
                     end
                 end
 
-                local visibleGeo = updateEnvironmentGeometry(localRoot.Position, flatForward, flatRight, activeRange)
-                if geoStatusLabel and geoStatusLabel.Parent then
+                local visibleGeo = updateEnvironmentGeometry(localPos, flatForward, flatRight, activeRange)
+                if geoStatusLabel and geoStatusLabel.Parent and visibleGeo ~= lastShownEnvCount then
+                    lastShownEnvCount = visibleGeo
                     geoStatusLabel.Text = Core.Localization.Translate(visibleGeo > 0 and string.format("GÉO : %d", visibleGeo) or "GÉO : 0")
                 end
-                updateRadarDots(radar, activeTargets, localRoot.Position, flatForward, flatRight, deltaTime, activeRange, false)
+
+                updateRadarDots(radar, activeTargets, localPos, flatForward, flatRight, deltaTime, activeRange, false)
+                updateRadarHover(center, displayRadius)
             end)
         end
     end
@@ -26014,8 +26235,11 @@ Modules.Radar = (function()
         ctx.Maid:CleanTask("Signal_RadarWheelZoom")
         ctx.Maid:CleanTask("Signal_RadarSoundToggle")
         ctx.Maid:CleanTask("Signal_RadarDragBegan")
+        ctx.Maid:CleanTask("Signal_RadarDragSurfaceBegan")
         ctx.Maid:CleanTask("Signal_RadarDragMove")
         ctx.Maid:CleanTask("Signal_RadarDragEnd")
+        ctx.Maid:CleanTask("Signal_RadarDragFocusLost")
+        ctx.Maid:CleanTask("Signal_RadarLocalCharacter")
         UI.Feedback.StopTeleportChargeSound()
 
         if radarSound then
@@ -26035,15 +26259,20 @@ Modules.Radar = (function()
         radarDrag = nil
         radarLayout = nil
         usingCanvasMask = false
+        displayHeading = nil
+        headingReady = false
+        lastHeadingDeg = 0
         lastRenderOrigin = nil
         lastFlatForward = nil
         lastFlatRight = nil
         lastActiveTargets = {}
         lastEnvCount = 0
+        lastShownEnvCount = -1
 
         table.clear(envPool)
         table.clear(cachedEnvParts)
         for root, marker in pairs(radarDots) do
+            if marker.countLabel then pcall(function() marker.countLabel:Destroy() end) end
             if marker.label then pcall(function() marker.label:Destroy() end) end
             if marker.frame then pcall(function() marker.frame:Destroy() end) end
             radarDots[root] = nil
@@ -26088,6 +26317,8 @@ Modules.Radar = (function()
         local mapSize, _, displayRadius = getRadarMetrics()
         local activeRange = getActiveRange()
         local scaleStuds, scaleWidthPx = computeScaleBarSpec(activeRange, displayRadius)
+        local x = radarLayout and radarLayout.x or (savedRadarPos and savedRadarPos.x) or nil
+        local y = radarLayout and radarLayout.y or (savedRadarPos and savedRadarPos.y) or nil
         return {
             enabled = ctx and ctx.State.Get("radarEnabled") or false,
             range = activeRange,
@@ -26098,12 +26329,23 @@ Modules.Radar = (function()
             visibleGeoParts = lastEnvCount,
             radarSize = mapSize,
             circular = true,
+            x = x,
+            y = y,
+            dragging = radarDrag ~= nil,
+            headingDeg = lastHeadingDeg,
+            trackedTargets = #lastActiveTargets,
         }
     end
 
     function Mod.GetDiagnostics()
         local dotCount = 0
-        for _ in pairs(radarDots) do dotCount += 1 end
+        local visibleDotCount = 0
+        local hoveredCount = 0
+        for _, marker in pairs(radarDots) do
+            dotCount += 1
+            if marker.rendered then visibleDotCount += 1 end
+            if marker.hovered then hoveredCount += 1 end
+        end
         local mapSize, _, displayRadius = getRadarMetrics()
         local activeRange = getActiveRange()
         local scaleStuds, scaleWidthPx = computeScaleBarSpec(activeRange, displayRadius)
@@ -26115,11 +26357,18 @@ Modules.Radar = (function()
             scaleBarWidthPx = scaleWidthPx,
             soundEnabled = isSoundEnabled(),
             activeMarkers = dotCount,
+            visibleMarkers = visibleDotCount,
+            hoveredMarkers = hoveredCount,
             envCachedParts = #cachedEnvParts,
             radarSize = mapSize,
             displayRadius = displayRadius,
             isCircular = true,
             realCircularMask = usingCanvasMask,
+            livePositions = true,
+            playerClustering = false,
+            headingDeg = lastHeadingDeg,
+            dragging = radarDrag ~= nil,
+            hasMoveSurface = radarLayout ~= nil and radarLayout.surface ~= nil,
         }
     end
 
